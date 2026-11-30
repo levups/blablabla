@@ -49,8 +49,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let header = NSMenuItem(title: "Dicter : ⌃⌥⇧Espace · ↩︎ insère · ⎋ annule", action: nil, keyEquivalent: "")
         header.isEnabled = false
         menu.addItem(header)
-        if !Inserter.trusted(prompt: false) {
-            add(menu, "Autoriser l'accessibilité…", #selector(askAccessibility))
+        if Onboarding.needed {
+            add(menu, "⚠︎ Autorisations manquantes…", #selector(openOnboarding))
         }
         menu.addItem(.separator())
         let recent = History.all().prefix(8)
@@ -95,7 +95,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSWorkspace.shared.open(Vocabulary.url)
     }
 
-    @objc private func askAccessibility() { _ = Inserter.trusted(prompt: true) }
+    @objc private func openOnboarding() { Onboarding.shared.show() }
 }
 
 /// The dictation flow: shortcut → record with live waveform → ↩︎ inserts, ⎋ cancels.
@@ -120,7 +120,20 @@ final class Controller {
         let shortcut = Hotkeys.Key(
             code: UInt32(kVK_Space), modifiers: UInt32(controlKey | optionKey | shiftKey))
         Hotkeys.shared.register(shortcut) { [weak self] phase in self?.shortcut(phase) }
-        _ = Inserter.trusted(prompt: true)
+        Onboarding.shared.onMicrophoneGranted = { [weak self] in self?.warmUp() }
+        if Onboarding.needed, UserDefaults.standard.string(forKey: "selftest") == nil {
+            Onboarding.shared.show()
+        }
+        // Touching the input before the microphone is authorized would
+        // trigger the system prompt behind the onboarding's back.
+        if PermissionsModel.micGranted { warmUp() }
+    }
+
+    private var warmedUp = false
+
+    private func warmUp() {
+        guard !warmedUp else { return }
+        warmedUp = true
         Task {
             await Dictation.preheat(locale: locale)
             switch UserDefaults.standard.string(forKey: "selftest") {
@@ -188,6 +201,10 @@ final class Controller {
     }
 
     private func begin() {
+        guard PermissionsModel.micGranted else {
+            Onboarding.shared.show()
+            return
+        }
         let started = ContinuousClock.now
         targetApp = NSWorkspace.shared.frontmostApplication
         let dictation = Dictation()
