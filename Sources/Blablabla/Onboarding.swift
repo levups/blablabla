@@ -31,11 +31,23 @@ final class Onboarding {
             let view = OnboardingView(model: model) { [weak self] in self?.close() }
             let host = NSHostingView(rootView: view)
             host.sizingOptions = []
-            let glass = NSGlassEffectView(frame: host.frame)
+            // Sized to the content (the texts wrap at the fixed width).
+            let size = host.fittingSize
+            host.frame.size = size
+            let glass = NSGlassEffectView(frame: NSRect(origin: .zero, size: size))
             glass.contentView = host
             window.contentView = glass
+            window.setContentSize(size)
+            window.standardWindowButton(.miniaturizeButton)?.isHidden = true
+            window.standardWindowButton(.zoomButton)?.isHidden = true
             window.center()
             self.window = window
+            // Back from System Settings: check again right away.
+            NotificationCenter.default.addObserver(
+                forName: NSWindow.didBecomeKeyNotification, object: window, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.check() }
+            }
         }
         NSApp.activate()
         window?.makeKeyAndOrderFront(nil)
@@ -46,16 +58,16 @@ final class Onboarding {
         window?.close()
     }
 
+    private func check() {
+        model.refresh()
+        if model.mic == .granted { onMicrophoneGranted?() } // idempotent
+    }
+
     private func startPolling() {
         polling?.cancel()
         polling = Task { [weak self] in
-            var micWasGranted = PermissionsModel.micGranted
             while !Task.isCancelled, let self, self.window?.isVisible == true {
-                self.model.refresh()
-                if self.model.mic == .granted, !micWasGranted {
-                    micWasGranted = true
-                    self.onMicrophoneGranted?()
-                }
+                self.check()
                 try? await Task.sleep(for: .seconds(1))
             }
         }
@@ -111,6 +123,8 @@ private struct OnboardingView: View {
     let model: PermissionsModel
     let done: () -> Void
 
+    static let width: CGFloat = 480
+
     var body: some View {
         VStack(spacing: 22) {
             VStack(spacing: 10) {
@@ -123,6 +137,7 @@ private struct OnboardingView: View {
                     .font(.system(size: 13))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             VStack(spacing: 10) {
@@ -140,24 +155,30 @@ private struct OnboardingView: View {
                     perform: model.askAccessibility)
             }
 
-            if model.ready {
-                VStack(spacing: 12) {
-                    Text("⌃⌥⇧Espace pour dicter · ↩︎ insère · ⎋ annule")
-                        .font(.system(size: 13, weight: .medium))
+            Spacer(minLength: 0)
+
+            // Same height in both states, so the window never jumps.
+            VStack(spacing: 12) {
+                Text("⌃⌥⇧Espace pour dicter · ↩︎ insère · ⎋ annule")
+                    .font(.system(size: 13, weight: .medium))
+                    .opacity(model.ready ? 1 : 0)
+                if model.ready {
                     Button("C'est parti", action: done)
                         .buttonStyle(.glassProminent)
                         .controlSize(.large)
                         .keyboardShortcut(.defaultAction)
+                } else {
+                    Button("Plus tard", action: done)
+                        .buttonStyle(.glass)
+                        .controlSize(.large)
                 }
-            } else {
-                Button("Plus tard", action: done)
-                    .buttonStyle(.glass)
             }
         }
         .padding(.horizontal, 30)
-        .padding(.top, 36)
-        .padding(.bottom, 26)
-        .frame(width: 460, height: 420)
+        .padding(.top, 40)
+        .padding(.bottom, 28)
+        .frame(width: Self.width)
+        .fixedSize(horizontal: false, vertical: true)
         .animation(.smooth, value: model.ready)
     }
 }
