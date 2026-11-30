@@ -8,16 +8,30 @@ import Synchronization
 /// is the engine's current guess for the audio after it).
 @Observable
 final class LiveText {
-    static let levelCount = 40
+    static let levelCount = 48
+    /// Levels arrive four at a time every 100 ms; they are played out one per
+    /// step so the waveform scrolls at a steady pace.
+    static let stepInterval: TimeInterval = 0.025
 
     var final = ""
     var volatile = ""
     var levels = [Float](repeating: 0, count: LiveText.levelCount)
+    var lastStep = Date.now
     var text: String { final + volatile }
 
+    @ObservationIgnored private var queue: [Float] = []
+
     func push(_ level: Float) {
+        queue.append(level)
+        // Never fall behind the voice by more than ~200 ms.
+        if queue.count > 8 { queue.removeFirst(queue.count - 8) }
+    }
+
+    /// Advances the waveform by one step (silence when nothing is queued).
+    func step() {
         levels.removeFirst()
-        levels.append(level)
+        levels.append(queue.isEmpty ? 0 : queue.removeFirst())
+        lastStep = .now
     }
 }
 
@@ -91,6 +105,12 @@ final class Dictation {
         tasks.append(Task {
             for await level in levelStream { live.push(level) }
         })
+        tasks.append(Task {
+            while !Task.isCancelled {
+                live.step()
+                try? await Task.sleep(for: .seconds(LiveText.stepInterval))
+            }
+        })
         try startMic(format: format, input: continuation, levels: levelContinuation)
         step("mic open")
 
@@ -139,11 +159,7 @@ final class Dictation {
         let feeder = Feeder(from: micFormat, to: format, into: input, levels: levels)
         self.feeder = feeder
         let bufferSize = AVAudioFrameCount(micFormat.sampleRate / 10) // 100 ms, the new tap's minimum
-        if UserDefaults.standard.bool(forKey: "legacyTap") {
-            node.installTap(onBus: 0, bufferSize: bufferSize, format: micFormat, block: feeder.tap)
-        } else {
-            try node.installThrowingTap(onBus: 0, bufferSize: bufferSize, format: micFormat, block: feeder.tap)
-        }
+        try node.installThrowingTap(onBus: 0, bufferSize: bufferSize, format: micFormat, block: feeder.tap)
         engine.prepare()
         try engine.start()
     }
@@ -152,6 +168,12 @@ final class Dictation {
     /// finalised everything it heard. Never waits more than `limit`: past
     /// it, whatever text is already final is returned.
     func finish(limit: Duration = .seconds(2)) async -> String {
+        // Under 300 ms of audio there is nothing to transcribe, and the
+        // analyzer may never finalise an almost empty stream.
+        if (feeder?.buffers.load(ordering: .relaxed) ?? 0) < 3 {
+            await cancel()
+            return ""
+        }
         stopMic()
         let analyzer = self.analyzer
         let results = self.results

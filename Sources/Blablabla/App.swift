@@ -123,9 +123,31 @@ final class Controller {
         _ = Inserter.trusted(prompt: true)
         Task {
             await Dictation.preheat(locale: locale)
-            if UserDefaults.standard.bool(forKey: "selftest") { await selfTest() }
+            switch UserDefaults.standard.string(forKey: "selftest") {
+            case "YES": await selfTest()
+            case let flow?: await flowTest(flow)
+            case nil: break
+            }
         }
     }
+
+    /// `open Blablabla.app --args -selftest confirm|cancel[-<ms>]`: the real
+    /// flow (begin, then ↩︎ or ⎋ after <ms>, 50 by default), nothing inserted.
+    private func flowTest(_ flow: String) async {
+        dryRun = true
+        let parts = flow.split(separator: "-")
+        let delay = parts.count > 1 ? Int(parts[1]) ?? 50 : 50
+        Log.write("flowtest: \(parts[0]) after \(delay) ms")
+        shortcut(.pressed)
+        shortcut(.released)
+        try? await Task.sleep(for: .milliseconds(delay))
+        if parts[0] == "cancel" { cancel() } else { confirm() }
+        for _ in 0..<50 where state != .idle { try? await Task.sleep(for: .milliseconds(100)) }
+        Log.write("flowtest: state \(state) after \(delay) ms + up to 5 s")
+    }
+
+    /// Set by flow tests: the text is logged, not inserted.
+    private var dryRun = false
 
     /// `open Blablabla.app --args -selftest YES`: one 3 s dictation without
     /// the shortcut, everything logged, nothing inserted.
@@ -139,7 +161,10 @@ final class Controller {
         } catch {
             Log.write("selftest: start failed: \(error)")
         }
-        try? await Task.sleep(for: .seconds(3))
+        for i in 1...3 {
+            try? await Task.sleep(for: .seconds(1))
+            overlay.snapshot(to: URL.temporaryDirectory.appending(path: "blablabla-overlay-\(i).png"))
+        }
         let peak = dictation.live.levels.max() ?? 0
         let started = ContinuousClock.now
         let text = await dictation.finish()
@@ -208,8 +233,10 @@ final class Controller {
             let finalised = pressed.duration(to: .now)
             overlay?.hide()
             overlay = nil
-            if !text.isEmpty {
-                Inserter.insert(text)
+            if !text.isEmpty, !dryRun {
+                if Inserter.insert(text) == .leftOnClipboard {
+                    Overlay.notice("Texte copié : colle-le avec ⌘V. Autorise Blablabla dans Accessibilité pour l'insertion directe.")
+                }
                 History.append(text, app: targetApp?.localizedName)
             }
             Log.write("confirm: final text \(ms(finalised)) ms after ↩︎, inserted at \(ms(pressed.duration(to: .now))) ms (\(text.count) chars)")
