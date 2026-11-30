@@ -7,6 +7,8 @@ import SwiftUI
 final class Overlay {
     private let panel: NSPanel
     private let size: NSSize
+    private let glass: NSGlassEffectView
+    private let host: NSView
 
     init(live: LiveText, showText: Bool, waveform: Bool = true) {
         size = showText ? NSSize(width: 640, height: 68) : NSSize(width: 236, height: 60)
@@ -24,6 +26,7 @@ final class Overlay {
         let view = OverlayView(live: live, showText: showText, waveform: waveform, size: size)
         let host = NSHostingView(rootView: view)
         host.sizingOptions = []
+        host.frame = NSRect(origin: .zero, size: size)
         // AppKit's own Liquid Glass, the material of the menu bar and
         // Control Center: refracts what is behind the pill, adapts to light
         // and dark content.
@@ -34,8 +37,21 @@ final class Overlay {
         host.wantsLayer = true
         host.layer?.backgroundColor = NSColor.clear.cgColor
         glass.contentView = host
-        panel.contentView = glass
+        // The panel keeps the full size; the glass inside it morphs from a
+        // circle to the pill and back.
+        let container = NSView(frame: NSRect(origin: .zero, size: size))
+        container.addSubview(glass)
+        panel.contentView = container
+        self.glass = glass
+        self.host = host
     }
+
+    /// The glass as a circle in the middle of the pill.
+    private var dot: NSRect {
+        NSRect(x: (size.width - size.height) / 2, y: 0, width: size.height, height: size.height)
+    }
+
+    private static let morph = CAMediaTimingFunction(controlPoints: 0.16, 1, 0.3, 1)
 
     /// Self-test aid: the pill's view drawn into a PNG (without the glass
     /// blur, which only the window server composites).
@@ -52,8 +68,23 @@ final class Overlay {
             panel.setFrameOrigin(NSPoint(x: frame.midX - size.width / 2, y: frame.minY + 56))
         }
         panel.alphaValue = 0
+        glass.frame = dot
+        host.alphaValue = 0
         panel.orderFrontRegardless()
-        NSAnimationContext.runAnimationGroup { $0.duration = 0.15; panel.animator().alphaValue = 1 }
+        let full = NSRect(origin: .zero, size: size)
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.42
+            context.timingFunction = Self.morph
+            context.allowsImplicitAnimation = true
+            panel.animator().alphaValue = 1
+            glass.animator().frame = full
+        }
+        // The content fades in once the pill has mostly opened.
+        let host = self.host
+        Task {
+            try? await Task.sleep(for: .milliseconds(120))
+            await NSAnimationContext.runAnimationGroup { $0.duration = 0.25; host.animator().alphaValue = 1 }
+        }
     }
 
     /// A short message in the same place, gone after a few seconds.
@@ -68,10 +99,18 @@ final class Overlay {
         }
     }
 
+    /// Folds back into a circle and fades away.
     func hide() {
-        let panel = self.panel
+        let (panel, glass, host, dot) = (self.panel, self.glass, self.host, self.dot)
         Task {
-            await NSAnimationContext.runAnimationGroup { $0.duration = 0.15; panel.animator().alphaValue = 0 }
+            await NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0.26
+                context.timingFunction = CAMediaTimingFunction(name: .easeIn)
+                context.allowsImplicitAnimation = true
+                host.animator().alphaValue = 0
+                glass.animator().frame = dot
+                panel.animator().alphaValue = 0
+            }
             panel.orderOut(nil)
         }
     }
@@ -110,6 +149,29 @@ private struct OverlayView: View {
         .padding(.horizontal, 22)
         .padding(.vertical, 13)
         .frame(width: size.width, height: size.height)
+        .overlay { Rim(live: live, animated: waveform) }
+    }
+}
+
+/// A glowing violet-to-coral outline, so the pill stands out on any
+/// background; it breathes with the voice.
+private struct Rim: View {
+    let live: LiveText
+    let animated: Bool
+
+    var body: some View {
+        TimelineView(.animation(paused: !animated)) { timeline in
+            let loudness = Double(live.levels.suffix(8).max() ?? 0)
+            let breath = animated ? 0.5 + 0.5 * sin(timeline.date.timeIntervalSinceReferenceDate * 2.4) : 1
+            let shape = Capsule().inset(by: 1)
+            let gradient = AngularGradient(colors: Waveform.colors + [Waveform.colors[0]], center: .center,
+                                           angle: .degrees(timeline.date.timeIntervalSinceReferenceDate * 40))
+            ZStack {
+                shape.stroke(gradient, lineWidth: 3).blur(radius: 6).opacity(0.35 + 0.45 * loudness)
+                shape.stroke(gradient, lineWidth: 1.5).opacity(0.65 + 0.2 * breath)
+            }
+        }
+        .allowsHitTesting(false)
     }
 }
 
@@ -121,10 +183,11 @@ private struct OverlayView: View {
 struct Waveform: View {
     let live: LiveText
 
-    static let gradient = LinearGradient(
-        colors: [Color(red: 0.42, green: 0.30, blue: 0.94), Color(red: 0.80, green: 0.36, blue: 0.78),
-                 Color(red: 1, green: 0.44, blue: 0.44)],
-        startPoint: .leading, endPoint: .trailing)
+    /// Violet to coral, like the app icon.
+    static let colors = [Color(red: 0.42, green: 0.30, blue: 0.94), Color(red: 0.80, green: 0.36, blue: 0.78),
+                         Color(red: 1, green: 0.44, blue: 0.44)]
+
+    static let gradient = LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing)
 
     var body: some View {
         TimelineView(.animation) { timeline in
@@ -148,10 +211,15 @@ struct Waveform: View {
                         in: CGRect(x: x - barWidth / 2, y: (size.height - height) / 2, width: barWidth, height: height),
                         cornerSize: CGSize(width: barWidth / 2, height: barWidth / 2))
                 }
-                context.fill(bars, with: .linearGradient(
-                    Gradient(colors: [Color(red: 0.42, green: 0.30, blue: 0.94), Color(red: 0.80, green: 0.36, blue: 0.78),
-                                      Color(red: 1, green: 0.44, blue: 0.44)]),
-                    startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0)))
+                let shading = GraphicsContext.Shading.linearGradient(
+                    Gradient(colors: Self.colors), startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0))
+                // A soft halo under the bars that brightens with the voice.
+                let loudness = Double(levels.suffix(12).max() ?? 0)
+                var glow = context
+                glow.addFilter(.blur(radius: 7))
+                glow.opacity = 0.25 + 0.55 * loudness
+                glow.fill(bars, with: shading)
+                context.fill(bars, with: shading)
             }
         }
         .mask {
