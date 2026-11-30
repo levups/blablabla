@@ -114,13 +114,37 @@ final class Controller {
     private var pressedAt: ContinuousClock.Instant?
     private var targetApp: NSRunningApplication?
     private var sessionKeys: [UInt32] = []
+    private var starting: Task<Void, Never>?
 
     func setUp() {
         let shortcut = Hotkeys.Key(
             code: UInt32(kVK_Space), modifiers: UInt32(controlKey | optionKey | shiftKey))
         Hotkeys.shared.register(shortcut) { [weak self] phase in self?.shortcut(phase) }
         _ = Inserter.trusted(prompt: true)
-        Task { await Dictation.preheat(locale: locale) }
+        Task {
+            await Dictation.preheat(locale: locale)
+            if UserDefaults.standard.bool(forKey: "selftest") { await selfTest() }
+        }
+    }
+
+    /// `open Blablabla.app --args -selftest YES`: one 3 s dictation without
+    /// the shortcut, everything logged, nothing inserted.
+    private func selfTest() async {
+        Log.write("selftest: start")
+        let dictation = Dictation()
+        let overlay = Overlay(live: dictation.live, showText: true)
+        overlay.show()
+        do {
+            try await dictation.start(locale: locale, vocabulary: Vocabulary.load())
+        } catch {
+            Log.write("selftest: start failed: \(error)")
+        }
+        try? await Task.sleep(for: .seconds(3))
+        let peak = dictation.live.levels.max() ?? 0
+        let started = ContinuousClock.now
+        let text = await dictation.finish()
+        overlay.hide()
+        Log.write("selftest: peak level \(peak), finish \(ms(started.duration(to: .now))) ms, text: \(text)")
     }
 
     private func shortcut(_ phase: Hotkeys.Phase) {
@@ -160,13 +184,13 @@ final class Controller {
             if phase == .pressed { self?.cancel() }
         }) { sessionKeys.append(id) }
 
-        Task {
+        starting = Task {
             do {
                 try await dictation.start(locale: locale, vocabulary: Vocabulary.load())
                 Log.write("listening after \(ms(started.duration(to: .now))) ms")
             } catch {
                 Log.write("start failed: \(error)")
-                await cancelNow()
+                if state == .recording { await cancelNow(waitForStart: false) }
             }
         }
     }
@@ -177,6 +201,9 @@ final class Controller {
         endSession()
         let pressed = ContinuousClock.now
         Task {
+            // ↩︎ during start-up: let the analyzer take the audio buffered
+            // so far, then finish as usual.
+            await starting?.value
             let text = await dictation.finish()
             let finalised = pressed.duration(to: .now)
             overlay?.hide()
@@ -196,11 +223,14 @@ final class Controller {
         Task { await cancelNow() }
     }
 
-    private func cancelNow() async {
+    private func cancelNow(waitForStart: Bool = true) async {
+        let current = dictation
         endSession()
         overlay?.hide()
         overlay = nil
-        await dictation?.cancel()
+        state = .finishing
+        if waitForStart { await starting?.value }
+        await current?.cancel()
         dictation = nil
         state = .idle
         Log.write("cancelled")

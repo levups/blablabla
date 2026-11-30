@@ -1,6 +1,7 @@
 @preconcurrency import AVFoundation
 import Foundation
 import Speech
+import Synchronization
 
 /// What the overlay shows while listening: the voice level history for the
 /// waveform, and the live text (`final` never changes once written, `volatile`
@@ -24,12 +25,16 @@ final class LiveText {
 final class Dictation {
     let live = LiveText()
 
-    private let engine = AVAudioEngine()
+    /// One engine for the app's lifetime: creating and first starting one
+    /// costs ~1.6 s of CoreAudio set-up, paid once at launch by `preheat`.
+    private static let sharedEngine = AVAudioEngine()
+    private var engine: AVAudioEngine { Self.sharedEngine }
     private var analyzer: SpeechAnalyzer?
     private var input: AsyncStream<AnalyzerInput>.Continuation?
     private var levels: AsyncStream<Float>.Continuation?
     private var tasks: [Task<Void, Never>] = []
     private var results: Task<Void, Never>?
+    private var feeder: Feeder?
 
     static let analyzerOptions = SpeechAnalyzer.Options(
         priority: .userInitiated, modelRetention: .processLifetime)
@@ -43,6 +48,12 @@ final class Dictation {
     /// Loads the model ahead of the first dictation and keeps it for the
     /// process lifetime, so a shortcut press never waits for it.
     static func preheat(locale: Locale) async {
+        // Builds the input unit and allocates its resources without starting
+        // capture, so the microphone indicator stays off.
+        let clock = ContinuousClock.now
+        _ = sharedEngine.inputNode.outputFormat(forBus: 0)
+        sharedEngine.prepare()
+        Log.write("preheat: audio engine ready in \(Int(clock.duration(to: .now) / .milliseconds(1))) ms")
         let transcriber = makeTranscriber(locale)
         do {
             if let request = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) {
@@ -51,6 +62,7 @@ final class Dictation {
             }
             let analyzer = SpeechAnalyzer(modules: [transcriber], options: analyzerOptions)
             if let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]) {
+                analyzerFormat = format
                 try await analyzer.prepareToAnalyze(in: format)
             }
             await analyzer.cancelAndFinishNow()
@@ -59,11 +71,31 @@ final class Dictation {
         }
     }
 
+    /// The analyzer's input format, learnt at preheat so a dictation can open
+    /// the microphone before the analyzer exists.
+    private static var analyzerFormat: AVAudioFormat?
+
+    /// Opens the microphone first, so the waveform moves at once and no word
+    /// is lost, then sets the analyzer up; audio waits in the stream meanwhile.
     func start(locale: Locale, vocabulary: [String]) async throws {
+        let clock = ContinuousClock.now
+        func step(_ name: String) { Log.write("start: \(name) at \(Int(clock.duration(to: .now) / .milliseconds(1))) ms") }
+
         let transcriber = Self.makeTranscriber(locale)
+        guard let format = await Self.format(for: transcriber) else { throw DictationError.noFormat }
+        let (stream, continuation) = AsyncStream<AnalyzerInput>.makeStream()
+        input = continuation
+        let (levelStream, levelContinuation) = AsyncStream<Float>.makeStream(bufferingPolicy: .bufferingNewest(64))
+        levels = levelContinuation
+        let live = self.live
+        tasks.append(Task {
+            for await level in levelStream { live.push(level) }
+        })
+        try startMic(format: format, input: continuation, levels: levelContinuation)
+        step("mic open")
+
         let analyzer = SpeechAnalyzer(modules: [transcriber], options: Self.analyzerOptions)
         self.analyzer = analyzer
-
         if !vocabulary.isEmpty {
             let context = AnalysisContext()
             context.contextualStrings[.general] = vocabulary
@@ -72,17 +104,9 @@ final class Dictation {
             } catch {
                 Log.write("vocabulary ignored: \(error)")
             }
+            step("vocabulary set")
         }
 
-        guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]) else {
-            throw DictationError.noFormat
-        }
-        let (stream, continuation) = AsyncStream<AnalyzerInput>.makeStream()
-        input = continuation
-        let (levelStream, levelContinuation) = AsyncStream<Float>.makeStream(bufferingPolicy: .bufferingNewest(64))
-        levels = levelContinuation
-
-        let live = self.live
         results = Task {
             do {
                 for try await result in transcriber.results {
@@ -98,47 +122,90 @@ final class Dictation {
                 Log.write("results ended: \(error)")
             }
         }
-        tasks.append(Task {
-            for await level in levelStream { live.push(level) }
-        })
-
         try await analyzer.start(inputSequence: stream)
+        step("analyzer started")
+    }
 
+    private static func format(for transcriber: SpeechTranscriber) async -> AVAudioFormat? {
+        if let analyzerFormat { return analyzerFormat }
+        analyzerFormat = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber])
+        return analyzerFormat
+    }
+
+    private func startMic(format: AVAudioFormat, input: AsyncStream<AnalyzerInput>.Continuation,
+                          levels: AsyncStream<Float>.Continuation) throws {
         let node = engine.inputNode
         let micFormat = node.outputFormat(forBus: 0)
-        let feeder = Feeder(from: micFormat, to: format, into: continuation, levels: levelContinuation)
-        // 100 ms is the smallest buffer macOS 27's tap accepts.
-        try node.installThrowingTap(onBus: 0, bufferSize: AVAudioFrameCount(micFormat.sampleRate / 10),
-                            format: micFormat, block: feeder.tap)
+        let feeder = Feeder(from: micFormat, to: format, into: input, levels: levels)
+        self.feeder = feeder
+        let bufferSize = AVAudioFrameCount(micFormat.sampleRate / 10) // 100 ms, the new tap's minimum
+        if UserDefaults.standard.bool(forKey: "legacyTap") {
+            node.installTap(onBus: 0, bufferSize: bufferSize, format: micFormat, block: feeder.tap)
+        } else {
+            try node.installThrowingTap(onBus: 0, bufferSize: bufferSize, format: micFormat, block: feeder.tap)
+        }
         engine.prepare()
         try engine.start()
     }
 
     /// Stops listening and returns the full text once the engine has
-    /// finalised everything it heard.
-    func finish() async -> String {
+    /// finalised everything it heard. Never waits more than `limit`: past
+    /// it, whatever text is already final is returned.
+    func finish(limit: Duration = .seconds(2)) async -> String {
         stopMic()
-        do {
-            try await analyzer?.finalizeAndFinishThroughEndOfInput()
-        } catch {
-            Log.write("finalize failed: \(error)")
+        let analyzer = self.analyzer
+        let results = self.results
+        let done = await firstOf(limit) {
+            do {
+                try await analyzer?.finalizeAndFinishThroughEndOfInput()
+            } catch {
+                Log.write("finalize failed: \(error)")
+            }
+            await results?.value
         }
-        await results?.value
+        if !done {
+            Log.write("finalize timed out after \(limit)")
+            results?.cancel()
+            Task { await analyzer?.cancelAndFinishNow() }
+        }
         return live.final.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     func cancel() async {
         stopMic()
         results?.cancel()
-        await analyzer?.cancelAndFinishNow()
+        let analyzer = self.analyzer
+        _ = await firstOf(.seconds(1)) { await analyzer?.cancelAndFinishNow() }
+    }
+
+    /// Runs `work`, returning true if it finished within `limit`.
+    /// Both tasks run on the main actor, so `Race` needs no lock.
+    private func firstOf(_ limit: Duration, _ work: @escaping () async -> Void) async -> Bool {
+        await withCheckedContinuation { continuation in
+            let race = Race(continuation)
+            Task { await work(); race.finish(true) }
+            Task { try? await Task.sleep(for: limit); race.finish(false) }
+        }
     }
 
     private func stopMic() {
+        if let feeder { Log.write("mic delivered \(feeder.buffers.load(ordering: .relaxed)) buffers") }
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
         input?.finish()
         levels?.finish()
         tasks.forEach { $0.cancel() }
+    }
+}
+
+private final class Race {
+    private var continuation: CheckedContinuation<Bool, Never>?
+
+    init(_ continuation: CheckedContinuation<Bool, Never>) { self.continuation = continuation }
+
+    func finish(_ value: Bool) {
+        continuation?.resume(returning: value)
+        continuation = nil
     }
 }
 
@@ -163,6 +230,7 @@ nonisolated final class Feeder: @unchecked Sendable {
     private let target: AVAudioFormat
     private let input: AsyncStream<AnalyzerInput>.Continuation
     private let levels: AsyncStream<Float>.Continuation
+    let buffers = Atomic<Int>(0)
 
     init(from source: AVAudioFormat, to target: AVAudioFormat,
          into input: AsyncStream<AnalyzerInput>.Continuation,
@@ -175,6 +243,7 @@ nonisolated final class Feeder: @unchecked Sendable {
 
     var tap: AVAudioNodeTapBlock {
         { [self] buffer, _ in
+            self.buffers.add(1, ordering: .relaxed)
             self.measure(buffer)
             self.feed(buffer)
         }
