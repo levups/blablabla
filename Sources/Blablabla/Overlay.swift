@@ -29,7 +29,10 @@ final class Overlay {
         // and dark content.
         let glass = NSGlassEffectView(frame: NSRect(origin: .zero, size: size))
         glass.cornerRadius = size.height / 2
-        glass.tintColor = NSColor(red: 0.42, green: 0.30, blue: 0.94, alpha: 0.10)
+        // `.clear` is the see-through variant (the regular one frosts heavily).
+        glass.style = .clear
+        host.wantsLayer = true
+        host.layer?.backgroundColor = NSColor.clear.cgColor
         glass.contentView = host
         panel.contentView = glass
     }
