@@ -194,9 +194,6 @@ private struct TypingRenderer: TextRenderer {
     var revealed: Double
     var visibleLines: Int
 
-    /// Glyphs over which a character goes from invisible to fully drawn.
-    static let fadeSpan = 3.0
-
     func draw(layout: Text.Layout, in context: inout GraphicsContext) {
         // Where is the cursor: which line, how far into it.
         var index = 0.0
@@ -226,7 +223,7 @@ private struct TypingRenderer: TextRenderer {
         for line in layout {
             for run in line {
                 for slice in run {
-                    let progress = min(1, max(0, (revealed - index) / Self.fadeSpan))
+                    let progress = min(1, max(0, (revealed - index) / LiveText.fadeSpan))
                     index += 1
                     guard progress > 0 else { continue }
                     if progress >= 1 {

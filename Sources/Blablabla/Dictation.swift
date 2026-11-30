@@ -28,10 +28,15 @@ final class LiveText {
     @ObservationIgnored private var revealTime = Date.now
     @ObservationIgnored private var revealRate = 30.0
 
+    /// Characters over which a typed character fades in.
+    static let fadeSpan = 3.0
+
     /// How many characters of `target` are typed at `date` (fractional: the
-    /// next character is part-way in).
+    /// next character is part-way in). It runs `fadeSpan` past the end, so
+    /// the last characters always finish fading in and end up sharp.
     func revealed(at date: Date) -> Double {
-        min(Double(target.count), revealBase + revealRate * max(0, date.timeIntervalSince(revealTime)))
+        min(Double(target.count) + Self.fadeSpan,
+            revealBase + revealRate * max(0, date.timeIntervalSince(revealTime)))
     }
 
     /// The engine sends text in blocks about once a second: type each block
@@ -42,7 +47,8 @@ final class LiveText {
         guard new != target else { return }
         let now = Date.now
         let kept = Double(new.commonPrefix(with: target).count)
-        revealBase = min(revealed(at: now), kept)
+        // Characters already sharp stay sharp: never step back into their fade.
+        revealBase = min(revealed(at: now), kept + Self.fadeSpan)
         revealTime = now
         revealRate = max(28, (Double(new.count) - revealBase) / 0.7)
         target = new
