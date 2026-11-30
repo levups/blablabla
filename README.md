@@ -21,9 +21,10 @@ déjà présent sur le Mac et partagé avec le système. Résultat :
 
 - **Environ 1 Mo** pour l'app, environ 70 Mo de mémoire, aucune dépendance. Les apps
   qui embarquent Whisper ou Parakeet pèsent des centaines de Mo, voire des Go.
-- **Un très bon modèle.** Le moteur SpeechAnalyzer de macOS 27 transcrit le français
-  mieux que la dictée intégrée de macOS, surtout avec les mots personnalisés : « pull
-  request », « GitHub », « commit » au lieu de « poêle Quest », « GT », « commis ».
+- **Un très bon modèle.** Sur une même phrase dictée lors d'un essai, la dictée intégrée
+  de macOS a écrit « poêle Quest », « GT » et « commis » ; Blablabla a écrit « poule
+  request », « GitHub », « commit » et « meeting ». Un seul essai, pas un banc de test ;
+  les mots personnalisés aident pour le jargon qui résiste.
 - **Quasi instantané.** Le texte final est prêt environ 50 à 70 ms après ↩︎ ; le micro
   s'ouvre en 40 ms.
 - **Rien à installer ni à mettre à jour** côté modèle : Apple l'améliore avec macOS.
