@@ -11,7 +11,7 @@ final class Overlay {
     private let host: NSView
 
     init(live: LiveText, showText: Bool, waveform: Bool = true) {
-        size = showText ? NSSize(width: 640, height: 68) : NSSize(width: 236, height: 60)
+        size = showText ? NSSize(width: 640, height: 80) : NSSize(width: 236, height: 60)
         panel = NSPanel(
             contentRect: NSRect(origin: .zero, size: size),
             styleMask: [.nonactivatingPanel, .borderless],
@@ -134,7 +134,8 @@ private struct OverlayView: View {
             }
             if showText {
                 if waveform {
-                    Teleprompter(text: live.shown)
+                    FlowingText(live: live)
+                        .frame(height: 44)
                 } else {
                     Text(live.final)
                         .font(.system(size: 15, weight: .medium))
@@ -150,31 +151,95 @@ private struct OverlayView: View {
     }
 }
 
-/// One line of live text, pinned to its end like a teleprompter: new
-/// characters arrive on the right and the start slides out under a fade.
-private struct Teleprompter: View {
-    let text: String
+/// Live text written out character by character, left to right and line
+/// after line, redrawn every display frame (120 Hz on ProMotion). The whole
+/// text is laid out up front, so words never jump lines while typing; each
+/// character rises in from a blur. Two lines show; when the cursor reaches a
+/// third, the text glides up.
+private struct FlowingText: View {
+    let live: LiveText
+
+    static let font = Font.system(size: 16, weight: .medium)
+    static let visibleLines = 2
 
     var body: some View {
-        GeometryReader { geometry in
-            Group {
-                if text.isEmpty {
-                    Text("Je t'écoute…").foregroundStyle(.secondary)
-                } else {
-                    Text(text)
+        if live.target.isEmpty {
+            Text("Je t'écoute…")
+                .font(Self.font)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        } else {
+            TimelineView(.animation) { timeline in
+                Text(live.target)
+                    .font(Self.font)
+                    .textRenderer(TypingRenderer(revealed: live.revealed(at: timeline.date),
+                                                 visibleLines: Self.visibleLines))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            }
+            .clipped()
+            .mask {
+                LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.12),
+                                       .init(color: .black, location: 1)],
+                               startPoint: .top, endPoint: .bottom)
+            }
+        }
+    }
+}
+
+/// Draws the first `revealed` glyphs of a laid-out text: the last few fade
+/// and rise in from a blur, the rest are not drawn. Scrolls so the cursor's
+/// line is the last visible one, easing in over the line's first glyphs.
+private struct TypingRenderer: TextRenderer {
+    var revealed: Double
+    var visibleLines: Int
+
+    /// Glyphs over which a character goes from invisible to fully drawn.
+    static let fadeSpan = 3.0
+
+    func draw(layout: Text.Layout, in context: inout GraphicsContext) {
+        // Where is the cursor: which line, how far into it.
+        var index = 0.0
+        var cursorLine = 0
+        var glyphsIntoLine = 0.0
+        var lineTops: [CGFloat] = []
+        for (number, line) in layout.enumerated() {
+            lineTops.append(line.typographicBounds.rect.minY)
+            let count = Double(line.reduce(0) { $0 + $1.count })
+            if revealed >= index { cursorLine = number; glyphsIntoLine = revealed - index }
+            index += count
+        }
+        // Scroll so the cursor's line is the last visible one, gliding over
+        // the first glyphs typed on a new line.
+        var scroll: CGFloat = 0
+        let firstVisible = cursorLine - visibleLines + 1
+        if firstVisible > 0 {
+            let from = lineTops[firstVisible - 1]
+            let to = lineTops[firstVisible]
+            let t = min(1, glyphsIntoLine / 8)
+            let eased = t * t * (3 - 2 * t) // smoothstep
+            scroll = from + (to - from) * eased
+        }
+        context.translateBy(x: 0, y: -scroll)
+
+        index = 0
+        for line in layout {
+            for run in line {
+                for slice in run {
+                    let progress = min(1, max(0, (revealed - index) / Self.fadeSpan))
+                    index += 1
+                    guard progress > 0 else { continue }
+                    if progress >= 1 {
+                        context.draw(slice)
+                        continue
+                    }
+                    var glyph = context
+                    glyph.opacity = progress
+                    glyph.translateBy(x: 0, y: (1 - progress) * 6)
+                    glyph.addFilter(.blur(radius: (1 - progress) * 4))
+                    glyph.draw(slice)
                 }
             }
-            .font(.system(size: 16, weight: .medium))
-            .lineLimit(1)
-            .fixedSize()
-            .frame(width: geometry.size.width, height: geometry.size.height,
-                   alignment: text.isEmpty ? .leading : .trailing)
-        }
-        .clipped()
-        .mask {
-            LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.14),
-                                   .init(color: .black, location: 1)],
-                           startPoint: .leading, endPoint: .trailing)
         }
     }
 }

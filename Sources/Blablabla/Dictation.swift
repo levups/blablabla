@@ -13,14 +13,40 @@ final class LiveText {
     /// step so the waveform scrolls at a steady pace.
     static let stepInterval: TimeInterval = 0.025
 
-    var final = ""
-    var volatile = ""
+    var final = "" { didSet { retarget() } }
+    var volatile = "" { didSet { retarget() } }
     var levels = [Float](repeating: 0, count: LiveText.levelCount)
     var lastStep = Date.now
     var text: String { final + volatile }
-    /// What the overlay shows: `text` typed out a few characters per step,
-    /// so the blocks the engine sends about once a second read as a flow.
-    var shown = ""
+
+    /// The text being typed out on screen (`text` as of its last change).
+    private(set) var target = ""
+    // The typing cursor is a pure function of time, so the overlay can draw
+    // it at the display's full frame rate: from `revealBase` characters at
+    // `revealTime`, advancing `revealRate` characters per second.
+    @ObservationIgnored private var revealBase = 0.0
+    @ObservationIgnored private var revealTime = Date.now
+    @ObservationIgnored private var revealRate = 30.0
+
+    /// How many characters of `target` are typed at `date` (fractional: the
+    /// next character is part-way in).
+    func revealed(at date: Date) -> Double {
+        min(Double(target.count), revealBase + revealRate * max(0, date.timeIntervalSince(revealTime)))
+    }
+
+    /// The engine sends text in blocks about once a second: type each block
+    /// out so it is done just before the next one arrives. A revised guess
+    /// keeps the characters that did not change.
+    private func retarget() {
+        let new = text
+        guard new != target else { return }
+        let now = Date.now
+        let kept = Double(new.commonPrefix(with: target).count)
+        revealBase = min(revealed(at: now), kept)
+        revealTime = now
+        revealRate = max(28, (Double(new.count) - revealBase) / 0.7)
+        target = new
+    }
 
     @ObservationIgnored private var queue: [Float] = []
 
@@ -35,21 +61,6 @@ final class LiveText {
         levels.removeFirst()
         levels.append(queue.isEmpty ? 0 : queue.removeFirst())
         lastStep = .now
-        reveal()
-    }
-
-    /// Types `shown` towards `text`: one character per step when nearly
-    /// caught up, faster when behind. When the engine revises its guess,
-    /// only the part that changed is retyped.
-    private func reveal() {
-        let target = text
-        guard shown != target else { return }
-        if !target.hasPrefix(shown) {
-            shown = String(target.commonPrefix(with: shown))
-        }
-        let behind = target.count - shown.count
-        let count = max(1, behind / 6)
-        shown += target.dropFirst(shown.count).prefix(count)
     }
 }
 
