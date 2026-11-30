@@ -1,0 +1,36 @@
+# Builds every pull request and every push to main on macOS 27, and keeps the
+# app bundle (ad hoc signature) as an artifact.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: CI passed
+    runs-on: xcode-27  # macOS 27, Xcode 27 (Swift 6.4), Apple Silicon
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          sw_vers
+          swift --version
+      - name: Build the app
+        run: ./bundle.sh
+      - name: Zip
+        run: ditto -c -k --keepParent build/Blablabla.app build/Blablabla.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Blablabla
+          path: build/Blablabla.zip
+          retention-days: 14
