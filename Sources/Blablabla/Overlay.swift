@@ -133,23 +133,49 @@ private struct OverlayView: View {
                     .foregroundStyle(Waveform.gradient)
             }
             if showText {
-                Group {
-                    if live.text.isEmpty {
-                        Text("Je t'écoute…").foregroundStyle(.secondary)
-                    } else {
-                        Text("\(live.final)\(Text(live.volatile).foregroundStyle(.secondary))")
-                    }
+                if waveform {
+                    Teleprompter(text: live.shown)
+                } else {
+                    Text(live.final)
+                        .font(.system(size: 15, weight: .medium))
+                        .lineLimit(2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .font(.system(size: 15, weight: .medium))
-                .lineLimit(2)
-                .truncationMode(.head)
-                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .padding(.horizontal, 22)
         .padding(.vertical, 13)
         .frame(width: size.width, height: size.height)
         .overlay { Rim(live: live, animated: waveform) }
+    }
+}
+
+/// One line of live text, pinned to its end like a teleprompter: new
+/// characters arrive on the right and the start slides out under a fade.
+private struct Teleprompter: View {
+    let text: String
+
+    var body: some View {
+        GeometryReader { geometry in
+            Group {
+                if text.isEmpty {
+                    Text("Je t'écoute…").foregroundStyle(.secondary)
+                } else {
+                    Text(text)
+                }
+            }
+            .font(.system(size: 16, weight: .medium))
+            .lineLimit(1)
+            .fixedSize()
+            .frame(width: geometry.size.width, height: geometry.size.height,
+                   alignment: text.isEmpty ? .leading : .trailing)
+        }
+        .clipped()
+        .mask {
+            LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.14),
+                                   .init(color: .black, location: 1)],
+                           startPoint: .leading, endPoint: .trailing)
+        }
     }
 }
 

@@ -18,6 +18,9 @@ final class LiveText {
     var levels = [Float](repeating: 0, count: LiveText.levelCount)
     var lastStep = Date.now
     var text: String { final + volatile }
+    /// What the overlay shows: `text` typed out a few characters per step,
+    /// so the blocks the engine sends about once a second read as a flow.
+    var shown = ""
 
     @ObservationIgnored private var queue: [Float] = []
 
@@ -32,6 +35,21 @@ final class LiveText {
         levels.removeFirst()
         levels.append(queue.isEmpty ? 0 : queue.removeFirst())
         lastStep = .now
+        reveal()
+    }
+
+    /// Types `shown` towards `text`: one character per step when nearly
+    /// caught up, faster when behind. When the engine revises its guess,
+    /// only the part that changed is retyped.
+    private func reveal() {
+        let target = text
+        guard shown != target else { return }
+        if !target.hasPrefix(shown) {
+            shown = String(target.commonPrefix(with: shown))
+        }
+        let behind = target.count - shown.count
+        let count = max(1, behind / 6)
+        shown += target.dropFirst(shown.count).prefix(count)
     }
 }
 
@@ -271,7 +289,8 @@ nonisolated final class Feeder: @unchecked Sendable {
         }
     }
 
-    /// RMS per slice, mapped from dBFS (-55…-5) to 0…1.
+    /// RMS per slice, mapped from dBFS (-55…0) to 0…1 on a gentle curve, so
+    /// normal speech fills about two thirds and only loud peaks reach the top.
     private func measure(_ buffer: AVAudioPCMBuffer) {
         guard let samples = buffer.floatChannelData?[0] else { return }
         let count = Int(buffer.frameLength)
@@ -283,7 +302,8 @@ nonisolated final class Feeder: @unchecked Sendable {
             for i in start..<end { sum += samples[i] * samples[i] }
             let rms = (sum / Float(end - start)).squareRoot()
             let db = 20 * log10(max(rms, 1e-7))
-            levels.yield(min(1, max(0, (db + 55) / 50)))
+            let linear = min(1, max(0, (db + 55) / 55))
+            levels.yield(pow(linear, 1.5))
             start = end
         }
     }
