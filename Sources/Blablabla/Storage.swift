@@ -25,6 +25,27 @@ enum History {
         appendLine(line, to: url)
     }
 
+    static func delete(_ entry: Entry) {
+        save(all().filter { $0 != entry })
+    }
+
+    static func clear() {
+        try? FileManager.default.removeItem(at: url)
+    }
+
+    /// Rewrites the file from `entries` (newest first, as `all()` returns them).
+    private static func save(_ entries: [Entry]) {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        var data = Data()
+        for entry in entries.reversed() {
+            guard let line = try? encoder.encode(entry) else { continue }
+            data.append(line)
+            data.append(0x0A)
+        }
+        try? data.write(to: url, options: .atomic)
+    }
+
     /// Newest first.
     static func all() -> [Entry] {
         guard let data = try? String(contentsOf: url, encoding: .utf8) else { return [] }
@@ -75,6 +96,11 @@ enum Vocabulary {
         return text.split(separator: "\n")
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty && !$0.hasPrefix("#") }
+    }
+
+    static func save(_ words: [String]) {
+        let header = "# Un mot ou une expression par ligne. Les lignes en # sont ignorées.\n"
+        try? (header + words.joined(separator: "\n") + "\n").write(to: url, atomically: true, encoding: .utf8)
     }
 }
 

@@ -37,6 +37,18 @@ final class HistoryModel {
         query.isEmpty ? entries : entries.filter { $0.text.localizedStandardContains(query) }
     }
 
+    var confirmingClear = false
+
+    func delete(_ entry: History.Entry) {
+        History.delete(entry)
+        entries.removeAll { $0 == entry }
+    }
+
+    func clear() {
+        History.clear()
+        entries = []
+    }
+
     func copy(_ entry: History.Entry) {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(entry.text, forType: .string)
@@ -55,10 +67,32 @@ private struct HistoryView: View {
                     description: Text("Tes dictées apparaîtront ici, en texte seulement."))
             } else {
                 List(model.filtered) { entry in
-                    Button { model.copy(entry) } label: { Row(entry: entry, copied: model.copied == entry.date) }
-                        .buttonStyle(.plain)
+                    Button { model.copy(entry) } label: {
+                        Row(entry: entry, copied: model.copied == entry.date) { model.delete(entry) }
+                    }
+                    .buttonStyle(.plain)
+                    .contextMenu {
+                        Button("Copier") { model.copy(entry) }
+                        Button("Supprimer", role: .destructive) { model.delete(entry) }
+                    }
                 }
                 .searchable(text: $model.query, prompt: "Rechercher")
+                .safeAreaInset(edge: .bottom) {
+                    HStack {
+                        Text("\(model.entries.count) dictées").foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Tout effacer…", systemImage: "trash") { model.confirmingClear = true }
+                            .buttonStyle(.glass)
+                    }
+                    .font(.callout)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                }
+                .confirmationDialog("Effacer tout l'historique ?", isPresented: $model.confirmingClear) {
+                    Button("Tout effacer", role: .destructive) { model.clear() }
+                } message: {
+                    Text("Les \(model.entries.count) dictées seront supprimées de ce Mac.")
+                }
             }
         }
         .frame(minWidth: 380, minHeight: 300)
@@ -68,6 +102,7 @@ private struct HistoryView: View {
 private struct Row: View {
     let entry: History.Entry
     let copied: Bool
+    let delete: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -77,6 +112,10 @@ private struct Row: View {
                 if let app = entry.app { Text("· \(app)") }
                 Spacer()
                 if copied { Label("Copié", systemImage: "checkmark").foregroundStyle(.green) }
+                Button("Supprimer", systemImage: "trash", action: delete)
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    .help("Supprimer cette dictée")
             }
             .font(.caption)
             .foregroundStyle(.secondary)

@@ -28,6 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let menu = NSMenu()
         menu.delegate = self
         statusItem.menu = menu
+        NSApp.mainMenu = mainMenu()
         controller.onState = { [weak self] state in self?.show(state) }
         show(.idle)
         controller.setUp()
@@ -46,7 +47,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        let header = NSMenuItem(title: "Dicter : ⌃⌥⇧Espace · ↩︎ insère · ⎋ annule", action: nil, keyEquivalent: "")
+        let header = NSMenuItem(title: "Dicter : \(Shortcut.current.label) · ↩︎ insère · ⎋ annule", action: nil, keyEquivalent: "")
         header.isEnabled = false
         menu.addItem(header)
         if Onboarding.needed {
@@ -67,10 +68,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         add(menu, "Tout l'historique…", #selector(openHistory), key: "h")
         menu.addItem(.separator())
-        add(menu, "Afficher le texte en direct", #selector(toggleText)).state = Preferences.showText ? .on : .off
         add(menu, "Mots personnalisés…", #selector(openVocabulary))
+        add(menu, "Réglages…", #selector(openSettings), key: ",")
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Quitter Blablabla", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        // No ⌘Q here: in our windows it closes the window, not the app.
+        menu.addItem(withTitle: "Quitter Blablabla", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
+    }
+
+    /// Never shown (the app has no Dock icon), but it routes the usual keys
+    /// in our windows: ⌘W and ⌘Q close the window (Blablabla stays in the
+    /// menu bar), and the Edit commands work in text fields.
+    private func mainMenu() -> NSMenu {
+        let app = NSMenu()
+        app.addItem(withTitle: "Fermer", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        app.addItem(withTitle: "Fermer", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "q")
+        let edit = NSMenu(title: "Édition")
+        edit.addItem(withTitle: "Annuler", action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: "Rétablir", action: Selector(("redo:")), keyEquivalent: "Z")
+        edit.addItem(withTitle: "Couper", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: "Copier", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: "Coller", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: "Tout sélectionner", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+        edit.addItem(withTitle: "Rechercher", action: #selector(NSResponder.performTextFinderAction(_:)), keyEquivalent: "f")
+        let main = NSMenu()
+        for submenu in [app, edit] {
+            let item = NSMenuItem()
+            item.submenu = submenu
+            main.addItem(item)
+        }
+        return main
     }
 
     @discardableResult
@@ -88,12 +114,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func openHistory() { HistoryWindow.shared.show() }
 
-    @objc private func toggleText() { Preferences.showText.toggle() }
+    @objc private func openSettings() { SettingsWindow.shared.show() }
 
-    @objc private func openVocabulary() {
-        _ = Vocabulary.load() // creates the file with defaults on first use
-        NSWorkspace.shared.open(Vocabulary.url)
-    }
+    @objc private func openVocabulary() { VocabularyWindow.shared.show() }
 
     @objc private func openOnboarding() { Onboarding.shared.show() }
 }
@@ -117,9 +140,12 @@ final class Controller {
     private var starting: Task<Void, Never>?
 
     func setUp() {
-        let shortcut = Hotkeys.Key(
-            code: UInt32(kVK_Space), modifiers: UInt32(controlKey | optionKey | shiftKey))
-        Hotkeys.shared.register(shortcut) { [weak self] phase in self?.shortcut(phase) }
+        _ = use(Shortcut.current)
+        SettingsWindow.shared.apply = { [weak self] in self?.use($0) ?? false }
+        SettingsWindow.shared.pause = { [weak self] paused in
+            guard let self else { return }
+            if paused { unregisterShortcut() } else { _ = use(Shortcut.current) }
+        }
         Onboarding.shared.onMicrophoneGranted = { [weak self] in self?.warmUp() }
         if Onboarding.needed, UserDefaults.standard.string(forKey: "selftest") == nil {
             Onboarding.shared.show()
@@ -127,6 +153,21 @@ final class Controller {
         // Touching the input before the microphone is authorized would
         // trigger the system prompt behind the onboarding's back.
         if PermissionsModel.micGranted { warmUp() }
+    }
+
+    private var shortcutID: UInt32?
+
+    /// Registers `shortcut` in place of the current one; false if macOS
+    /// refused it (already taken), in which case none is registered.
+    func use(_ shortcut: Shortcut) -> Bool {
+        unregisterShortcut()
+        shortcutID = Hotkeys.shared.register(shortcut.key) { [weak self] phase in self?.shortcut(phase) }
+        return shortcutID != nil
+    }
+
+    private func unregisterShortcut() {
+        if let shortcutID { Hotkeys.shared.unregister(shortcutID) }
+        shortcutID = nil
     }
 
     private var warmedUp = false

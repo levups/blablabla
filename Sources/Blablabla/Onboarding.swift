@@ -162,7 +162,7 @@ private struct OnboardingView: View {
 
             // Same height in both states, so the window never jumps.
             VStack(spacing: 12) {
-                Text("⌃⌥⇧Espace pour dicter · ↩︎ insère · ⎋ annule")
+                Text("\(Shortcut.current.label) pour dicter · ↩︎ insère · ⎋ annule")
                     .font(.system(size: 13, weight: .medium))
                     .opacity(model.ready ? 1 : 0)
                 if model.ready {
