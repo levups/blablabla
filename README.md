@@ -14,6 +14,23 @@ Le menu de la barre des menus garde l'historique des dictées (texte seulement, 
 l'audio) : un clic recopie une dictée. On peut aussi y ajouter des mots personnalisés
 (noms propres, jargon, sigles) pour que la dictée les reconnaisse mieux.
 
+## Pourquoi c'est si léger
+
+Blablabla n'embarque aucun modèle de reconnaissance vocale : il utilise celui de macOS 27,
+déjà présent sur le Mac et partagé avec le système. Résultat :
+
+- **Environ 1 Mo** pour l'app, environ 70 Mo de mémoire, aucune dépendance. Les apps
+  qui embarquent Whisper ou Parakeet pèsent des centaines de Mo, voire des Go.
+- **Un très bon modèle.** Le moteur SpeechAnalyzer de macOS 27 transcrit le français
+  mieux que la dictée intégrée de macOS, surtout avec les mots personnalisés : « pull
+  request », « GitHub », « commit » au lieu de « poêle Quest », « GT », « commis ».
+- **Quasi instantané.** Le texte final est prêt environ 50 à 70 ms après ↩︎ ; le micro
+  s'ouvre en 40 ms.
+- **Rien à installer ni à mettre à jour** côté modèle : Apple l'améliore avec macOS.
+
+Blablabla vise macOS 27 pour profiter de la dernière version de ce moteur et des dernières
+API du système (Liquid Glass, Swift 6.4).
+
 **Prérequis :** Mac sous macOS 27 ou plus récent. Autorisations Micro et Accessibilité
 (l'app explique et ouvre les bons Réglages au premier lancement).
 

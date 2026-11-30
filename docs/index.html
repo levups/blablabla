@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blablabla · Dictée vocale pour Mac</title>
+<meta name="description" content="Dictée vocale pour Mac, rapide et légère, transcrite sur l'appareil par le moteur de macOS 27.">
+<link rel="icon" href="icon.png">
+<style>
+  :root {
+    --violet: #6b4cf0;
+    --pink: #cc5cc7;
+    --coral: #ff7070;
+    --gradient: linear-gradient(90deg, var(--violet), var(--pink), var(--coral));
+    --bg: #f6f4fb;
+    --text: #17151f;
+    --muted: #6a6676;
+    --glass: rgba(255, 255, 255, 0.55);
+    --glass-edge: rgba(255, 255, 255, 0.8);
+    --shadow: 0 20px 60px rgba(60, 40, 120, 0.15);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0d0b14;
+      --text: #f3f1f8;
+      --muted: #a29eb0;
+      --glass: rgba(40, 34, 60, 0.45);
+      --glass-edge: rgba(255, 255, 255, 0.14);
+      --shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    font: 17px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    color: var(--text);
+    background: var(--bg);
+    overflow-x: hidden;
+  }
+  /* Soft coloured blobs drifting behind the glass. */
+  .aurora { position: fixed; inset: 0; z-index: -1; overflow: hidden; }
+  .aurora span {
+    position: absolute; width: 60vmax; height: 60vmax; border-radius: 50%;
+    filter: blur(90px); opacity: .35; animation: drift 24s ease-in-out infinite alternate;
+  }
+  .aurora span:nth-child(1) { background: var(--violet); top: -25vmax; left: -15vmax; }
+  .aurora span:nth-child(2) { background: var(--pink); top: 10vmax; right: -25vmax; animation-delay: -8s; }
+  .aurora span:nth-child(3) { background: var(--coral); bottom: -30vmax; left: 15vmax; animation-delay: -16s; }
+  @keyframes drift { to { transform: translate(8vmax, 6vmax) scale(1.15); } }
+
+  main { max-width: 980px; margin: 0 auto; padding: 0 16px 80px; }
+  .glass {
+    background: var(--glass);
+    border: 1px solid var(--glass-edge);
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(28px) saturate(1.6);
+    -webkit-backdrop-filter: blur(28px) saturate(1.6);
+  }
+
+  header { text-align: center; padding: 88px 0 40px; }
+  header img { width: 112px; height: 112px; filter: drop-shadow(0 14px 30px rgba(107, 76, 240, .35)); }
+  h1 { font-size: clamp(44px, 9vw, 76px); letter-spacing: -0.035em; line-height: 1.02; margin: 18px 0 14px; }
+  h1 em { font-style: normal; background: var(--gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .lede { font-size: clamp(18px, 2.6vw, 22px); color: var(--muted); max-width: 620px; margin: 0 auto; }
+
+  /* The pill, as in the app. */
+  .stage { display: flex; justify-content: center; margin: 48px 0 18px; }
+  .pill {
+    position: relative; display: flex; align-items: center; gap: 16px;
+    padding: 14px 26px; border-radius: 999px; min-width: min(560px, 100%);
+    animation: open .9s cubic-bezier(.16, 1, .3, 1) both;
+  }
+  .pill::before {
+    content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px;
+    background: conic-gradient(from var(--angle, 0deg), var(--violet), var(--pink), var(--coral), var(--violet));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor; mask-composite: exclude;
+    animation: spin 8s linear infinite;
+  }
+  @property --angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+  @keyframes spin { to { --angle: 360deg; } }
+  @keyframes open { from { clip-path: inset(0 calc(50% - 30px) round 999px); opacity: 0; } }
+  canvas { width: 160px; height: 36px; flex: none; }
+  .typed { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .typed .volatile { color: var(--muted); }
+  .caret { display: inline-block; width: 2px; height: 1.1em; vertical-align: -3px; background: var(--pink); animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .keys { text-align: center; color: var(--muted); font-size: 15px; }
+  kbd {
+    font: 600 14px -apple-system, system-ui, sans-serif; padding: 3px 9px; border-radius: 8px;
+    background: var(--glass); border: 1px solid var(--glass-edge); box-shadow: 0 2px 0 rgba(0,0,0,.08);
+  }
+
+  .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin: 34px 0 0; }
+  .button {
+    display: inline-flex; align-items: center; gap: 8px; padding: 13px 24px; border-radius: 999px;
+    font-weight: 600; text-decoration: none; color: var(--text);
+  }
+  .button.primary { background: var(--gradient); color: #fff; border: 0; box-shadow: 0 12px 30px rgba(204, 92, 199, .35); }
+  .button:hover { transform: translateY(-1px); }
+  .button { transition: transform .2s; }
+
+  section { margin-top: 96px; }
+  h2 { font-size: clamp(30px, 5vw, 42px); letter-spacing: -0.025em; text-align: center; margin: 0 0 12px; }
+  .sub { text-align: center; color: var(--muted); max-width: 640px; margin: 0 auto 36px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .card { border-radius: 26px; padding: 26px; }
+  .card h3 { margin: 10px 0 6px; font-size: 19px; letter-spacing: -0.01em; }
+  .card p { margin: 0; color: var(--muted); font-size: 15.5px; }
+  .icon { font-size: 28px; }
+  .big {
+    font-size: 40px; font-weight: 700; letter-spacing: -0.03em;
+    background: var(--gradient); -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .compare .card p { font-size: 17px; color: var(--text); }
+  .compare .bad { text-decoration: line-through; text-decoration-color: var(--coral); color: var(--muted); }
+  @media (max-width: 640px) { .compare { grid-template-columns: 1fr; } canvas { width: 110px; } }
+
+  ol.steps { counter-reset: step; list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+  ol.steps li { counter-increment: step; border-radius: 20px; padding: 18px 22px 18px 66px; position: relative; }
+  ol.steps li::before {
+    content: counter(step); position: absolute; left: 20px; top: 16px; width: 30px; height: 30px; border-radius: 50%;
+    display: grid; place-items: center; font-weight: 700; color: #fff; background: var(--gradient);
+  }
+  pre { margin: 10px 0 0; padding: 12px 14px; border-radius: 12px; background: rgba(0,0,0,.06); overflow-x: auto; font-size: 14px; }
+  @media (prefers-color-scheme: dark) { pre { background: rgba(255,255,255,.07); } }
+  code { font: 14px ui-monospace, "SF Mono", Menlo, monospace; }
+
+  footer { text-align: center; color: var(--muted); font-size: 14px; margin-top: 96px; }
+  footer a { color: inherit; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+<main>
+  <header>
+    <img src="icon.png" alt="" width="112" height="112">
+    <h1>Parlez.<br><em>Ça s'écrit.</em></h1>
+    <p class="lede">Blablabla, la dictée vocale pour Mac. Rapide, légère, et entièrement sur votre Mac grâce au moteur de reconnaissance vocale de macOS 27.</p>
+
+    <div class="stage">
+      <div class="pill glass" role="img" aria-label="La pastille de dictée de Blablabla">
+        <canvas id="wave" width="320" height="72"></canvas>
+        <div class="typed" id="typed"></div>
+      </div>
+    </div>
+    <p class="keys"><kbd>⌃⌥⇧ Espace</kbd> pour dicter · <kbd>↩︎</kbd> insère · <kbd>⎋</kbd> annule</p>
+
+    <div class="cta">
+      <a class="button primary" href="https://github.com/levups/blablabla#compiler">Compiler l'app</a>
+      <a class="button glass" href="https://github.com/levups/blablabla">Code source sur GitHub</a>
+    </div>
+  </header>
+
+  <section>
+    <h2>Léger, parce que le modèle est déjà là</h2>
+    <p class="sub">Blablabla n'embarque aucun modèle de reconnaissance vocale. Il utilise celui de macOS 27, déjà présent sur votre Mac et partagé avec le système.</p>
+    <div class="grid">
+      <div class="card glass"><div class="big">≈ 1 Mo</div><h3>L'app entière</h3><p>Environ 70 Mo de mémoire, aucune dépendance. Les apps qui embarquent Whisper ou Parakeet pèsent des centaines de Mo.</p></div>
+      <div class="card glass"><div class="big">~60 ms</div><h3>Du ↩︎ au texte</h3><p>Le texte final est prêt quasi instantanément, et le micro s'ouvre en 40 ms.</p></div>
+      <div class="card glass"><div class="big">0 octet</div><h3>Envoyé sur Internet</h3><p>Ni la voix ni le texte ne quittent le Mac. Pas de compte, pas d'abonnement.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Un très bon modèle</h2>
+    <p class="sub">Le moteur SpeechAnalyzer de macOS 27 transcrit le français mieux que la dictée intégrée, surtout avec vos mots personnalisés.</p>
+    <div class="compare">
+      <div class="card glass"><h3>Dictée de macOS</h3><p class="bad">Je fais une poêle Quest sur GT, puis un commis avant le meeting.</p></div>
+      <div class="card glass"><h3>Blablabla</h3><p>Je fais une pull request sur GitHub, puis un commit avant le meeting.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Pensé pour ne pas gêner</h2>
+    <p class="sub">Un raccourci, une pastille, et votre texte arrive là où vous écriviez.</p>
+    <div class="grid">
+      <div class="card glass"><div class="icon">✨</div><h3>Pastille Liquid Glass</h3><p>Une forme d'onde suit votre voix en bas de l'écran, sans jamais prendre le focus.</p></div>
+      <div class="card glass"><div class="icon">↩︎</div><h3>Insère, n'envoie jamais</h3><p>↩︎ colle le texte sans valider le formulaire ni envoyer le message. ⎋ annule.</p></div>
+      <div class="card glass"><div class="icon">🎙️</div><h3>Appui ou talkie-walkie</h3><p>Appuyez pour dicter, ou gardez le raccourci enfoncé et relâchez pour insérer.</p></div>
+      <div class="card glass"><div class="icon">🕘</div><h3>Historique</h3><p>Vos dictées dans la barre des menus, en texte seulement. Un clic les recopie.</p></div>
+      <div class="card glass"><div class="icon">📖</div><h3>Mots personnalisés</h3><p>Noms propres, jargon, sigles : ajoutez-les, la dictée les reconnaît mieux.</p></div>
+      <div class="card glass"><div class="icon">⌨️</div><h3>Votre raccourci</h3><p>Choisissez la combinaison qui vous va dans les réglages.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>L'essayer</h2>
+    <p class="sub">Il faut macOS 27. L'app n'est pas encore notarisée : on la compile soi-même, en une commande.</p>
+    <ol class="steps">
+      <li class="glass">Installez les outils de développement d'Apple, si ce n'est pas déjà fait.<pre><code>xcode-select --install</code></pre></li>
+      <li class="glass">Récupérez le code et compilez l'app.<pre><code>git clone https://github.com/levups/blablabla
+cd blablabla &amp;&amp; ./bundle.sh
+open build/Blablabla.app</code></pre></li>
+      <li class="glass">Au premier lancement, autorisez le micro et l'accessibilité : l'app vous guide jusqu'aux bons réglages.</li>
+    </ol>
+  </section>
+
+  <footer>
+    <p>Logiciel libre (MIT), écrit en Swift 6 et SwiftUI. Par <a href="https://levups.com">Level UP Solutions</a>.</p>
+  </footer>
+</main>
+
+<script>
+  // The pill's waveform: mirrored bars scrolling right to left, voice-like bursts.
+  const canvas = document.getElementById("wave");
+  const ctx = canvas.getContext("2d");
+  const count = 40;
+  const levels = new Array(count).fill(0);
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let speaking = 0;
+  let last = 0;
+
+  function level(t) {
+    // Words: bursts of energy separated by short pauses.
+    if (Math.random() < 0.04) speaking = speaking > 0 ? 0 : 10 + Math.random() * 25;
+    if (speaking > 0) { speaking--; return 0.3 + Math.random() * 0.65; }
+    return Math.random() * 0.08;
+  }
+
+  function draw(now) {
+    if (now - last > 30) {
+      levels.shift();
+      levels.push(level(now));
+      last = now;
+    }
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    const step = w / count, bar = step * 0.55;
+    const gradient = ctx.createLinearGradient(0, 0, w, 0);
+    gradient.addColorStop(0, "#6b4cf0");
+    gradient.addColorStop(0.5, "#cc5cc7");
+    gradient.addColorStop(1, "#ff7070");
+    ctx.fillStyle = gradient;
+    ctx.shadowColor = "rgba(204, 92, 199, 0.6)";
+    ctx.shadowBlur = 10;
+    for (let i = 0; i < count; i++) {
+      const ripple = 0.07 + 0.04 * Math.sin(now / 330 + i * 0.45);
+      const height = Math.max(bar, Math.max(levels[i], ripple) * h);
+      const x = i * step + (step - bar) / 2;
+      const edge = Math.min(1, i / 6, (count - 1 - i) / 4);
+      ctx.globalAlpha = Math.max(0, edge);
+      ctx.beginPath();
+      ctx.roundRect(x, (h - height) / 2, bar, height, bar / 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    if (!still) requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+
+  // Live text, the way the engine streams it: a guess (grey) firming up.
+  const typed = document.getElementById("typed");
+  const sentences = [
+    "Je fais une pull request sur GitHub avant le meeting.",
+    "Rappelle-moi d'envoyer le devis à Camille demain matin.",
+    "Le déploiement en staging est passé, on peut merger.",
+  ];
+  let s = 0, n = 0;
+  function type() {
+    const text = sentences[s];
+    const firm = text.slice(0, Math.max(0, n - 8));
+    const guess = text.slice(firm.length, n);
+    typed.innerHTML = "";
+    typed.append(firm);
+    const span = document.createElement("span");
+    span.className = "volatile";
+    span.textContent = guess;
+    typed.append(span);
+    const caret = document.createElement("span");
+    caret.className = "caret";
+    typed.append(caret);
+    if (n < text.length + 8) { n++; setTimeout(type, 45 + Math.random() * 50); }
+    else { setTimeout(() => { s = (s + 1) % sentences.length; n = 0; type(); }, 1800); }
+  }
+  if (still) typed.textContent = sentences[0]; else type();
+</script>
+</body>
+</html>
