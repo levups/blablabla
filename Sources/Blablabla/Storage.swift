@@ -1,0 +1,99 @@
+import Foundation
+
+/// Text-only dictation history, one JSON object per line. No audio is kept.
+enum History {
+    struct Entry: Codable, Identifiable, Hashable {
+        let date: Date
+        let text: String
+        let app: String?
+        var id: Date { date }
+    }
+
+    static let directory: URL = {
+        let dir = URL.applicationSupportDirectory.appending(path: "Blablabla", directoryHint: .isDirectory)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }()
+
+    static let url = directory.appending(path: "history.jsonl")
+
+    static func append(_ text: String, app: String?) {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        guard var line = try? encoder.encode(Entry(date: .now, text: text, app: app)) else { return }
+        line.append(0x0A)
+        appendLine(line, to: url)
+    }
+
+    /// Newest first.
+    static func all() -> [Entry] {
+        guard let data = try? String(contentsOf: url, encoding: .utf8) else { return [] }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return data.split(separator: "\n").reversed().compactMap {
+            try? decoder.decode(Entry.self, from: Data($0.utf8))
+        }
+    }
+}
+
+/// Words the engine should favour: one per line in a plain text file the user
+/// edits; read at the start of each dictation, so no restart is needed.
+enum Vocabulary {
+    static let url = History.directory.appending(path: "vocabulary.txt")
+
+    static let defaults = """
+        # Un mot ou une expression par ligne. Les lignes en # sont ignorées.
+        # Pris en compte dès la dictée suivante.
+        pull request
+        merge request
+        commit
+        merge
+        rebase
+        push
+        branch
+        GitHub
+        GitLab
+        issue
+        review
+        meeting
+        backlog
+        deploy
+        staging
+        Claude
+        Claude Code
+        Raycast
+        Parakeet
+        Voxtral
+        Blablabla
+        """
+
+    static func load() -> [String] {
+        if !FileManager.default.fileExists(atPath: url.path) {
+            try? (defaults + "\n").write(to: url, atomically: true, encoding: .utf8)
+        }
+        let text = (try? String(contentsOf: url, encoding: .utf8)) ?? defaults
+        return text.split(separator: "\n")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty && !$0.hasPrefix("#") }
+    }
+}
+
+/// Plain log file, for timings and failures.
+enum Log {
+    static let url = URL.libraryDirectory.appending(path: "Logs/Blablabla.log")
+
+    static func write(_ message: String) {
+        let line = "\(Date.now.ISO8601Format()) \(message)\n"
+        appendLine(Data(line.utf8), to: url)
+    }
+}
+
+private func appendLine(_ data: Data, to url: URL) {
+    if let handle = try? FileHandle(forWritingTo: url) {
+        defer { try? handle.close() }
+        _ = try? handle.seekToEnd()
+        try? handle.write(contentsOf: data)
+    } else {
+        try? data.write(to: url)
+    }
+}

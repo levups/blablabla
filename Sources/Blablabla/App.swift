@@ -1,0 +1,217 @@
+import AppKit
+import Carbon.HIToolbox
+
+@main
+enum Main {
+    static func main() {
+        let app = NSApplication.shared
+        let delegate = AppDelegate()
+        app.delegate = delegate
+        app.setActivationPolicy(.accessory)
+        withExtendedLifetime(delegate) { app.run() }
+    }
+}
+
+enum Preferences {
+    static var showText: Bool {
+        get { UserDefaults.standard.bool(forKey: "showText") }
+        set { UserDefaults.standard.set(newValue, forKey: "showText") }
+    }
+}
+
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+    private let controller = Controller()
+    private var statusItem: NSStatusItem!
+
+    func applicationDidFinishLaunching(_: Notification) {
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        let menu = NSMenu()
+        menu.delegate = self
+        statusItem.menu = menu
+        controller.onState = { [weak self] state in self?.show(state) }
+        show(.idle)
+        controller.setUp()
+    }
+
+    private func show(_ state: Controller.State) {
+        let name = switch state {
+        case .idle: "ellipsis.bubble"
+        case .recording: "waveform.circle.fill"
+        case .finishing: "text.bubble.fill"
+        }
+        let image = NSImage(systemSymbolName: name, accessibilityDescription: "Blablabla")
+        image?.isTemplate = true
+        statusItem.button?.image = image
+    }
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+        let header = NSMenuItem(title: "Dicter : ⌃⌥⇧Espace · ↩︎ insère · ⎋ annule", action: nil, keyEquivalent: "")
+        header.isEnabled = false
+        menu.addItem(header)
+        if !Inserter.trusted(prompt: false) {
+            add(menu, "Autoriser l'accessibilité…", #selector(askAccessibility))
+        }
+        menu.addItem(.separator())
+        let recent = History.all().prefix(8)
+        if recent.isEmpty {
+            let none = NSMenuItem(title: "Aucune dictée", action: nil, keyEquivalent: "")
+            none.isEnabled = false
+            menu.addItem(none)
+        }
+        for entry in recent {
+            let title = entry.text.count > 60 ? String(entry.text.prefix(60)) + "…" : entry.text
+            let item = add(menu, title, #selector(copyEntry(_:)))
+            item.toolTip = entry.text
+            item.representedObject = entry.text
+        }
+        add(menu, "Tout l'historique…", #selector(openHistory), key: "h")
+        menu.addItem(.separator())
+        add(menu, "Afficher le texte en direct", #selector(toggleText)).state = Preferences.showText ? .on : .off
+        add(menu, "Mots personnalisés…", #selector(openVocabulary))
+        menu.addItem(.separator())
+        menu.addItem(withTitle: "Quitter Blablabla", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+    }
+
+    @discardableResult
+    private func add(_ menu: NSMenu, _ title: String, _ action: Selector, key: String = "") -> NSMenuItem {
+        let item = menu.addItem(withTitle: title, action: action, keyEquivalent: key)
+        item.target = self
+        return item
+    }
+
+    @objc private func copyEntry(_ sender: NSMenuItem) {
+        guard let text = sender.representedObject as? String else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+    }
+
+    @objc private func openHistory() { HistoryWindow.shared.show() }
+
+    @objc private func toggleText() { Preferences.showText.toggle() }
+
+    @objc private func openVocabulary() {
+        _ = Vocabulary.load() // creates the file with defaults on first use
+        NSWorkspace.shared.open(Vocabulary.url)
+    }
+
+    @objc private func askAccessibility() { _ = Inserter.trusted(prompt: true) }
+}
+
+/// The dictation flow: shortcut → record with live waveform → ↩︎ inserts, ⎋ cancels.
+/// Holding the shortcut past `holdThreshold` makes its release insert too.
+final class Controller {
+    enum State { case idle, recording, finishing }
+
+    var onState: ((State) -> Void)?
+
+    private let locale = Locale(identifier: "fr-FR")
+    private let holdThreshold: Duration = .milliseconds(350)
+
+    private var state = State.idle { didSet { onState?(state) } }
+    private var dictation: Dictation?
+    private var overlay: Overlay?
+    private var pressedAt: ContinuousClock.Instant?
+    private var targetApp: NSRunningApplication?
+    private var sessionKeys: [UInt32] = []
+
+    func setUp() {
+        let shortcut = Hotkeys.Key(
+            code: UInt32(kVK_Space), modifiers: UInt32(controlKey | optionKey | shiftKey))
+        Hotkeys.shared.register(shortcut) { [weak self] phase in self?.shortcut(phase) }
+        _ = Inserter.trusted(prompt: true)
+        Task { await Dictation.preheat(locale: locale) }
+    }
+
+    private func shortcut(_ phase: Hotkeys.Phase) {
+        switch (phase, state) {
+        case (.pressed, .idle):
+            pressedAt = .now
+            begin()
+        case (.pressed, .recording):
+            confirm()
+        case (.released, .recording):
+            if let pressedAt, pressedAt.duration(to: .now) >= holdThreshold { confirm() }
+            pressedAt = nil
+        default:
+            break
+        }
+    }
+
+    private func begin() {
+        let started = ContinuousClock.now
+        targetApp = NSWorkspace.shared.frontmostApplication
+        let dictation = Dictation()
+        self.dictation = dictation
+        state = .recording
+
+        let overlay = Overlay(live: dictation.live, showText: Preferences.showText)
+        self.overlay = overlay
+        overlay.show()
+
+        // ↩︎ (and keypad ⌤) confirm, ⎋ cancels: registered only while recording,
+        // so they never reach the focused app.
+        for code in [kVK_Return, kVK_ANSI_KeypadEnter] {
+            if let id = Hotkeys.shared.register(.init(code: UInt32(code), modifiers: 0), { [weak self] phase in
+                if phase == .pressed { self?.confirm() }
+            }) { sessionKeys.append(id) }
+        }
+        if let id = Hotkeys.shared.register(.init(code: UInt32(kVK_Escape), modifiers: 0), { [weak self] phase in
+            if phase == .pressed { self?.cancel() }
+        }) { sessionKeys.append(id) }
+
+        Task {
+            do {
+                try await dictation.start(locale: locale, vocabulary: Vocabulary.load())
+                Log.write("listening after \(ms(started.duration(to: .now))) ms")
+            } catch {
+                Log.write("start failed: \(error)")
+                await cancelNow()
+            }
+        }
+    }
+
+    private func confirm() {
+        guard state == .recording, let dictation else { return }
+        state = .finishing
+        endSession()
+        let pressed = ContinuousClock.now
+        Task {
+            let text = await dictation.finish()
+            let finalised = pressed.duration(to: .now)
+            overlay?.hide()
+            overlay = nil
+            if !text.isEmpty {
+                Inserter.insert(text)
+                History.append(text, app: targetApp?.localizedName)
+            }
+            Log.write("confirm: final text \(ms(finalised)) ms after ↩︎, inserted at \(ms(pressed.duration(to: .now))) ms (\(text.count) chars)")
+            self.dictation = nil
+            state = .idle
+        }
+    }
+
+    private func cancel() {
+        guard state == .recording else { return }
+        Task { await cancelNow() }
+    }
+
+    private func cancelNow() async {
+        endSession()
+        overlay?.hide()
+        overlay = nil
+        await dictation?.cancel()
+        dictation = nil
+        state = .idle
+        Log.write("cancelled")
+    }
+
+    private func endSession() {
+        sessionKeys.forEach(Hotkeys.shared.unregister)
+        sessionKeys = []
+    }
+
+    private func ms(_ duration: Duration) -> Int {
+        Int(duration / .milliseconds(1))
+    }
+}
