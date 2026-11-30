@@ -251,6 +251,15 @@ final class Controller {
             overlay?.hide()
             overlay = nil
             if !text.isEmpty, !dryRun {
+                // If something took the focus meanwhile (our menu or a
+                // window), ⌘V would land there: give it back first.
+                if let targetApp, NSWorkspace.shared.frontmostApplication != targetApp {
+                    targetApp.activate()
+                    for _ in 0..<20 where NSWorkspace.shared.frontmostApplication != targetApp {
+                        try? await Task.sleep(for: .milliseconds(25))
+                    }
+                    Log.write("insert: focus given back to \(targetApp.localizedName ?? "?")")
+                }
                 if Inserter.insert(text) == .leftOnClipboard {
                     Overlay.notice("Texte copié : colle-le avec ⌘V. Autorise Blablabla dans Accessibilité pour l'insertion directe.")
                 }

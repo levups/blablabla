@@ -29,10 +29,13 @@ final class Onboarding {
             window.isMovableByWindowBackground = true
             window.isReleasedWhenClosed = false
             let view = OnboardingView(model: model) { [weak self] in self?.close() }
+            // Sized to the content: the texts wrap at the fixed width, the
+            // height follows.
+            let fitted = NSHostingController(rootView: view)
+                .sizeThatFits(in: NSSize(width: OnboardingView.width, height: 2000))
+            let size = NSSize(width: OnboardingView.width, height: max(380, ceil(fitted.height)))
             let host = NSHostingView(rootView: view)
             host.sizingOptions = []
-            // Sized to the content (the texts wrap at the fixed width).
-            let size = host.fittingSize
             host.frame.size = size
             let glass = NSGlassEffectView(frame: NSRect(origin: .zero, size: size))
             glass.contentView = host
