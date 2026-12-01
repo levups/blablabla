@@ -1,0 +1,124 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSMicrophoneUsageDescription" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla listens to the microphone during a dictation, and only then."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla écoute le micro pendant une dictée, et seulement à ce moment-là."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla hört das Mikrofon während eines Diktats ab, und nur dann."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla ascolta il microfono durante una dettatura, e solo in quel momento."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla escucha el micrófono durante un dictado, y solo entonces."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Blablabla escuta o microfone durante um ditado, e só nesse momento."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla luistert naar de microfoon tijdens een dictaat, en alleen dan."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla lytter til mikrofonen under et diktat og kun der."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla słucha mikrofonu podczas dyktowania i tylko wtedy."
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "NSSpeechRecognitionUsageDescription" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla transcribes your voice on this Mac, without sending anything."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla transcrit ta voix sur ce Mac, sans rien envoyer."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla transkribiert deine Stimme auf diesem Mac, ohne etwas zu senden."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla trascrive la tua voce su questo Mac, senza inviare nulla."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla transcribe tu voz en este Mac, sin enviar nada."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Blablabla transcreve sua voz neste Mac, sem enviar nada."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla zet je stem om in tekst op deze Mac, zonder iets te versturen."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla transskriberer din stemme på denne Mac uden at sende noget."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla przepisuje Twój głos na tym Macu, niczego nie wysyłając."
+          }
+        }
+      },
+      "extractionState" : "manual"
+    }
+  },
+  "version" : "1.0"
+}

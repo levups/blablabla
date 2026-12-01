@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Blablabla · Dictée vocale pour Mac</title>
-<meta name="description" content="Dictée vocale pour Mac, rapide et légère, transcrite sur l'appareil par le moteur de macOS 27.">
+<title>Blablabla · Voice dictation for the Mac</title>
+<meta name="description" content="Fast, lightweight voice dictation for the Mac, transcribed on device by the macOS 27 engine.">
 <link rel="icon" href="icon.png">
 <style>
   :root {
@@ -154,72 +154,73 @@
 <main>
   <header>
     <img src="icon.png" alt="" width="112" height="112">
-    <h1>Parlez.<br><em>Ça s'écrit.</em></h1>
-    <p class="lede">Blablabla, la dictée vocale pour Mac. Rapide, légère, et entièrement sur votre Mac grâce au moteur de reconnaissance vocale de macOS 27.</p>
+    <h1>Speak.<br><em>It's written.</em></h1>
+    <p class="lede">Blablabla, voice dictation for the Mac. Fast, light, and entirely on your Mac thanks to the macOS 27 speech recognition engine.</p>
 
     <div class="stage">
       <div class="subtitle" aria-hidden="true"><div class="line"><div class="typed" id="typed"></div></div></div>
-      <div class="pill glass" role="img" aria-label="La pastille de dictée de Blablabla">
+      <div class="pill glass" role="img" aria-label="Blablabla's dictation pill">
         <canvas id="wave" width="480" height="96"></canvas>
       </div>
     </div>
-    <p class="keys"><kbd>⌃⌥⇧ Espace</kbd> pour dicter · <kbd>↩︎</kbd> insère · <kbd>⎋</kbd> annule</p>
+    <p class="keys"><kbd>⌃⌥⇧ Space</kbd> to dictate · <kbd>↩︎</kbd> inserts · <kbd>⎋</kbd> cancels</p>
 
     <div class="cta">
-      <a class="button primary" href="#installer">Installer Blablabla</a>
-      <a class="button glass" href="https://github.com/levups/blablabla">Code source sur GitHub</a>
+      <a class="button primary" href="#install">Install Blablabla</a>
+      <a class="button glass" href="https://github.com/levups/blablabla">Source code on GitHub</a>
     </div>
   </header>
 
   <section>
-    <h2>Léger, parce que le modèle est déjà là</h2>
-    <p class="sub">Blablabla n'embarque aucun modèle de reconnaissance vocale. Il utilise celui de macOS 27, déjà présent sur votre Mac et partagé avec le système.</p>
+    <h2>Light, because the model is already there</h2>
+    <p class="sub">Blablabla ships no speech recognition model. It uses the one in macOS 27, already on your Mac and shared with the system.</p>
     <div class="grid">
-      <div class="card glass"><div class="big">1,4 Mo</div><h3>L'app entière</h3><p>Moins de 500 Ko à télécharger, environ 16 Mo de mémoire au repos, aucune dépendance. Les apps qui embarquent Whisper ou Parakeet pèsent des centaines de Mo.</p></div>
-      <div class="card glass"><div class="big">~60 ms</div><h3>Du ↩︎ au texte</h3><p>Le texte final est prêt quasi instantanément, et le micro s'ouvre en 40 ms.</p></div>
-      <div class="card glass"><div class="big">100 %</div><h3>Sur votre Mac</h3><p>Ni la voix ni le texte ne quittent le Mac. Pas de compte, pas d'abonnement, juste une recherche de mises à jour anonyme et désactivable.</p></div>
+      <div class="card glass"><div class="big">1.4 MB</div><h3>The whole app</h3><p>Under 500 KB to download, about 16 MB of memory at rest, no dependencies. Apps that bundle Whisper or Parakeet weigh hundreds of MB.</p></div>
+      <div class="card glass"><div class="big">~60 ms</div><h3>From ↩︎ to text</h3><p>The final text is ready almost instantly, and the microphone opens in 40 ms.</p></div>
+      <div class="card glass"><div class="big">100%</div><h3>On your Mac</h3><p>Neither your voice nor your text leaves the Mac. No account, no subscription, just an anonymous update check you can turn off.</p></div>
     </div>
   </section>
 
   <section>
-    <h2>Un très bon modèle</h2>
-    <p class="sub">Une même phrase pleine de jargon, dictée lors d'un essai. Voici comment chaque dictée a écrit les mots techniques. Un seul essai, pas un banc de test.</p>
+    <h2>A very good model</h2>
+    <p class="sub">The same sentence full of jargon, dictated in French in a trial. Here is how each dictation wrote the technical words. One trial, not a benchmark.</p>
     <div class="compare">
-      <div class="card glass"><h3>Dictée de macOS</h3><p class="bad">poêle Quest · GT · commis</p></div>
+      <div class="card glass"><h3>macOS dictation</h3><p class="bad">poêle Quest · GT · commis</p></div>
       <div class="card glass"><h3>Blablabla</h3><p>poule request · GitHub · commit · meeting</p></div>
     </div>
-    <p class="sub" style="margin-top:20px">Le jargon qui résiste encore, comme « pull request », s'ajoute aux mots personnalisés.</p>
+    <p class="sub" style="margin-top:20px">Jargon that still resists, like "pull request", goes into your custom words.</p>
   </section>
 
   <section>
-    <h2>Pensé pour ne pas gêner</h2>
-    <p class="sub">Un raccourci, une pastille, et votre texte arrive là où vous écriviez.</p>
+    <h2>Made to stay out of the way</h2>
+    <p class="sub">A shortcut, a pill, and your text lands where you were writing.</p>
     <div class="grid">
-      <div class="card glass"><div class="icon">✨</div><h3>Pastille Liquid Glass</h3><p>Une forme d'onde suit votre voix en bas de l'écran, sans jamais prendre le focus.</p></div>
-      <div class="card glass"><div class="icon">↩︎</div><h3>Insère, n'envoie jamais</h3><p>↩︎ colle le texte sans valider le formulaire ni envoyer le message. ⎋ annule.</p></div>
-      <div class="card glass"><div class="icon">🎙️</div><h3>Appui ou talkie-walkie</h3><p>Appuyez pour dicter, ou gardez le raccourci enfoncé et relâchez pour insérer.</p></div>
-      <div class="card glass"><div class="icon">🕘</div><h3>Historique</h3><p>Vos dictées, en texte seulement. ⌃⌥⇧H pour en chercher une au clavier et la coller.</p></div>
-      <div class="card glass"><div class="icon">📖</div><h3>Mots personnalisés</h3><p>Noms propres, jargon, sigles : ajoutez-les, la dictée les reconnaît mieux.</p></div>
-      <div class="card glass"><div class="icon">⌨️</div><h3>Votre raccourci</h3><p>Choisissez la combinaison qui vous va dans les réglages.</p></div>
-      <div class="card glass"><div class="icon">🎧</div><h3>Changez de micro</h3><p>AirPods qui se connectent en pleine phrase : la dictée continue sur le nouveau micro.</p></div>
-      <div class="card glass"><div class="icon">🔄</div><h3>Mises à jour</h3><p>Blablabla signale les nouvelles versions et les installe sans vous redemander les autorisations.</p></div>
-      <div class="card glass"><div class="icon">🚀</div><h3>Toujours là</h3><p>S'ouvre à la connexion, discret dans la barre des menus, prêt au raccourci.</p></div>
+      <div class="card glass"><div class="icon">✨</div><h3>Liquid Glass pill</h3><p>A waveform follows your voice at the bottom of the screen, without ever taking the focus.</p></div>
+      <div class="card glass"><div class="icon">↩︎</div><h3>Inserts, never sends</h3><p>↩︎ pastes the text without submitting the form or sending the message. ⎋ cancels.</p></div>
+      <div class="card glass"><div class="icon">🎙️</div><h3>Press or walkie-talkie</h3><p>Press to dictate, or hold the shortcut down and release it to insert.</p></div>
+      <div class="card glass"><div class="icon">🕘</div><h3>History</h3><p>Your dictations, as text only. ⌃⌥⇧H to find one from the keyboard and paste it.</p></div>
+      <div class="card glass"><div class="icon">📖</div><h3>Custom words</h3><p>Names, jargon, acronyms: add them, and the dictation gets them right.</p></div>
+      <div class="card glass"><div class="icon">⌨️</div><h3>Your shortcut</h3><p>Pick the key combination that suits you in Settings.</p></div>
+      <div class="card glass"><div class="icon">🎧</div><h3>Switch microphones</h3><p>AirPods connecting mid-sentence: the dictation carries on with the new microphone.</p></div>
+      <div class="card glass"><div class="icon">🌍</div><h3>Your language</h3><p>Dictation in your Mac's language, or any other macOS transcribes on device. The app speaks every language macOS offers.</p></div>
+      <div class="card glass"><div class="icon">🔄</div><h3>Updates</h3><p>Blablabla flags new versions and installs them without asking for the permissions again.</p></div>
+      <div class="card glass"><div class="icon">🚀</div><h3>Always there</h3><p>Opens at login, quiet in the menu bar, ready for the shortcut.</p></div>
     </div>
   </section>
 
   <section>
-    <h2 id="installer">L'installer</h2>
-    <p class="sub">Il faut un Mac Apple silicon sous macOS 27. Une commande dans le Terminal :</p>
+    <h2 id="install">Install it</h2>
+    <p class="sub">You need an Apple silicon Mac running macOS 27. One command in Terminal:</p>
     <ol class="steps">
-      <li class="glass">Ouvrez le Terminal et collez :<pre><code>curl -fsSL https://raw.githubusercontent.com/levups/blablabla/main/scripts/install.sh | sh</code></pre>Le script vérifie l'archive et sa signature, installe Blablabla dans Applications et l'ouvre. Relancez-le pour mettre à jour.</li>
-      <li class="glass">Au premier lancement, autorisez le micro et l'accessibilité : l'app vous guide jusqu'aux bons réglages. macOS télécharge aussi le modèle de dictée en français s'il ne l'a pas encore.</li>
-      <li class="glass">Dictez avec <kbd>⌃⌥⇧ Espace</kbd>, insérez avec <kbd>↩︎</kbd>.</li>
+      <li class="glass">Open Terminal and paste:<pre><code>curl -fsSL https://raw.githubusercontent.com/levups/blablabla/main/scripts/install.sh | sh</code></pre>The script checks the archive and its signature, installs Blablabla in Applications and opens it. Run it again to update.</li>
+      <li class="glass">On first launch, allow the microphone and Accessibility: the app guides you to the right settings. macOS also downloads the dictation model for your language if it doesn't have it yet.</li>
+      <li class="glass">Dictate with <kbd>⌃⌥⇧ Space</kbd>, insert with <kbd>↩︎</kbd>.</li>
     </ol>
-    <p class="sub" style="margin-top:20px">Ou <a href="https://github.com/levups/blablabla/releases/latest">téléchargez Blablabla.zip</a> (non notarisé par Apple : au premier lancement, Réglages Système › Confidentialité et sécurité › « Ouvrir quand même »), ou <a href="https://github.com/levups/blablabla#compiler">compilez-le</a>.</p>
+    <p class="sub" style="margin-top:20px">Or <a href="https://github.com/levups/blablabla/releases/latest">download Blablabla.zip</a> (not notarized by Apple: on first launch, System Settings › Privacy &amp; Security › "Open Anyway"), or <a href="https://github.com/levups/blablabla#build">build it</a>.</p>
   </section>
 
   <footer>
-    <p>Logiciel libre (MIT), écrit en Swift 6 et SwiftUI. Par <a href="https://levups.com">Level UP Solutions</a>.</p>
+    <p>Free software (MIT), written in Swift 6 and SwiftUI. By <a href="https://levups.com">Level UP Solutions</a>.</p>
   </footer>
 </main>
 
@@ -274,9 +275,9 @@
   // Live text, the way the engine streams it: a guess (grey) firming up.
   const typed = document.getElementById("typed");
   const sentences = [
-    "Je fais une pull request sur GitHub avant le meeting.",
-    "Rappelle-moi d'envoyer le devis à Camille demain matin.",
-    "Le déploiement en staging est passé, on peut merger.",
+    "I'm opening a pull request on GitHub before the meeting.",
+    "Remind me to send the quote to Camille tomorrow morning.",
+    "The staging deploy went through, we can merge.",
   ];
   let s = 0, n = 0;
   function type() {

@@ -16,7 +16,7 @@ final class HistoryWindow {
                 contentRect: NSRect(x: 0, y: 0, width: 520, height: 560),
                 styleMask: [.titled, .closable, .resizable, .fullSizeContentView],
                 backing: .buffered, defer: false)
-            window.title = "Historique des dictées"
+            window.title = String(localized: "Dictation History")
             window.isReleasedWhenClosed = false
             window.contentView = NSHostingView(rootView: HistoryView(model: model))
             window.center()
@@ -43,7 +43,7 @@ final class HistoryModel {
 
     var confirmingClear = false
 
-    /// "128 dictées · 4 210 mots · environ 1 h 20 gagnée", against typing
+    /// "128 dictations · 4,210 words · about 1h 20m saved", against typing
     /// at 40 words a minute (dictations before 1.2 count no time saved).
     var summary: String {
         let done = entries.filter { $0.cancelled != true }
@@ -52,11 +52,12 @@ final class HistoryModel {
             guard let seconds = entry.seconds else { return total }
             return total + max(0, Double(entry.words) / 40 * 60 - seconds)
         }
-        var parts = ["\(done.count) dictée\(done.count > 1 ? "s" : "")",
-                     "\(words.formatted()) mot\(words > 1 ? "s" : "")"]
+        var parts = [String(localized: "\(done.count) dictations"), String(localized: "\(words) words")]
         if saved >= 60 {
             let duration = Duration.seconds(saved).formatted(.units(allowed: [.hours, .minutes], width: .narrow))
-            parts.append("environ \(duration) gagnée\(saved >= 120 ? "s" : "")")
+            // Two keys: some languages agree "saved" with the amount of time.
+            parts.append(saved >= 120 ? String(localized: "about \(duration) saved")
+                : String(localized: "saved.oneMinute", defaultValue: "about \(duration) saved"))
         }
         return parts.joined(separator: " · ")
     }
@@ -85,8 +86,8 @@ private struct HistoryView: View {
         Group {
             if model.entries.isEmpty {
                 ContentUnavailableView(
-                    "Aucune dictée", systemImage: "ellipsis.bubble",
-                    description: Text("Tes dictées apparaîtront ici, en texte seulement."))
+                    "No Dictations", systemImage: "ellipsis.bubble",
+                    description: Text("Your dictations will appear here, as text only."))
             } else {
                 List(model.filtered) { entry in
                     Button { model.copy(entry) } label: {
@@ -94,26 +95,26 @@ private struct HistoryView: View {
                     }
                     .buttonStyle(.plain)
                     .contextMenu {
-                        Button("Copier") { model.copy(entry) }
-                        Button("Supprimer", role: .destructive) { model.delete(entry) }
+                        Button("Copy") { model.copy(entry) }
+                        Button("Delete", role: .destructive) { model.delete(entry) }
                     }
                 }
-                .searchable(text: $model.query, prompt: "Rechercher")
+                .searchable(text: $model.query, prompt: "Search")
                 .safeAreaInset(edge: .bottom) {
                     HStack {
                         Text(model.summary).foregroundStyle(.secondary)
                         Spacer()
-                        Button("Tout effacer…", systemImage: "trash") { model.confirmingClear = true }
+                        Button("Clear All…", systemImage: "trash") { model.confirmingClear = true }
                             .buttonStyle(.glass)
                     }
                     .font(.callout)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
                 }
-                .confirmationDialog("Effacer tout l'historique ?", isPresented: $model.confirmingClear) {
-                    Button("Tout effacer", role: .destructive) { model.clear() }
+                .confirmationDialog("Clear the whole history?", isPresented: $model.confirmingClear) {
+                    Button("Clear All", role: .destructive) { model.clear() }
                 } message: {
-                    Text("Les \(model.entries.count) dictées seront supprimées de ce Mac.")
+                    Text("The \(model.entries.count) dictations will be deleted from this Mac.")
                 }
             }
         }
@@ -148,14 +149,14 @@ private struct Row: View {
             Text(entry.text).textSelection(.enabled)
             HStack(spacing: 6) {
                 Text(entry.date, format: .relative(presentation: .named))
-                if let app = entry.app { Text("· \(app)") }
+                if let app = entry.app { Text(verbatim: "· \(app)") }
                 Spacer()
-                if entry.cancelled == true { Label("Annulée", systemImage: "escape").foregroundStyle(.orange) }
-                if copied { Label("Copié", systemImage: "checkmark").foregroundStyle(.green) }
-                Button("Supprimer", systemImage: "trash", action: delete)
+                if entry.cancelled == true { Label("Cancelled", systemImage: "escape").foregroundStyle(.orange) }
+                if copied { Label("Copied", systemImage: "checkmark").foregroundStyle(.green) }
+                Button("Delete", systemImage: "trash", action: delete)
                     .labelStyle(.iconOnly)
                     .buttonStyle(.borderless)
-                    .help("Supprimer cette dictée")
+                    .help("Delete this dictation")
             }
             .font(.caption)
             .foregroundStyle(.secondary)

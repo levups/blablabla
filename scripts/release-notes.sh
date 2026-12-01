@@ -7,5 +7,5 @@ notes=$(awk -v version="$1" '
   /^## / { if (found) exit; if ($2 == version) { found = 1; next } }
   found
 ' CHANGELOG.md)
-[ -n "$(printf '%s' "$notes" | tr -d '[:space:]')" ] || { echo "Pas de section « ## $1 » dans CHANGELOG.md" >&2; exit 1; }
+[ -n "$(printf '%s' "$notes" | tr -d '[:space:]')" ] || { echo "No \"## $1\" section in CHANGELOG.md" >&2; exit 1; }
 printf '%s\n' "$notes"

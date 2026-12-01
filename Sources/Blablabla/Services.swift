@@ -2,6 +2,7 @@ import AppKit
 import CryptoKit
 import Security
 import ServiceManagement
+import Speech
 
 /// Opening Blablabla when the user logs in.
 enum LoginItem {
@@ -120,12 +121,11 @@ final class Updater {
     func offerInstall(_ version: String) {
         guard Self.isVersion(version) else { return }
         let alert = NSAlert()
-        alert.messageText = "Installer Blablabla \(version) ?"
-        alert.informativeText = "Blablabla télécharge la nouvelle version, vérifie qu'elle est bien signée "
-            + "par Level UP Solutions, la met à la place de celle-ci, puis se rouvre."
-        alert.addButton(withTitle: "Installer")
-        alert.addButton(withTitle: "Plus tard")
-        alert.addButton(withTitle: "Voir les nouveautés")
+        alert.messageText = String(localized: "Install Blablabla \(version)?")
+        alert.informativeText = String(localized: "Blablabla downloads the new version, checks that it is signed by Level UP Solutions, puts it in place of this one, then opens again.")
+        alert.addButton(withTitle: String(localized: "Install"))
+        alert.addButton(withTitle: String(localized: "Later"))
+        alert.addButton(withTitle: String(localized: "What's New"))
         NSApp.activate()
         switch alert.runModal() {
         case .alertFirstButtonReturn:
@@ -142,12 +142,12 @@ final class Updater {
 
         var errorDescription: String? {
             switch self {
-            case .download: "le téléchargement a échoué"
-            case .checksum: "l'archive téléchargée est abîmée"
-            case .archive: "l'archive ne contient pas l'app attendue"
-            case .signature: "l'app téléchargée n'est pas signée par Level UP Solutions"
-            case .version: "l'app téléchargée n'est pas la version attendue"
-            case .destination: "impossible d'écrire dans Applications"
+            case .download: String(localized: "the download failed")
+            case .checksum: String(localized: "the downloaded archive is damaged")
+            case .archive: String(localized: "the archive doesn't contain the expected app")
+            case .signature: String(localized: "the downloaded app isn't signed by Level UP Solutions")
+            case .version: String(localized: "the downloaded app isn't the expected version")
+            case .destination: String(localized: "can't write to Applications")
             }
         }
     }
@@ -193,9 +193,9 @@ final class Updater {
         } catch {
             Log.write("update: \(version) not installed: \(error)")
             let alert = NSAlert()
-            alert.messageText = "La mise à jour n'a pas pu s'installer"
-            alert.informativeText = "\(error.localizedDescription.prefix(1).uppercased())\(error.localizedDescription.dropFirst()). "
-                + "Rien n'a été modifié."
+            let reason = error.localizedDescription.prefix(1).uppercased() + error.localizedDescription.dropFirst()
+            alert.messageText = String(localized: "The update couldn't be installed")
+            alert.informativeText = String(localized: "\(reason). Nothing was changed.")
             NSApp.activate()
             alert.runModal()
         }
@@ -298,21 +298,68 @@ enum Feedback {
     }
 }
 
-/// The dictation language: French unless chosen otherwise in Settings,
-/// among the languages macOS can transcribe on device.
+/// The dictation language, among the languages macOS can transcribe on
+/// device: the one chosen in Settings, else the Mac's own language, else
+/// American English.
 enum Language {
-    static let fallback = "fr_FR"
+    static let fallback = "en_US"
 
     static var current: Locale {
-        Locale(identifier: UserDefaults.standard.string(forKey: "language") ?? fallback)
+        if let saved = UserDefaults.standard.string(forKey: "language") { return Locale(identifier: saved) }
+        return guess(preferred: Locale.preferredLanguages)
     }
 
     static func set(_ identifier: String) {
         UserDefaults.standard.set(identifier, forKey: "language")
     }
 
-    /// "Français (France)", "Anglais (États-Unis)": names in the app's language.
+    /// Picks the Mac's language among those macOS can transcribe and saves
+    /// it, once: a saved choice is never changed.
+    static func resolveDefault() async {
+        guard UserDefaults.standard.string(forKey: "language") == nil else { return }
+        let supported = await SpeechTranscriber.supportedLocales
+        guard !supported.isEmpty, UserDefaults.standard.string(forKey: "language") == nil else { return }
+        let locale = match(preferred: Locale.preferredLanguages, supported: supported)
+            ?? supported.first { $0.identifier(.bcp47) == "en-US" }
+            ?? Locale(identifier: fallback)
+        set(locale.identifier)
+        Log.write("dictation language: \(locale.identifier) by default")
+    }
+
+    /// Until the supported languages are known: the Mac's first language,
+    /// with its usual region if it has none ("de" → de_DE).
+    static func guess(preferred: [String]) -> Locale {
+        guard let first = preferred.first.map(Locale.init(identifier:)),
+              let code = first.language.languageCode else { return Locale(identifier: fallback) }
+        guard let region = first.region ?? likelyRegion(code) else { return Locale(identifier: fallback) }
+        return Locale(identifier: "\(code.identifier)_\(region.identifier)")
+    }
+
+    /// The first of the `preferred` languages that macOS can transcribe: the
+    /// same language and region, else the same language in its usual region
+    /// (de_CH → de_DE), else in any region.
+    static func match(preferred: [String], supported: [Locale]) -> Locale? {
+        for identifier in preferred {
+            let wanted = Locale(identifier: identifier)
+            guard let code = wanted.language.languageCode else { continue }
+            let same = supported.filter { $0.language.languageCode == code }
+                .sorted { $0.identifier < $1.identifier }
+            if let region = wanted.region, let exact = same.first(where: { $0.region == region }) { return exact }
+            if let region = likelyRegion(code), let usual = same.first(where: { $0.region == region }) { return usual }
+            if let any = same.first { return any }
+        }
+        return nil
+    }
+
+    /// The region a language is most spoken in: de → DE, en → US, pt → BR.
+    private static func likelyRegion(_ code: Locale.LanguageCode) -> Locale.Region? {
+        Locale(identifier: Locale.Language(identifier: code.identifier).maximalIdentifier).region
+    }
+
+    /// "French (France)", "English (United States)": names in the app's
+    /// language, not the dictation's.
     static func name(_ locale: Locale) -> String {
-        Locale(identifier: "fr_FR").localizedString(forIdentifier: locale.identifier) ?? locale.identifier
+        let ui = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en")
+        return ui.localizedString(forIdentifier: locale.identifier) ?? locale.identifier
     }
 }

@@ -12,7 +12,8 @@ struct Shortcut: Codable, Equatable {
     var label: String
 
     static let standard = Shortcut(
-        code: UInt32(kVK_Space), modifiers: UInt32(controlKey | optionKey | shiftKey), label: "⌃⌥⇧Espace")
+        code: UInt32(kVK_Space), modifiers: UInt32(controlKey | optionKey | shiftKey),
+        label: "⌃⌥⇧" + String(localized: "Space"))
 
     var key: Hotkeys.Key { .init(code: code, modifiers: modifiers) }
 
@@ -64,7 +65,7 @@ struct Shortcut: Codable, Equatable {
     ]
 
     private static let named: [Int: String] = [
-        kVK_Space: "Espace", kVK_Tab: "⇥", kVK_Delete: "⌫", kVK_ForwardDelete: "⌦",
+        kVK_Space: String(localized: "Space"),kVK_Tab: "⇥", kVK_Delete: "⌫", kVK_ForwardDelete: "⌦",
         kVK_LeftArrow: "←", kVK_RightArrow: "→", kVK_UpArrow: "↑", kVK_DownArrow: "↓",
         kVK_Home: "↖", kVK_End: "↘", kVK_PageUp: "⇞", kVK_PageDown: "⇟",
     ]
@@ -125,7 +126,7 @@ final class SettingsWindow {
             // The window takes the form's own size.
             let window = NSWindow(contentViewController: NSHostingController(rootView: view))
             window.styleMask = [.titled, .closable]
-            window.title = "Réglages de Blablabla"
+            window.title = String(localized: "Blablabla Settings")
             window.isReleasedWhenClosed = false
             window.center()
             NotificationCenter.default.addObserver(
@@ -161,16 +162,16 @@ final class SettingsWindow {
         case .success(let shortcut):
             let other = Shortcut.stored(kind == .dictation ? .history : .dictation)
             if other?.key == shortcut.key {
-                model.problem = (kind, kind == .dictation ? "Ce raccourci ouvre déjà l'historique."
-                                                          : "Ce raccourci lance déjà la dictée.")
+                model.problem = (kind, kind == .dictation ? String(localized: "This shortcut already opens the history.")
+                                                          : String(localized: "This shortcut already starts a dictation."))
                 return
             }
             stopRecording(resume: false)
             use(shortcut, for: kind)
         case .failure(.needsModifier):
-            model.problem = (kind, "Ajoute ⌘, ⌃ ou ⌥ (ou choisis une touche F1–F20).")
+            model.problem = (kind, String(localized: "Add ⌘, ⌃ or ⌥ (or choose a key from F1 to F20)."))
         case .failure(.reserved):
-            model.problem = (kind, "↩︎ et ⎋ servent déjà à insérer et annuler.")
+            model.problem = (kind, String(localized: "↩︎ and ⎋ already insert and cancel."))
         }
     }
 
@@ -181,7 +182,7 @@ final class SettingsWindow {
             model.problem = nil
         } else {
             _ = apply?(Shortcut.stored(kind), kind) // back to the one that worked
-            model.problem = (kind, "Ce raccourci est déjà pris par macOS ou une autre app.")
+            model.problem = (kind, String(localized: "This shortcut is already taken by macOS or another app."))
         }
         model.shortcut = .current
         model.historyShortcut = Shortcut.history
@@ -224,6 +225,7 @@ final class SettingsModel {
     func loadLanguages() {
         guard languages.isEmpty else { return }
         Task {
+            await Language.resolveDefault()
             let supported = await SpeechTranscriber.supportedLocales
             languages = supported.sorted { Language.name($0).localizedStandardCompare(Language.name($1)) == .orderedAscending }
             // Match the stored identifier to the spelling macOS uses.
@@ -251,12 +253,12 @@ private struct SettingsView: View {
 
     var body: some View {
         Form {
-            Section("Dictée") {
-                shortcutRow("Raccourci", .dictation, current: model.shortcut, standard: .standard)
-                Text("Appuie une fois pour dicter, ou garde la touche enfoncée et relâche pour insérer. ↩︎ insère, ⎋ annule.")
+            Section("Dictation") {
+                shortcutRow("Shortcut", .dictation, current: model.shortcut, standard: .standard)
+                Text("Press once to dictate, or hold the keys down and release to insert. ↩︎ inserts, ⎋ cancels.")
                     .font(.callout).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                Picker("Langue", selection: $model.language) {
+                Picker("Language", selection: $model.language) {
                     if model.languages.isEmpty {
                         Text(Language.name(Language.current)).tag(model.language)
                     }
@@ -264,24 +266,24 @@ private struct SettingsView: View {
                         Text(Language.name(locale)).tag(locale.identifier)
                     }
                 }
-                Toggle("Afficher le texte en sous-titre pendant la dictée", isOn: $model.showText)
-                Toggle("Sons discrets au début et à l'insertion", isOn: $model.sounds)
+                Toggle("Show the text as a subtitle while dictating", isOn: $model.showText)
+                Toggle("Soft sounds at the start and on insert", isOn: $model.sounds)
             }
-            Section("Historique") {
-                shortcutRow("Rechercher et coller", .history, current: model.historyShortcut, standard: .standardHistory)
-                Text("Ouvre l'historique au-dessus de l'app en cours : tape pour chercher, ↑↓ pour choisir, ↩︎ colle la dictée là où était le curseur.")
+            Section("History") {
+                shortcutRow("Search and Paste", .history, current: model.historyShortcut, standard: .standardHistory)
+                Text("Opens the history over the current app: type to search, ↑↓ to choose, ↩︎ pastes the dictation where the cursor was.")
                     .font(.callout).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Section("Général") {
-                Toggle("Ouvrir Blablabla à l'ouverture de session", isOn: $model.openAtLogin)
-                Toggle("Rechercher les mises à jour automatiquement", isOn: $updater.automatic)
+            Section("General") {
+                Toggle("Open Blablabla at login", isOn: $model.openAtLogin)
+                Toggle("Check for updates automatically", isOn: $updater.automatic)
                 LabeledContent {
                     if let version = updater.available {
-                        Button("Installer \(version)…") { updater.offerInstall(version) }
+                        Button("Install \(version)…") { updater.offerInstall(version) }
                             .buttonStyle(.glassProminent)
                     } else {
-                        Button("Rechercher") { Task { await updater.check() } }
+                        Button("Check Now") { Task { await updater.check() } }
                             .disabled(updater.state == .checking)
                     }
                 } label: {
@@ -291,11 +293,11 @@ private struct SettingsView: View {
             }
             Section {
                 HStack {
-                    Text("Par Level UP Solutions · logiciel libre (MIT)")
+                    Text("By Level UP Solutions · free software (MIT)")
                         .foregroundStyle(.secondary)
                     Spacer()
-                    Link("Site", destination: URL(string: "https://levups.github.io/blablabla/")!)
-                    Link("Code source", destination: URL(string: "https://github.com/\(Updater.repository)")!)
+                    Link("Website", destination: URL(string: "https://levups.github.io/blablabla/")!)
+                    Link("Source Code", destination: URL(string: "https://github.com/\(Updater.repository)")!)
                 }
                 .font(.callout)
             }
@@ -305,25 +307,29 @@ private struct SettingsView: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// A shortcut button (click, then type the keys), with "Par défaut" when
-    /// changed and, for an optional one, "Aucun" to turn it off.
+    /// A shortcut button (click, then type the keys), with "Default" when
+    /// changed and, for an optional one, "None" to turn it off.
     @ViewBuilder
-    private func shortcutRow(_ title: String, _ kind: Shortcut.Kind, current: Shortcut?, standard: Shortcut) -> some View {
+    private func shortcutRow(_ title: LocalizedStringKey, _ kind: Shortcut.Kind, current: Shortcut?,
+                             standard: Shortcut) -> some View {
         let recording = model.recording == kind
         LabeledContent(title) {
             HStack(spacing: 8) {
-                if !recording, current != standard {
-                    Button("Par défaut") { set(standard, kind) }
+                // The keys, not the label: a label saved in another language
+                // ("⌃⌥⇧Espace") is still the default shortcut.
+                if !recording, current?.key != standard.key {
+                    Button("Default") { set(standard, kind) }
                         .buttonStyle(.borderless)
                         .font(.system(size: 12))
                 }
                 if !recording, kind == .history, current != nil {
-                    Button("Aucun") { set(nil, kind) }
+                    Button("None") { set(nil, kind) }
                         .buttonStyle(.borderless)
                         .font(.system(size: 12))
                 }
                 Button { record(kind) } label: {
-                    Text(recording ? "Tape le raccourci…" : current?.label ?? "Aucun")
+                    Text(recording ? String(localized: "Type the shortcut…")
+                                   : current?.label ?? String(localized: "None"))
                         .font(.system(size: 13, weight: .medium))
                         .frame(minWidth: 130)
                 }
@@ -337,11 +343,11 @@ private struct SettingsView: View {
 
     private var status: String {
         switch updater.state {
-        case .idle: "La voix et le texte ne quittent jamais le Mac."
-        case .checking: "Recherche en cours…"
-        case .upToDate: "Blablabla est à jour."
-        case .failed: "Recherche impossible pour l'instant."
-        case .available(let version): "La version \(version) est disponible."
+        case .idle: String(localized: "Your voice and text never leave the Mac.")
+        case .checking: String(localized: "Checking…")
+        case .upToDate: String(localized: "Blablabla is up to date.")
+        case .failed: String(localized: "Can't check right now.")
+        case .available(let version): String(localized: "Version \(version) is available.")
         }
     }
 }

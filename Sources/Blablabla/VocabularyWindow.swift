@@ -16,7 +16,7 @@ final class VocabularyWindow {
                 contentRect: NSRect(x: 0, y: 0, width: 380, height: 480),
                 styleMask: [.titled, .closable, .resizable],
                 backing: .buffered, defer: false)
-            window.title = "Mots personnalisés"
+            window.title = String(localized: "Custom Words")
             window.isReleasedWhenClosed = false
             window.contentView = NSHostingView(rootView: VocabularyView(model: model))
             window.center()
@@ -52,16 +52,15 @@ private struct VocabularyView: View {
     var body: some View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Noms propres, jargon, sigles : un mot mal compris qui leur ressemble est corrigé. "
-                    + "Pour un mot toujours mal compris, ajoute « entendu => écrit », par exemple « poule request => pull request ».")
+                Text("Names, jargon, acronyms: a misheard word that looks like one of them is corrected. For a word that is always misheard, add “heard => written”, for example “pool request => pull request”.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack {
-                    TextField("Un mot, ou « entendu => écrit »", text: $model.draft)
+                    TextField("A word, or “heard => written”", text: $model.draft)
                         .textFieldStyle(.roundedBorder)
                         .onSubmit(model.add)
-                    Button("Ajouter", systemImage: "plus", action: model.add)
+                    Button("Add", systemImage: "plus", action: model.add)
                         .labelStyle(.iconOnly)
                         .buttonStyle(.glass)
                         .disabled(model.draft.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -71,21 +70,21 @@ private struct VocabularyView: View {
 
             if model.words.isEmpty {
                 ContentUnavailableView(
-                    "Aucun mot", systemImage: "character.book.closed",
-                    description: Text("Ajoute les mots que la dictée écorche."))
+                    "No Words", systemImage: "character.book.closed",
+                    description: Text("Add the words the dictation gets wrong."))
             } else {
                 List(model.words, id: \.self) { word in
                     HStack {
                         Text(word.replacingOccurrences(of: "=>", with: "→"))
                         Spacer()
-                        Button("Supprimer", systemImage: "xmark.circle.fill") { model.remove(word) }
+                        Button("Delete", systemImage: "xmark.circle.fill") { model.remove(word) }
                             .labelStyle(.iconOnly)
                             .buttonStyle(.borderless)
                             .foregroundStyle(.secondary)
-                            .help("Retirer ce mot")
+                            .help("Remove this word")
                     }
                     .contextMenu {
-                        Button("Supprimer", role: .destructive) { model.remove(word) }
+                        Button("Delete", role: .destructive) { model.remove(word) }
                     }
                 }
             }

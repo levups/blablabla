@@ -145,9 +145,9 @@ private struct OnboardingView: View {
                 Image(nsImage: NSApp.applicationIconImage)
                     .resizable()
                     .frame(width: 72, height: 72)
-                Text("Bienvenue dans Blablabla")
+                Text("Welcome to Blablabla")
                     .font(.system(size: 22, weight: .semibold))
-                Text("Dicte n'importe où, la transcription reste sur ton Mac.\nDeux autorisations, et c'est parti.")
+                Text("Dictate anywhere, the transcription stays on your Mac.\nTwo permissions, and you're ready.")
                     .font(.system(size: 13))
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -156,16 +156,16 @@ private struct OnboardingView: View {
 
             VStack(spacing: 10) {
                 PermissionRow(
-                    symbol: "mic.fill", title: "Micro",
-                    detail: "Pour entendre ta voix, seulement pendant une dictée.",
+                    symbol: "mic.fill", title: "Microphone",
+                    detail: "To hear your voice, only during a dictation.",
                     status: model.mic,
-                    action: model.mic == .notAsked ? "Autoriser" : "Ouvrir les Réglages",
+                    action: model.mic == .notAsked ? "Allow" : "Open System Settings",
                     perform: model.askMicrophone)
                 PermissionRow(
-                    symbol: "accessibility", title: "Accessibilité",
-                    detail: "Pour coller le texte dans l'app où tu écris. Active Blablabla dans la liste.",
+                    symbol: "accessibility", title: "Accessibility",
+                    detail: "To paste the text into the app you're writing in. Turn on Blablabla in the list.",
                     status: model.accessibility,
-                    action: "Ouvrir les Réglages",
+                    action: "Open System Settings",
                     perform: model.askAccessibility)
                 ModelRow(speech: speech, micGranted: model.mic == .granted, retry: retry)
             }
@@ -174,14 +174,14 @@ private struct OnboardingView: View {
 
             // Same height in both states, so the window never jumps.
             VStack(spacing: 12) {
-                Text("\(Shortcut.current.label) pour dicter · ↩︎ insère · ⎋ annule")
+                Text("\(Shortcut.current.label) to dictate · ↩︎ inserts · ⎋ cancels")
                     .font(.system(size: 13, weight: .medium))
                     .opacity(allSet ? 1 : 0)
-                Toggle("Ouvrir Blablabla à l'ouverture de session", isOn: $model.openAtLogin)
+                Toggle("Open Blablabla at login", isOn: $model.openAtLogin)
                     .toggleStyle(.checkbox)
                     .font(.system(size: 12))
                 if allSet {
-                    Button("C'est parti") {
+                    Button("Let's Go") {
                         if model.openAtLogin { LoginItem.set(true) }
                         done()
                     }
@@ -189,7 +189,7 @@ private struct OnboardingView: View {
                         .controlSize(.large)
                         .keyboardShortcut(.defaultAction)
                 } else {
-                    Button("Plus tard", action: done)
+                    Button("Later", action: done)
                         .buttonStyle(.glass)
                         .controlSize(.large)
                 }
@@ -206,10 +206,10 @@ private struct OnboardingView: View {
 
 private struct PermissionRow: View {
     let symbol: String
-    let title: String
-    let detail: String
+    let title: LocalizedStringKey
+    let detail: LocalizedStringKey
     let status: PermissionsModel.Status
-    let action: String
+    let action: LocalizedStringKey
     let perform: () -> Void
 
     var body: some View {
@@ -255,7 +255,7 @@ private struct ModelRow: View {
                 .foregroundStyle(Waveform.gradient)
                 .frame(width: 26)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Modèle de dictée").font(.system(size: 14, weight: .semibold))
+                Text("Dictation Model").font(.system(size: 14, weight: .semibold))
                 Text(detail).font(.system(size: 12)).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -268,11 +268,13 @@ private struct ModelRow: View {
 
     private var detail: String {
         switch speech.state {
-        case .unknown: micGranted ? "Préparation…" : "Se prépare dès que le micro est autorisé."
-        case .preparing: "Chargement du modèle de macOS, sur ce Mac."
-        case .downloading: "macOS télécharge le modèle (\(Language.name(Language.current))), une seule fois."
-        case .ready: "Prêt : tout se passe sur ce Mac."
-        case .failed: "Téléchargement impossible pour l'instant. Vérifie la connexion."
+        case .unknown: micGranted ? String(localized: "Preparing…")
+            : String(localized: "Gets ready as soon as the microphone is allowed.")
+        case .preparing: String(localized: "Loading the macOS model, on this Mac.")
+        case .downloading:
+            String(localized: "macOS is downloading the model (\(Language.name(Language.current))), just once.")
+        case .ready: String(localized: "Ready: everything happens on this Mac.")
+        case .failed: String(localized: "Can't download it right now. Check the connection.")
         }
     }
 
@@ -290,7 +292,7 @@ private struct ModelRow: View {
                     .frame(width: 70)
             }
         case .failed:
-            Button("Réessayer", action: retry)
+            Button("Try Again", action: retry)
                 .buttonStyle(.glass)
                 .controlSize(.small)
         case .unknown, .preparing:
