@@ -1,6 +1,6 @@
 # Changements
 
-## 1.2.0
+## 1.2.0 — 1er décembre 2026
 
 - **L'historique au clavier** : ⌃⌥⇧H (réglable, désactivable) ouvre un panneau au-dessus de l'app en cours. On tape pour chercher, ↑↓ pour choisir, ↩︎ colle la dictée là où était le curseur, ⌘↩︎ la copie, ⌘⌫ la supprime, ⇧⌘⌫ efface tout l'historique.
 - **« Coller la dernière dictée »** dans le menu, pour rattraper un collage dans le mauvais champ.
