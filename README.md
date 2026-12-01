@@ -79,7 +79,7 @@ Historique et mots : `~/Library/Application Support/Blablabla/`.
 ## Publier une version
 
 Une version, c'est une pull request qui change le numéro dans `Support/Info.plist`
-(`CFBundleShortVersionString` et `CFBundleVersion`) et ajoute sa section `## <version>` à
+(`CFBundleShortVersionString`, et `CFBundleVersion`, un numéro de build qui ne fait qu'augmenter) et ajoute sa section `## <version>` à
 `CHANGELOG.md`. Une fois fusionnée, le workflow `Release` teste, compile, signe avec la clé
 Blablabla Release (rangée dans l'environnement GitHub `release`, réservé à `main`) et publie
 `Blablabla.zip` et `SHA256SUMS` sous le tag `v<version>`. Chaque pull request passe déjà par
