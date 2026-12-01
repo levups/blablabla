@@ -31,7 +31,7 @@ if ! $dry_run; then
   [ -z "$(git status --porcelain)" ] || die "copie de travail non propre"
 fi
 
-swift test
+scripts/test.sh
 if $dry_run; then
   ./bundle.sh
 else

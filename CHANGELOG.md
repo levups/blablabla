@@ -2,6 +2,12 @@
 
 ## 1.2.0
 
+- **« Coller la dernière dictée »** dans le menu, pour rattraper un collage dans le mauvais champ.
+- **⎋ ne perd plus rien** : une dictée annulée (au moins trois mots) va dans l'historique, marquée « Annulée », sans être insérée.
+- **Statistiques** dans l'historique : dictées, mots, et le temps gagné par rapport à une frappe à 40 mots par minute.
+- **Réduire les animations** (Accessibilité) : la pastille apparaît en fondu et les caractères sans flou. En mode économie d'énergie, le texte s'affiche à 30 images par seconde.
+- **Moins de calcul pendant une dictée** : le texte n'est redessiné que pendant qu'il s'écrit, le halo et le liseré tournent à 30 images par seconde, les lignes cachées ne sont plus dessinées.
+- **App deux fois plus légère** : 856 Ko au lieu de 1,4 Mo.
 - **Les mots personnalisés marchent vraiment.** Mesure à l'appui, le moteur de macOS ignore la liste qu'on lui donne. Blablabla corrige donc lui-même le texte final : un mot mal compris, absent du dictionnaire et très proche d'un de vos mots, est remplacé (« Graffana » devient « Grafana », « bla-bla-bla » devient « Blablabla », « github » devient « GitHub »). Un vrai mot n'est jamais touché (« commis » reste « commis »).
 - **Remplacements** dans la liste des mots : « entendu => écrit », par exemple « poule request => pull request ».
 - **Majuscule selon le contexte** : dicté en milieu de phrase, « Il faut » devient « il faut ». Seulement pour les mots courants, jamais pour un nom propre.

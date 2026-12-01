@@ -8,7 +8,13 @@ enum History {
         let app: String?
         /// The app's bundle id, for its icon (absent in entries before 1.0).
         var bundle: String? = nil
+        /// How long the dictation took, for the stats (absent before 1.2).
+        var seconds: Double? = nil
+        /// Cancelled with ⎋: kept so nothing said is lost, never inserted.
+        var cancelled: Bool? = nil
         var id: Date { date }
+
+        var words: Int { text.split { $0.isWhitespace }.count }
     }
 
     static let directory: URL = {
@@ -22,10 +28,11 @@ enum History {
     /// Posted when the history changes, so an open history window refreshes.
     static let changed = Notification.Name("BlablablaHistoryChanged")
 
-    static func append(_ text: String, app: String?, bundle: String?) {
+    static func append(_ text: String, app: String?, bundle: String?, seconds: Double? = nil, cancelled: Bool = false) {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
-        guard var line = try? encoder.encode(Entry(date: .now, text: text, app: app, bundle: bundle)) else { return }
+        let entry = Entry(date: .now, text: text, app: app, bundle: bundle, seconds: seconds, cancelled: cancelled ? true : nil)
+        guard var line = try? encoder.encode(entry) else { return }
         line.append(0x0A)
         appendLine(line, to: url)
         trimIfLarge()

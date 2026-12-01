@@ -79,7 +79,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(none)
         }
         for entry in recent {
-            let title = entry.text.count > 60 ? String(entry.text.prefix(60)) + "…" : entry.text
+            var title = entry.text.count > 60 ? String(entry.text.prefix(60)) + "…" : entry.text
+            if entry.cancelled == true { title = "Annulée : " + title }
             let item = add(menu, title, #selector(copyEntry(_:)))
             item.toolTip = "Cliquer pour copier : \(entry.text)"
             item.representedObject = entry.text
@@ -87,6 +88,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 icon.size = NSSize(width: 16, height: 16)
                 item.image = icon
             }
+        }
+        if recent.contains(where: { $0.cancelled != true }) {
+            add(menu, "Coller la dernière dictée", #selector(pasteLast), symbol: "doc.on.clipboard")
         }
         add(menu, "Tout l'historique…", #selector(openHistory), key: "h", symbol: "clock.arrow.circlepath")
         menu.addItem(.separator())
@@ -138,6 +142,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSPasteboard.general.setString(text, forType: .string)
     }
 
+    /// Inserts the latest dictation again, in the app that was in front
+    /// before the menu opened (a status menu never takes the focus).
+    @objc private func pasteLast() {
+        guard let last = History.all().first(where: { $0.cancelled != true }) else { return }
+        Task {
+            try? await Task.sleep(for: .milliseconds(150)) // the menu closes first
+            if Inserter.insert(last.text) == .leftOnClipboard {
+                Overlay.notice("Texte copié : colle-le avec ⌘V.")
+            }
+        }
+    }
+
     @objc private func openHistory() { HistoryWindow.shared.show() }
 
     @objc private func openSettings() { SettingsWindow.shared.show() }
@@ -168,6 +184,7 @@ final class Controller {
     private var targetApp: NSRunningApplication?
     private var sessionKeys: [UInt32] = []
     private var starting: Task<Void, Never>?
+    private var startedAt: ContinuousClock.Instant?
 
     func setUp() {
         if !use(Shortcut.current) {
@@ -256,6 +273,7 @@ final class Controller {
             break
         }
         let started = ContinuousClock.now
+        startedAt = started
         targetApp = NSWorkspace.shared.frontmostApplication
         let dictation = Dictation()
         self.dictation = dictation
@@ -326,7 +344,8 @@ final class Controller {
                     Overlay.notice("Texte copié : colle-le avec ⌘V. Autorise Blablabla dans Accessibilité pour l'insertion directe.")
                 }
                 Feedback.play(.inserted)
-                History.append(text, app: targetApp?.localizedName, bundle: targetApp?.bundleIdentifier)
+                History.append(text, app: targetApp?.localizedName, bundle: targetApp?.bundleIdentifier,
+                               seconds: startedAt.map { seconds($0.duration(to: pressed)) })
             }
             Log.write("confirm: final text \(ms(finalised)) ms after ↩︎, inserted at \(ms(pressed.duration(to: .now))) ms (\(text.count) chars)")
             self.dictation = nil
@@ -341,6 +360,12 @@ final class Controller {
 
     private func cancelNow(waitForStart: Bool = true) async {
         let current = dictation
+        // ⎋ never loses what was said: a cancelled dictation with words in it
+        // goes to the history (marked, never inserted).
+        let said = current?.live.text.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if said.split(separator: " ").count >= 3 {
+            History.append(said, app: targetApp?.localizedName, bundle: targetApp?.bundleIdentifier, cancelled: true)
+        }
         endSession()
         overlay?.hide()
         overlay = nil
@@ -355,6 +380,10 @@ final class Controller {
     private func endSession() {
         sessionKeys.forEach(Hotkeys.shared.unregister)
         sessionKeys = []
+    }
+
+    private func seconds(_ duration: Duration) -> Double {
+        Double(duration.components.seconds) + Double(duration.components.attoseconds) / 1e18
     }
 
     private func ms(_ duration: Duration) -> Int {

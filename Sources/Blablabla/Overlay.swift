@@ -77,7 +77,8 @@ final class Overlay {
             panel.setFrameOrigin(NSPoint(x: frame.midX - panel.frame.width / 2, y: frame.minY + 56 - Self.margin))
         }
         panel.alphaValue = 0
-        glass.frame = dot
+        // Reduce Motion: the pill fades in, without morphing.
+        glass.frame = Motion.reduced ? pill : dot
         host.alphaValue = 0
         aura.alphaValue = 0
         panel.orderFrontRegardless()
@@ -123,7 +124,7 @@ final class Overlay {
                 context.allowsImplicitAnimation = true
                 host.animator().alphaValue = 0
                 aura.animator().alphaValue = 0
-                glass.animator().frame = dot
+                if !Motion.reduced { glass.animator().frame = dot }
                 panel.animator().alphaValue = 0
             }
             panel.orderOut(nil)
@@ -186,11 +187,12 @@ private struct FlowingText: View {
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         } else {
-            TimelineView(.animation) { timeline in
+            TimelineView(.animation(minimumInterval: Motion.textInterval, paused: !live.typing)) { timeline in
                 Text(live.target)
                     .font(Self.font)
                     .textRenderer(TypingRenderer(revealed: live.revealed(at: timeline.date),
-                                                 visibleLines: Self.visibleLines, height: Self.height))
+                                                 visibleLines: Self.visibleLines, height: Self.height,
+                                                 plain: Motion.reduced))
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
@@ -213,6 +215,8 @@ private struct TypingRenderer: TextRenderer {
     var revealed: Double
     var visibleLines: Int
     var height: CGFloat
+    /// Reduce Motion: characters only fade in, without rising or blurring.
+    var plain = false
 
     private struct LineInfo {
         var start: Double
@@ -255,7 +259,12 @@ private struct TypingRenderer: TextRenderer {
         }
         context.translateBy(x: 0, y: y)
 
-        for line in layout {
+        // Only the lines that can show: those scrolled out above and those
+        // not reached yet draw nothing.
+        let firstShown = max(0, cursor - visibleLines)
+        for (index, line) in layout.enumerated() {
+            if index < firstShown { continue }
+            if index > cursor + 1 { break }
             for run in line {
                 for slice in run {
                     guard let at = position(slice) else { continue }
@@ -268,6 +277,7 @@ private struct TypingRenderer: TextRenderer {
                     let eased = 1 - pow(1 - progress, 3)
                     var glyph = context
                     glyph.opacity = eased
+                    if plain { glyph.draw(slice); continue }
                     glyph.translateBy(x: 0, y: (1 - eased) * 7)
                     glyph.addFilter(.blur(radius: (1 - eased) * 5))
                     glyph.draw(slice)
@@ -286,7 +296,7 @@ private struct Aura: View {
     let animated: Bool
 
     var body: some View {
-        TimelineView(.animation(paused: !animated)) { timeline in
+        TimelineView(.animation(minimumInterval: Motion.decorationInterval, paused: !animated || Motion.reduced)) { timeline in
             let t = timeline.date.timeIntervalSinceReferenceDate
             let loudness = animated ? Double(live.levels.suffix(10).max() ?? 0) : 0.3
             Capsule()
@@ -310,7 +320,7 @@ private struct Edge: View {
     let animated: Bool
 
     var body: some View {
-        TimelineView(.animation(paused: !animated)) { timeline in
+        TimelineView(.animation(minimumInterval: Motion.decorationInterval, paused: !animated || Motion.reduced)) { timeline in
             let t = timeline.date.timeIntervalSinceReferenceDate
             let shape = Capsule().inset(by: 0.75)
             ZStack {
@@ -383,4 +393,17 @@ struct Waveform: View {
                            startPoint: .leading, endPoint: .trailing)
         }
     }
+}
+
+/// How much motion the overlay may use: Reduce Motion (accessibility) and
+/// Low Power Mode are read when a dictation starts.
+enum Motion {
+    static var reduced: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+
+    /// The text follows the display (120 Hz on ProMotion), 30 fps in Low
+    /// Power Mode.
+    static var textInterval: Double? { ProcessInfo.processInfo.isLowPowerModeEnabled ? 1.0 / 30 : nil }
+
+    /// The slowly turning aura and rim look the same at 30 fps.
+    static let decorationInterval: Double? = 1.0 / 30
 }
