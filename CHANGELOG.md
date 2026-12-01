@@ -2,6 +2,7 @@
 
 ## 1.1.0
 
+- **Mise à jour intégrée vérifiée par l'app elle-même** : elle télécharge l'archive, contrôle sa somme SHA-256 et la signature avec la clé de Blablabla avant de remplacer quoi que ce soit, au lieu d'exécuter le script d'installation téléchargé.
 - **↩︎ n'envoie jamais rien**, même avec une touche de modification : pendant une dictée, ⇧↩︎, ⌘↩︎, ⌥↩︎ et ⌃↩︎ insèrent aussi, au lieu de passer à l'app (où ils pouvaient envoyer un message).
 - **Espace automatique** : dicté juste après un mot ou un point, le texte arrive précédé de l'espace qui manquait. Pas d'espace en début de champ, après une espace, une apostrophe, une parenthèse ou un guillemet ouvrants.
 - **Langue de dictée** au choix dans les réglages, parmi les langues que macOS transcrit sur l'appareil (français par défaut). macOS télécharge le modèle d'une nouvelle langue au besoin.

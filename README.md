@@ -41,8 +41,9 @@ puis Réglages Système › Confidentialité et sécurité › « Ouvrir quand m
 
 Blablabla regarde à son lancement, puis toutes les 12 heures, si une nouvelle version est
 publiée : une seule requête anonyme à l'API de GitHub, désactivable dans les réglages. Quand
-il y en a une, le menu propose de l'installer ; Blablabla lance alors le même script
-d'installation, puis se rouvre. Toutes les versions sont signées avec la même clé, donc
+il y en a une, le menu propose de l'installer : Blablabla télécharge l'archive, vérifie sa
+somme de contrôle et que l'app est signée avec la clé de Blablabla, la met à la place de
+l'ancienne, puis se rouvre. Rien de téléchargé n'est exécuté avant cette vérification. Toutes les versions sont signées avec la même clé, donc
 macOS garde les autorisations d'une version à l'autre.
 
 ## Pourquoi c'est si léger
