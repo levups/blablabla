@@ -5,7 +5,8 @@ moteur de reconnaissance vocale d'Apple (SpeechAnalyzer). Ni la voix ni le texte
 la machine.
 
 1. **⌃⌥⇧Espace** (modifiable) : une pastille Liquid Glass apparaît en bas de l'écran, sa forme
-   d'onde suit votre voix et le texte s'écrit au fil de la parole.
+   d'onde suit votre voix. Au-dessus, le texte s'écrit en sous-titre au fil de la parole
+   (désactivable dans les réglages).
 2. **↩︎** insère le texte dans l'app où vous écriviez, sans jamais rien envoyer ni valider.
    **⎋** annule.
 3. Garder le raccourci enfoncé et le relâcher insère aussi (mode talkie-walkie).

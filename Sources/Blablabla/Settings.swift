@@ -264,7 +264,7 @@ private struct SettingsView: View {
                         Text(Language.name(locale)).tag(locale.identifier)
                     }
                 }
-                Toggle("Afficher le texte pendant la dictée", isOn: $model.showText)
+                Toggle("Afficher le texte en sous-titre pendant la dictée", isOn: $model.showText)
                 Toggle("Sons discrets au début et à l'insertion", isOn: $model.sounds)
             }
             Section("Historique") {

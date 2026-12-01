@@ -2,8 +2,8 @@ import AppKit
 import SwiftUI
 
 /// Floating Liquid Glass pill at the bottom of the screen: a waveform
-/// following the voice, and optionally the live text. Never takes focus or
-/// the mouse.
+/// following the voice, filling the pill. Optionally, the live text as a
+/// one-line subtitle just above it. Never takes focus or the mouse.
 ///
 /// Three layers: a coloured aura that breathes with the voice, the system's
 /// clear Liquid Glass over it (so the glass refracts colour, not just a
@@ -14,18 +14,28 @@ final class Overlay {
     private let glass: NSGlassEffectView
     private let host: NSView
     private let aura: NSView
+    private let subtitle: NSView?
 
     /// Room around the pill for the aura's glow.
     private static let margin: CGFloat = 32
+    /// The subtitle's size, and the space between it and the pill.
+    private static let subtitleSize = NSSize(width: 680, height: 44)
+    private static let subtitleGap: CGFloat = 10
 
     /// Darkens the glass so white text stands out on any background, while
     /// the aura still shows through.
     static let tint = NSColor(white: 0.06, alpha: 0.8)
 
+    /// `waveform`: a dictation, with the live text as a subtitle if
+    /// `showText`. Otherwise a notice: a symbol and the text of `live.final`.
     init(live: LiveText, showText: Bool, waveform: Bool = true, symbol: String = "doc.on.clipboard") {
-        size = showText ? NSSize(width: 640, height: 80) : NSSize(width: 236, height: 60)
+        size = waveform ? NSSize(width: 280, height: 64) : NSSize(width: 640, height: 80)
         let margin = Self.margin
-        let panelSize = NSSize(width: size.width + 2 * margin, height: size.height + 2 * margin)
+        let withSubtitle = waveform && showText
+        let panelSize = NSSize(
+            width: max(size.width, withSubtitle ? Self.subtitleSize.width : 0) + 2 * margin,
+            height: size.height + 2 * margin + (withSubtitle ? Self.subtitleSize.height + Self.subtitleGap : 0))
+        let pill = NSRect(origin: NSPoint(x: (panelSize.width - size.width) / 2, y: margin), size: size)
         panel = NSPanel(
             contentRect: NSRect(origin: .zero, size: panelSize),
             styleMask: [.nonactivatingPanel, .borderless],
@@ -43,9 +53,9 @@ final class Overlay {
 
         let aura = NSHostingView(rootView: Aura(live: live, size: size, animated: waveform))
         aura.sizingOptions = []
-        aura.frame = NSRect(origin: .zero, size: panelSize)
+        aura.frame = pill.insetBy(dx: -margin, dy: -margin)
 
-        let host = NSHostingView(rootView: OverlayView(live: live, showText: showText, waveform: waveform, symbol: symbol, size: size))
+        let host = NSHostingView(rootView: OverlayView(live: live, waveform: waveform, symbol: symbol, size: size))
         host.sizingOptions = []
         host.frame = NSRect(origin: .zero, size: size)
         host.wantsLayer = true
@@ -53,7 +63,7 @@ final class Overlay {
 
         // AppKit's own Liquid Glass; `.clear` is the see-through variant, so
         // the aura beneath shows through it, refracted.
-        let glass = NSGlassEffectView(frame: NSRect(origin: NSPoint(x: margin, y: margin), size: size))
+        let glass = NSGlassEffectView(frame: pill)
         glass.cornerRadius = size.height / 2
         glass.style = .clear
         glass.tintColor = Self.tint
@@ -62,18 +72,30 @@ final class Overlay {
         let container = NSView(frame: NSRect(origin: .zero, size: panelSize))
         container.addSubview(aura)
         container.addSubview(glass)
+        if withSubtitle {
+            let subtitle = NSHostingView(rootView: Subtitle(live: live, size: Self.subtitleSize))
+            subtitle.sizingOptions = []
+            subtitle.frame = NSRect(origin: NSPoint(x: (panelSize.width - Self.subtitleSize.width) / 2,
+                                                    y: pill.maxY + Self.subtitleGap),
+                                    size: Self.subtitleSize)
+            container.addSubview(subtitle)
+            self.subtitle = subtitle
+        } else {
+            subtitle = nil
+        }
         panel.contentView = container
         self.glass = glass
         self.host = host
         self.aura = aura
+        self.pill = pill
     }
 
     /// The pill's place in the panel.
-    private var pill: NSRect { NSRect(origin: NSPoint(x: Self.margin, y: Self.margin), size: size) }
+    private let pill: NSRect
 
     /// The glass as a circle in the middle of the pill.
     private var dot: NSRect {
-        NSRect(x: Self.margin + (size.width - size.height) / 2, y: Self.margin, width: size.height, height: size.height)
+        NSRect(x: pill.midX - size.height / 2, y: pill.minY, width: size.height, height: size.height)
     }
 
     /// Fast start, long soft landing: how macOS opens its own panels.
@@ -89,8 +111,9 @@ final class Overlay {
         glass.frame = Motion.reduced ? pill : dot
         host.alphaValue = 0
         aura.alphaValue = 0
+        subtitle?.alphaValue = 0
         panel.orderFrontRegardless()
-        let (glass, host, aura, pill) = (self.glass, self.host, self.aura, self.pill)
+        let (glass, host, aura, pill, subtitle) = (self.glass, self.host, self.aura, self.pill, self.subtitle)
         NSAnimationContext.runAnimationGroup { context in
             context.duration = 0.3
             context.timingFunction = Self.morph
@@ -106,6 +129,7 @@ final class Overlay {
                 context.timingFunction = CAMediaTimingFunction(name: .easeOut)
                 host.animator().alphaValue = 1
                 aura.animator().alphaValue = 1
+                subtitle?.animator().alphaValue = 1
             }
         }
     }
@@ -124,7 +148,7 @@ final class Overlay {
 
     /// Folds back into a circle and fades away.
     func hide() {
-        let (panel, glass, host, aura, dot) = (self.panel, self.glass, self.host, self.aura, self.dot)
+        let (panel, glass, host, aura, dot, subtitle) = (self.panel, self.glass, self.host, self.aura, self.dot, self.subtitle)
         Task {
             await NSAnimationContext.runAnimationGroup { context in
                 context.duration = 0.18
@@ -132,6 +156,7 @@ final class Overlay {
                 context.allowsImplicitAnimation = true
                 host.animator().alphaValue = 0
                 aura.animator().alphaValue = 0
+                subtitle?.animator().alphaValue = 0
                 if !Motion.reduced { glass.animator().frame = dot }
                 panel.animator().alphaValue = 0
             }
@@ -142,155 +167,138 @@ final class Overlay {
 
 private struct OverlayView: View {
     let live: LiveText
-    let showText: Bool
     let waveform: Bool
     let symbol: String
     let size: NSSize
 
     var body: some View {
-        HStack(spacing: 16) {
+        Group {
             if waveform {
+                // The waveform is the pill: it fills its height.
                 Waveform(live: live)
-                    .frame(width: showText ? 120 : 188, height: 34)
+                    .padding(.horizontal, 22)
+                    .padding(.vertical, 8)
             } else {
-                Image(systemName: symbol)
-                    .font(.system(size: 18, weight: .medium))
-                    .foregroundStyle(Waveform.gradient)
-            }
-            if showText {
-                if waveform {
-                    FlowingText(live: live)
-                        .frame(height: FlowingText.height)
-                } else {
+                HStack(spacing: 16) {
+                    Image(systemName: symbol)
+                        .font(.system(size: 18, weight: .medium))
+                        .foregroundStyle(Waveform.gradient)
                     Text(live.final)
                         .font(.system(size: 15, weight: .medium))
                         .lineLimit(2)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .padding(.leading, 22)
+                .padding(.trailing, 30)
             }
         }
-        .padding(.leading, 22)
-        .padding(.trailing, 30)
         .frame(width: size.width, height: size.height)
         .overlay { Edge(live: live, animated: waveform) }
     }
 }
 
-/// Live text written out character by character, left to right and line
-/// after line, redrawn every display frame (120 Hz on ProMotion). The whole
-/// text is laid out up front, so words never jump lines while typing; each
-/// character rises in from a blur. A single line sits centred; two lines
-/// fill the space; past that the text glides up.
-private struct FlowingText: View {
-    let live: LiveText
+/// The live text as a subtitle above the pill: one line, white on a dark
+/// plate, written out character by character at the right edge while
+/// older words slide out to the left through a fade. It shows while words
+/// come and fades away a few seconds after the last one, so a pause leaves
+/// only the waveform.
+private struct Subtitle: View {
+    @Observable final class Visibility { var shown = false }
 
-    static let font = Font.system(size: 16, weight: .medium)
-    static let visibleLines = 2
-    static let height: CGFloat = 46
+    let live: LiveText
+    let size: NSSize
+    /// Owned by the overlay, created once with it.
+    let visibility = Visibility()
+
+    static let font = Font.system(size: 17, weight: .medium)
+    static let padding: CGFloat = 20
+    /// How long the subtitle stays once the words stop.
+    static let linger: Duration = .seconds(3)
 
     var body: some View {
-        if live.target.isEmpty {
-            Text("Je t'écoute…")
+        let width = size.width - 2 * Self.padding
+        TimelineView(.animation(minimumInterval: Motion.textInterval, paused: !live.typing)) { timeline in
+            Text(live.target.replacing("\n", with: " "))
                 .font(Self.font)
-                .foregroundStyle(.white.opacity(0.85))
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-        } else {
-            TimelineView(.animation(minimumInterval: Motion.textInterval, paused: !live.typing)) { timeline in
-                Text(live.target)
-                    .font(Self.font)
-                    .textRenderer(TypingRenderer(revealed: live.revealed(at: timeline.date),
-                                                 visibleLines: Self.visibleLines, height: Self.height,
-                                                 plain: Motion.reduced))
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            }
-            .clipped()
-            .mask {
-                LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.1),
-                                       .init(color: .black, location: 0.9), .init(color: .clear, location: 1)],
-                               startPoint: .top, endPoint: .bottom)
-            }
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .fixedSize()
+                .textRenderer(TickerRenderer(revealed: live.revealed(at: timeline.date), width: width,
+                                             plain: Motion.reduced))
+                .frame(width: width, alignment: .leading)
+        }
+        .frame(width: size.width, height: size.height)
+        // Words leaving on the left fade out over the padding.
+        .mask {
+            LinearGradient(stops: [.init(color: .clear, location: 0),
+                                   .init(color: .black, location: Self.padding / size.width)],
+                           startPoint: .leading, endPoint: .trailing)
+        }
+        .background {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(.black.opacity(0.78))
+                .strokeBorder(.white.opacity(0.12), lineWidth: 0.5)
+        }
+        .opacity(visibility.shown ? 1 : 0)
+        .animation(.easeOut(duration: 0.25), value: visibility.shown)
+        .task(id: live.target) {
+            visibility.shown = !live.target.isEmpty
+            try? await Task.sleep(for: Self.linger)
+            if !Task.isCancelled { visibility.shown = false }
         }
     }
 }
 
-/// Draws the glyphs of a laid-out text up to `revealed` (a position in the
-/// text, in the same UTF-16 units as the layout's character indices): the
-/// last few fade and rise in from a blur, the rest are not drawn. Positions
-/// come from each glyph's own character index, so spaces and line breaks
-/// that draw nothing never shift the cursor.
-private struct TypingRenderer: TextRenderer {
+/// Draws one line of text up to `revealed` (a position in the text, in the
+/// same UTF-16 units as the layout's character indices), shifted left so
+/// the cursor stays at the right edge of `width`: the text glides left as
+/// it is typed, never jumps. The last characters fade and rise in from a
+/// blur; those not reached yet, and those far off to the left, are not
+/// drawn.
+private struct TickerRenderer: TextRenderer {
     var revealed: Double
-    var visibleLines: Int
-    var height: CGFloat
+    var width: CGFloat
     /// Reduce Motion: characters only fade in, without rising or blurring.
     var plain = false
 
-    private struct LineInfo {
-        var start: Double
-        var top: CGFloat
-        var bottom: CGFloat
-    }
-
     func draw(layout: Text.Layout, in context: inout GraphicsContext) {
         guard let origin = layout.first?.first?.characterIndices.first else { return }
-        func position(_ slice: Text.Layout.RunSlice) -> Double? {
-            slice.characterIndices.first.map { Double(origin.distance(to: $0)) }
-        }
-
-        var lines: [LineInfo] = []
+        var slices: [(at: Double, slice: Text.Layout.RunSlice)] = []
         for line in layout {
-            let start = line.lazy.flatMap { $0 }.compactMap(position).first ?? .infinity
-            let bounds = line.typographicBounds.rect
-            lines.append(LineInfo(start: start, top: bounds.minY, bottom: bounds.maxY))
-        }
-        guard !lines.isEmpty else { return }
-
-        // The cursor's line: the last one that starts at or before it.
-        let cursor = lines.lastIndex { $0.start <= revealed } ?? 0
-        let intoLine = max(0, revealed - lines[cursor].start)
-
-        // Vertical offset that frames lines up to `last`: the last
-        // `visibleLines` of them, centred in the height.
-        func offset(framing last: Int) -> CGFloat {
-            let first = max(0, last - visibleLines + 1)
-            let block = lines[last].bottom - lines[first].top
-            return (height - block) / 2 - lines[first].top
-        }
-        // Moving to a new line glides over its first characters.
-        var y = offset(framing: cursor)
-        if cursor > 0 {
-            let t = min(1, intoLine / 6)
-            let eased = t * t * t * (t * (6 * t - 15) + 10) // smootherstep
-            let from = offset(framing: cursor - 1)
-            y = from + (y - from) * eased
-        }
-        context.translateBy(x: 0, y: y)
-
-        // Only the lines that can show: those scrolled out above and those
-        // not reached yet draw nothing.
-        let firstShown = max(0, cursor - visibleLines)
-        for (index, line) in layout.enumerated() {
-            if index < firstShown { continue }
-            if index > cursor + 1 { break }
             for run in line {
                 for slice in run {
-                    guard let at = position(slice) else { continue }
-                    let progress = min(1, max(0, (revealed - at) / LiveText.fadeSpan))
-                    guard progress > 0 else { continue }
-                    if progress >= 1 {
-                        context.draw(slice)
-                        continue
+                    if let index = slice.characterIndices.first {
+                        slices.append((Double(origin.distance(to: index)), slice))
                     }
-                    let eased = 1 - pow(1 - progress, 3)
-                    var glyph = context
-                    glyph.opacity = eased
-                    if plain { glyph.draw(slice); continue }
-                    glyph.translateBy(x: 0, y: (1 - eased) * 7)
-                    glyph.addFilter(.blur(radius: (1 - eased) * 5))
-                    glyph.draw(slice)
                 }
             }
+        }
+
+        // The cursor: the right edge of the glyph being typed, partway
+        // through it, so the line slides smoothly.
+        var cursor: CGFloat = 0
+        for (at, slice) in slices where at < revealed {
+            let bounds = slice.typographicBounds.rect
+            cursor = max(cursor, bounds.minX + bounds.width * min(1, revealed - at))
+        }
+        let shift = min(0, width - cursor)
+        context.translateBy(x: shift, y: 0)
+
+        for (at, slice) in slices {
+            let progress = min(1, max(0, (revealed - at) / LiveText.fadeSpan))
+            guard progress > 0 else { continue }
+            if slice.typographicBounds.rect.maxX + shift < -Subtitle.padding { continue }
+            if progress >= 1 {
+                context.draw(slice)
+                continue
+            }
+            let eased = 1 - pow(1 - progress, 3)
+            var glyph = context
+            glyph.opacity = eased
+            if plain { glyph.draw(slice); continue }
+            glyph.translateBy(x: 0, y: (1 - eased) * 7)
+            glyph.addFilter(.blur(radius: (1 - eased) * 5))
+            glyph.draw(slice)
         }
     }
 }
