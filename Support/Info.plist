@@ -2,29 +2,29 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleName</key>
-    <string>Blablabla</string>
-    <key>CFBundleDisplayName</key>
-    <string>Blablabla</string>
-    <key>CFBundleIdentifier</key>
-    <string>fr.levups.blablabla.swift</string>
-    <key>CFBundleExecutable</key>
-    <string>Blablabla</string>
-    <key>CFBundleIconFile</key>
-    <string>AppIcon</string>
-    <key>CFBundlePackageType</key>
-    <string>APPL</string>
-    <key>CFBundleShortVersionString</key>
-    <string>0.2.0</string>
-    <key>CFBundleVersion</key>
-    <string>2</string>
-    <key>LSMinimumSystemVersion</key>
-    <string>27.0</string>
-    <key>LSUIElement</key>
-    <true/>
-    <key>NSMicrophoneUsageDescription</key>
-    <string>Blablabla écoute le micro pendant une dictée, et seulement à ce moment-là.</string>
-    <key>NSSpeechRecognitionUsageDescription</key>
-    <string>Blablabla transcrit ta voix sur ce Mac, sans rien envoyer.</string>
+	<key>CFBundleDisplayName</key>
+	<string>Blablabla</string>
+	<key>CFBundleExecutable</key>
+	<string>Blablabla</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundleIdentifier</key>
+	<string>fr.levups.blablabla.swift</string>
+	<key>CFBundleName</key>
+	<string>Blablabla</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0.0</string>
+	<key>CFBundleVersion</key>
+	<string>3</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>27.0</string>
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Blablabla écoute le micro pendant une dictée, et seulement à ce moment-là.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Blablabla transcrit ta voix sur ce Mac, sans rien envoyer.</string>
 </dict>
 </plist>
