@@ -28,7 +28,19 @@ enum History {
         guard var line = try? encoder.encode(Entry(date: .now, text: text, app: app, bundle: bundle)) else { return }
         line.append(0x0A)
         appendLine(line, to: url)
+        trimIfLarge()
         NotificationCenter.default.post(name: changed, object: nil)
+    }
+
+    /// The history keeps the latest `limit` dictations: checked by file size,
+    /// so most appends cost nothing.
+    static let limit = 2000
+
+    private static func trimIfLarge() {
+        let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int) ?? 0
+        guard size > 512 * 1024 else { return }
+        let entries = all()
+        if entries.count > limit { save(Array(entries.prefix(limit))) }
     }
 
     static func delete(_ entry: Entry) {

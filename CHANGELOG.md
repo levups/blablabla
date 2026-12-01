@@ -1,5 +1,14 @@
 # Changements
 
+## 1.1.0
+
+- **↩︎ n'envoie jamais rien**, même avec une touche de modification : pendant une dictée, ⇧↩︎, ⌘↩︎, ⌥↩︎ et ⌃↩︎ insèrent aussi, au lieu de passer à l'app (où ils pouvaient envoyer un message).
+- **Espace automatique** : dicté juste après un mot ou un point, le texte arrive précédé de l'espace qui manquait. Pas d'espace en début de champ, après une espace, une apostrophe, une parenthèse ou un guillemet ouvrants.
+- **Langue de dictée** au choix dans les réglages, parmi les langues que macOS transcrit sur l'appareil (français par défaut). macOS télécharge le modèle d'une nouvelle langue au besoin.
+- **Sons discrets** au début d'une dictée et à l'insertion, désactivables.
+- **Historique** limité aux 2 000 dernières dictées.
+- **Animations plus vives** : la pastille s'ouvre en 0,3 s, le texte s'écrit en 0,4 s.
+
 ## 1.0.0 — 1er décembre 2026
 
 Première version publique.

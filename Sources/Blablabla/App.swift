@@ -4,7 +4,7 @@ import Carbon.HIToolbox
 @main
 enum Main {
     static func main() {
-        UserDefaults.standard.register(defaults: ["showText": true])
+        UserDefaults.standard.register(defaults: ["showText": true, "sounds": true])
         let app = NSApplication.shared
         let delegate = AppDelegate()
         app.delegate = delegate
@@ -14,6 +14,12 @@ enum Main {
 }
 
 enum Preferences {
+    /// A soft sound when a dictation starts and when its text goes in.
+    static var sounds: Bool {
+        get { UserDefaults.standard.bool(forKey: "sounds") }
+        set { UserDefaults.standard.set(newValue, forKey: "sounds") }
+    }
+
     /// The live text in the pill (on by default).
     static var showText: Bool {
         get { UserDefaults.standard.bool(forKey: "showText") }
@@ -152,7 +158,7 @@ final class Controller {
 
     var onState: ((State) -> Void)?
 
-    private let locale = Locale(identifier: "fr-FR")
+    private var locale: Locale { Language.current }
     private let holdThreshold: Duration = .milliseconds(350)
 
     private var state = State.idle { didSet { onState?(state) } }
@@ -174,6 +180,11 @@ final class Controller {
             if paused { unregisterShortcut() } else { _ = use(Shortcut.current) }
         }
         Onboarding.shared.onMicrophoneGranted = { [weak self] in self?.warmUp() }
+        SettingsWindow.shared.languageChanged = { [weak self] in
+            SpeechModel.shared.state = .unknown
+            Dictation.forgetFormat()
+            self?.warmUp()
+        }
         if Onboarding.needed { Onboarding.shared.show() }
         // Touching the input before the microphone is authorized would
         // trigger the system prompt behind the onboarding's back.
@@ -236,7 +247,7 @@ final class Controller {
         switch SpeechModel.shared.state {
         case .downloading(let progress):
             let percent = Int(progress.fractionCompleted * 100)
-            Overlay.notice("macOS télécharge le modèle de dictée en français (\(percent) %). "
+            Overlay.notice("macOS télécharge le modèle de dictée (\(Language.name(locale)), \(percent) %). "
                 + "Réessaie dans un instant.", symbol: "arrow.down.circle")
             return
         case .failed, .unknown:
@@ -253,13 +264,19 @@ final class Controller {
         let overlay = Overlay(live: dictation.live, showText: Preferences.showText)
         self.overlay = overlay
         overlay.show()
+        Feedback.play(.start)
 
         // ↩︎ (and keypad ⌤) confirm, ⎋ cancels: registered only while recording,
-        // so they never reach the focused app.
+        // so they never reach the focused app. With any modifier too: ⇧↩︎ or
+        // ⌘↩︎ would otherwise reach the app and could send a message.
+        let modifiers = [0, shiftKey, cmdKey, optionKey, controlKey, cmdKey | shiftKey, optionKey | shiftKey,
+                         controlKey | shiftKey, cmdKey | optionKey]
         for code in [kVK_Return, kVK_ANSI_KeypadEnter] {
-            if let id = Hotkeys.shared.register(.init(code: UInt32(code), modifiers: 0), { [weak self] phase in
-                if phase == .pressed { self?.confirm() }
-            }) { sessionKeys.append(id) }
+            for modifier in modifiers {
+                if let id = Hotkeys.shared.register(.init(code: UInt32(code), modifiers: UInt32(modifier)), { [weak self] phase in
+                    if phase == .pressed { self?.confirm() }
+                }) { sessionKeys.append(id) }
+            }
         }
         if let id = Hotkeys.shared.register(.init(code: UInt32(kVK_Escape), modifiers: 0), { [weak self] phase in
             if phase == .pressed { self?.cancel() }
@@ -306,6 +323,7 @@ final class Controller {
                 if Inserter.insert(text) == .leftOnClipboard {
                     Overlay.notice("Texte copié : colle-le avec ⌘V. Autorise Blablabla dans Accessibilité pour l'insertion directe.")
                 }
+                Feedback.play(.inserted)
                 History.append(text, app: targetApp?.localizedName, bundle: targetApp?.bundleIdentifier)
             }
             Log.write("confirm: final text \(ms(finalised)) ms after ↩︎, inserted at \(ms(pressed.duration(to: .now))) ms (\(text.count) chars)")

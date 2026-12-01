@@ -270,7 +270,7 @@ private struct ModelRow: View {
         switch speech.state {
         case .unknown: micGranted ? "Préparation…" : "Se prépare dès que le micro est autorisé."
         case .preparing: "Chargement du modèle de macOS, sur ce Mac."
-        case .downloading: "macOS télécharge le modèle en français, une seule fois."
+        case .downloading: "macOS télécharge le modèle (\(Language.name(Language.current))), une seule fois."
         case .ready: "Prêt : tout se passe sur ce Mac."
         case .failed: "Téléchargement impossible pour l'instant. Vérifie la connexion."
         }

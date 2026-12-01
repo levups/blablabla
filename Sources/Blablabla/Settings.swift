@@ -1,5 +1,6 @@
 import AppKit
 import Carbon.HIToolbox
+import Speech
 import SwiftUI
 
 /// The dictation shortcut, stored as Carbon key code and modifiers plus the
@@ -70,6 +71,10 @@ final class SettingsWindow {
     /// Pauses the current shortcut while recording a new one, so pressing it
     /// doesn't start a dictation.
     var pause: ((Bool) -> Void)?
+    /// The dictation language changed: load its model.
+    var languageChanged: (() -> Void)? {
+        didSet { model.languageChanged = languageChanged }
+    }
 
     private let model = SettingsModel()
     private var window: NSWindow?
@@ -79,6 +84,8 @@ final class SettingsWindow {
         model.shortcut = .current
         model.showText = Preferences.showText
         model.openAtLogin = LoginItem.enabled
+        model.sounds = Preferences.sounds
+        model.loadLanguages()
         if window == nil {
             let view = SettingsView(model: model, updater: .shared, record: { [weak self] in self?.record() },
                                     reset: { [weak self] in self?.use(.standard) })
@@ -152,6 +159,35 @@ final class SettingsModel {
     var showText = Preferences.showText {
         didSet { Preferences.showText = showText }
     }
+    var sounds = Preferences.sounds {
+        didSet { Preferences.sounds = sounds }
+    }
+    /// The languages macOS can transcribe on this Mac, by name.
+    var languages: [Locale] = []
+    var language = Language.current.identifier {
+        didSet {
+            guard language != oldValue else { return }
+            Language.set(language)
+            // Only another spelling of the same language: nothing to reload.
+            let same = Locale(identifier: language).identifier(.bcp47) == Locale(identifier: oldValue).identifier(.bcp47)
+            if !same { languageChanged?() }
+        }
+    }
+    @ObservationIgnored var languageChanged: (() -> Void)?
+
+    func loadLanguages() {
+        guard languages.isEmpty else { return }
+        Task {
+            let supported = await SpeechTranscriber.supportedLocales
+            languages = supported.sorted { Language.name($0).localizedStandardCompare(Language.name($1)) == .orderedAscending }
+            // Match the stored identifier to the spelling macOS uses.
+            let current = Language.current
+            if let match = languages.first(where: { $0.identifier(.bcp47) == current.identifier(.bcp47) }) {
+                language = match.identifier
+            }
+        }
+    }
+
     var openAtLogin = LoginItem.enabled {
         didSet {
             guard openAtLogin != LoginItem.enabled else { return }
@@ -191,7 +227,16 @@ private struct SettingsView: View {
                 Text("Appuie une fois pour dicter, ou garde la touche enfoncée et relâche pour insérer. ↩︎ insère, ⎋ annule.")
                     .font(.callout).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                Picker("Langue", selection: $model.language) {
+                    if model.languages.isEmpty {
+                        Text(Language.name(Language.current)).tag(model.language)
+                    }
+                    ForEach(model.languages, id: \.identifier) { locale in
+                        Text(Language.name(locale)).tag(locale.identifier)
+                    }
+                }
                 Toggle("Afficher le texte pendant la dictée", isOn: $model.showText)
+                Toggle("Sons discrets au début et à l'insertion", isOn: $model.sounds)
             }
             Section("Général") {
                 Toggle("Ouvrir Blablabla à l'ouverture de session", isOn: $model.openAtLogin)

@@ -149,6 +149,9 @@ final class Dictation {
     /// the microphone before the analyzer exists.
     private static var analyzerFormat: AVAudioFormat?
 
+    /// After a language change: the next preheat learns the format again.
+    static func forgetFormat() { analyzerFormat = nil }
+
     /// Opens the microphone first, so the waveform moves at once and no word
     /// is lost, then sets the analyzer up; audio waits in the stream meanwhile.
     func start(locale: Locale, vocabulary: [String]) async throws {
