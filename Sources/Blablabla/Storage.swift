@@ -82,6 +82,7 @@ enum Vocabulary {
 
     static let defaults = """
         # Un mot ou une expression par ligne. Les lignes en # sont ignorées.
+        # Un mot mal compris : « entendu => écrit », par exemple « poule request => pull request ».
         # Pris en compte dès la dictée suivante.
         pull request
         merge request
@@ -118,6 +119,7 @@ enum Vocabulary {
 
     static func save(_ words: [String]) {
         let header = "# Un mot ou une expression par ligne. Les lignes en # sont ignorées.\n"
+            + "# Un mot mal compris : « entendu => écrit », par exemple « poule request => pull request ».\n"
         try? (header + words.joined(separator: "\n") + "\n").write(to: url, atomically: true, encoding: .utf8)
     }
 }

@@ -33,9 +33,42 @@ enum Inserter {
         }
         // Dictating right after a word or a full stop: add the space a
         // typist would.
-        let pasted = needsSpace(after: characterBeforeCaret()) ? " " + text : text
+        let pasted = adapt(text, after: textBeforeCaret())
         Paste(text: pasted, board: board).run()
         return .pasted
+    }
+
+    /// The dictated text fitted to what precedes the caret: a space after a
+    /// word, and a lowercase first word mid-sentence ("…et il faut" rather
+    /// than "…et Il faut"), only for common words, never a name.
+    nonisolated static func adapt(_ text: String, after before: String?) -> String {
+        guard let before, !before.isEmpty else { return text }
+        var text = text
+        let lastVisible = before.last { !$0.isWhitespace }
+        let startsSentence = before.last.map(\.isNewline) == true || lastVisible.map { ".!?…".contains($0) } ?? true
+        if !startsSentence { text = lowercasingCommonFirstWord(text) }
+        return needsSpace(after: before.last) ? " " + text : text
+    }
+
+    nonisolated static let commonFirstWords: Set<String> = [
+        "je", "j'", "tu", "il", "elle", "on", "nous", "vous", "ils", "elles", "le", "la", "les", "l'", "un", "une",
+        "des", "ce", "c'", "ça", "cela", "cet", "cette", "ces", "et", "mais", "ou", "donc", "car", "que", "qu'",
+        "qui", "quand", "si", "s'", "en", "dans", "pour", "avec", "sur", "par", "de", "d'", "du", "au", "aux", "à",
+        "puis", "alors", "oui", "non", "mon", "ma", "mes", "ton", "ta", "tes", "son", "sa", "ses", "notre", "nos",
+        "votre", "vos", "leur", "leurs", "est", "sont", "tout", "tous", "toute", "toutes", "très", "plus", "moins",
+        "comme", "parce", "aussi", "ensuite", "enfin", "voilà", "merci", "bon", "bien", "y", "n'", "ne", "pas",
+        "the", "a", "an", "and", "but", "or", "so", "it", "we", "you", "they", "this", "that", "to", "of", "in",
+    ]
+
+    nonisolated static func lowercasingCommonFirstWord(_ text: String) -> String {
+        var word = ""
+        for character in text {
+            if character.isLetter { word.append(character); continue }
+            if character == "'" || character == "’" { word.append("'") }
+            break
+        }
+        guard let first = text.first, first.isUppercase, commonFirstWords.contains(word.lowercased()) else { return text }
+        return first.lowercased() + text.dropFirst()
     }
 
     /// Whether text that follows `character` needs a space first: after a
@@ -47,10 +80,11 @@ enum Inserter {
         return !"([{«“‘\"'’/-–—@#".contains(character)
     }
 
-    /// The character just before the caret in the focused text field, read
-    /// through Accessibility (best effort: apps that do not expose it, or
-    /// take more than 150 ms to answer, give nil and get no space).
-    static func characterBeforeCaret() -> Character? {
+    /// Up to three characters before the caret in the focused text field,
+    /// read through Accessibility (best effort: apps that do not expose it,
+    /// or take more than 150 ms to answer, give nil and nothing is adapted).
+    /// An empty string means the caret is at the start of the field.
+    static func textBeforeCaret() -> String? {
         let system = AXUIElementCreateSystemWide()
         AXUIElementSetMessagingTimeout(system, 0.15)
         var focused: CFTypeRef?
@@ -62,14 +96,16 @@ enum Inserter {
         guard AXUIElementCopyAttributeValue(element, kAXSelectedTextRangeAttribute as CFString, &rangeValue) == .success,
               let rangeValue, CFGetTypeID(rangeValue) == AXValueGetTypeID() else { return nil }
         var selection = CFRange()
-        guard AXValueGetValue(rangeValue as! AXValue, .cfRange, &selection), selection.location > 0 else { return nil }
-        var previous = CFRange(location: selection.location - 1, length: 1)
+        guard AXValueGetValue(rangeValue as! AXValue, .cfRange, &selection) else { return nil }
+        guard selection.location > 0 else { return "" }
+        let length = min(3, selection.location)
+        var previous = CFRange(location: selection.location - length, length: length)
         guard let parameter = AXValueCreate(.cfRange, &previous) else { return nil }
         var string: CFTypeRef?
         guard AXUIElementCopyParameterizedAttributeValue(
             element, kAXStringForRangeParameterizedAttribute as CFString, parameter, &string) == .success
         else { return nil }
-        return (string as? String)?.last
+        return string as? String
     }
 }
 

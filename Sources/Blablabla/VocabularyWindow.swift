@@ -52,12 +52,13 @@ private struct VocabularyView: View {
     var body: some View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 8) {
-                Text("Noms propres, jargon, sigles : la dictée les reconnaîtra mieux.")
+                Text("Noms propres, jargon, sigles : un mot mal compris qui leur ressemble est corrigé. "
+                    + "Pour un mot toujours mal compris, ajoute « entendu => écrit », par exemple « poule request => pull request ».")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack {
-                    TextField("Ajouter un mot ou une expression", text: $model.draft)
+                    TextField("Un mot, ou « entendu => écrit »", text: $model.draft)
                         .textFieldStyle(.roundedBorder)
                         .onSubmit(model.add)
                     Button("Ajouter", systemImage: "plus", action: model.add)
@@ -75,7 +76,7 @@ private struct VocabularyView: View {
             } else {
                 List(model.words, id: \.self) { word in
                     HStack {
-                        Text(word)
+                        Text(word.replacingOccurrences(of: "=>", with: "→"))
                         Spacer()
                         Button("Supprimer", systemImage: "xmark.circle.fill") { model.remove(word) }
                             .labelStyle(.iconOnly)

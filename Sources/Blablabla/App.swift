@@ -284,7 +284,7 @@ final class Controller {
 
         starting = Task {
             do {
-                try await dictation.start(locale: locale, vocabulary: Vocabulary.load())
+                try await dictation.start(locale: locale, vocabulary: TextPolish.rules(from: Vocabulary.load()).terms)
                 Log.write("listening after \(ms(started.duration(to: .now))) ms")
             } catch {
                 Log.write("start failed: \(error)")
@@ -306,7 +306,9 @@ final class Controller {
             // ↩︎ during start-up: let the analyzer take the audio buffered
             // so far, then finish as usual.
             await starting?.value
-            let text = await dictation.finish()
+            // The custom words: the engine ignores them, so they apply here.
+            let text = TextPolish.apply(await dictation.finish(), rules: TextPolish.rules(from: Vocabulary.load()),
+                                        isWord: TextPolish.isWord)
             let finalised = pressed.duration(to: .now)
             overlay?.hide()
             overlay = nil
