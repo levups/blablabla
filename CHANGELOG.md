@@ -1,6 +1,6 @@
 # Changements
 
-## Prochaine version
+## 1.3.0 — 1er décembre 2026
 
 - **Pastille et historique plus lisibles** : verre plus sombre et texte blanc, en mode clair comme en mode sombre, quel que soit le fond.
 - **Une onde en grand, le texte en sous-titre** : la pastille ne montre plus que l'onde, qui en occupe toute la hauteur. Le texte s'écrit sur une ligne au-dessus, sur fond sombre : les mots arrivent à droite et s'effacent à gauche, sans sauts de ligne. Le sous-titre disparaît quelques secondes après le dernier mot. Désactivable dans les réglages.
