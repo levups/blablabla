@@ -4,6 +4,7 @@ import Carbon.HIToolbox
 @main
 enum Main {
     static func main() {
+        UserDefaults.standard.register(defaults: ["showText": true])
         let app = NSApplication.shared
         let delegate = AppDelegate()
         app.delegate = delegate
@@ -13,6 +14,7 @@ enum Main {
 }
 
 enum Preferences {
+    /// The live text in the pill (on by default).
     static var showText: Bool {
         get { UserDefaults.standard.bool(forKey: "showText") }
         set { UserDefaults.standard.set(newValue, forKey: "showText") }
@@ -47,32 +49,48 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        let header = NSMenuItem(title: "Dicter : \(Shortcut.current.label) · ↩︎ insère · ⎋ annule", action: nil, keyEquivalent: "")
-        header.isEnabled = false
-        menu.addItem(header)
+        if controller.shortcutActive {
+            let header = NSMenuItem(title: "Dicter : \(Shortcut.current.label) · ↩︎ insère · ⎋ annule",
+                                    action: nil, keyEquivalent: "")
+            header.isEnabled = false
+            menu.addItem(header)
+        } else {
+            add(menu, "Raccourci \(Shortcut.current.label) indisponible : en choisir un autre…",
+                #selector(openSettings), symbol: "exclamationmark.triangle")
+        }
         if Onboarding.needed {
-            add(menu, "⚠︎ Autorisations manquantes…", #selector(openOnboarding))
+            add(menu, "Autorisations manquantes…", #selector(openOnboarding), symbol: "exclamationmark.triangle")
+        }
+        if let version = Updater.shared.available {
+            add(menu, "Installer Blablabla \(version)…", #selector(installUpdate), symbol: "arrow.down.circle")
         }
         menu.addItem(.separator())
+
         let recent = History.all().prefix(8)
         if recent.isEmpty {
-            let none = NSMenuItem(title: "Aucune dictée", action: nil, keyEquivalent: "")
+            let none = NSMenuItem(title: "Aucune dictée pour l'instant", action: nil, keyEquivalent: "")
             none.isEnabled = false
             menu.addItem(none)
         }
         for entry in recent {
             let title = entry.text.count > 60 ? String(entry.text.prefix(60)) + "…" : entry.text
             let item = add(menu, title, #selector(copyEntry(_:)))
-            item.toolTip = entry.text
+            item.toolTip = "Cliquer pour copier : \(entry.text)"
             item.representedObject = entry.text
+            if let icon = AppIcons.icon(for: entry.bundle)?.copy() as? NSImage {
+                icon.size = NSSize(width: 16, height: 16)
+                item.image = icon
+            }
         }
-        add(menu, "Tout l'historique…", #selector(openHistory), key: "h")
+        add(menu, "Tout l'historique…", #selector(openHistory), key: "h", symbol: "clock.arrow.circlepath")
         menu.addItem(.separator())
-        add(menu, "Mots personnalisés…", #selector(openVocabulary))
-        add(menu, "Réglages…", #selector(openSettings), key: ",")
+        add(menu, "Mots personnalisés…", #selector(openVocabulary), symbol: "character.book.closed")
+        add(menu, "Réglages…", #selector(openSettings), key: ",", symbol: "gearshape")
         menu.addItem(.separator())
         // No ⌘Q here: in our windows it closes the window, not the app.
-        menu.addItem(withTitle: "Quitter Blablabla", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
+        let quit = menu.addItem(withTitle: "Quitter Blablabla", action: #selector(NSApplication.terminate(_:)),
+                                keyEquivalent: "")
+        quit.image = NSImage(systemSymbolName: "power", accessibilityDescription: nil)
     }
 
     /// Never shown (the app has no Dock icon), but it routes the usual keys
@@ -100,9 +118,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @discardableResult
-    private func add(_ menu: NSMenu, _ title: String, _ action: Selector, key: String = "") -> NSMenuItem {
+    private func add(_ menu: NSMenu, _ title: String, _ action: Selector, key: String = "",
+                     symbol: String? = nil) -> NSMenuItem {
         let item = menu.addItem(withTitle: title, action: action, keyEquivalent: key)
         item.target = self
+        if let symbol { item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil) }
         return item
     }
 
@@ -119,6 +139,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func openVocabulary() { VocabularyWindow.shared.show() }
 
     @objc private func openOnboarding() { Onboarding.shared.show() }
+
+    @objc private func installUpdate() {
+        if let version = Updater.shared.available { Updater.shared.offerInstall(version) }
+    }
 }
 
 /// The dictation flow: shortcut → record with live waveform → ↩︎ inserts, ⎋ cancels.
@@ -140,22 +164,28 @@ final class Controller {
     private var starting: Task<Void, Never>?
 
     func setUp() {
-        _ = use(Shortcut.current)
+        if !use(Shortcut.current) {
+            Overlay.notice("Le raccourci \(Shortcut.current.label) est déjà pris par une autre app. "
+                + "Choisis-en un autre dans les réglages de Blablabla.", symbol: "keyboard")
+        }
         SettingsWindow.shared.apply = { [weak self] in self?.use($0) ?? false }
         SettingsWindow.shared.pause = { [weak self] paused in
             guard let self else { return }
             if paused { unregisterShortcut() } else { _ = use(Shortcut.current) }
         }
         Onboarding.shared.onMicrophoneGranted = { [weak self] in self?.warmUp() }
-        if Onboarding.needed, UserDefaults.standard.string(forKey: "selftest") == nil {
-            Onboarding.shared.show()
-        }
+        if Onboarding.needed { Onboarding.shared.show() }
         // Touching the input before the microphone is authorized would
         // trigger the system prompt behind the onboarding's back.
         if PermissionsModel.micGranted { warmUp() }
+        Updater.shared.startAutomaticChecks()
     }
 
     private var shortcutID: UInt32?
+
+    /// Whether the dictation shortcut is registered (macOS refuses one that
+    /// another app already holds).
+    var shortcutActive: Bool { shortcutID != nil }
 
     /// Registers `shortcut` in place of the current one; false if macOS
     /// refused it (already taken), in which case none is registered.
@@ -170,60 +200,17 @@ final class Controller {
         shortcutID = nil
     }
 
-    private var warmedUp = false
+    private var warmingUp = false
 
+    /// Loads the speech model (downloading it on first use). Runs again
+    /// after a failure, at the next dictation.
     private func warmUp() {
-        guard !warmedUp else { return }
-        warmedUp = true
+        guard !warmingUp, !SpeechModel.shared.isReady else { return }
+        warmingUp = true
         Task {
             await Dictation.preheat(locale: locale)
-            switch UserDefaults.standard.string(forKey: "selftest") {
-            case "YES": await selfTest()
-            case let flow?: await flowTest(flow)
-            case nil: break
-            }
+            warmingUp = false
         }
-    }
-
-    /// `open Blablabla.app --args -selftest confirm|cancel[-<ms>]`: the real
-    /// flow (begin, then ↩︎ or ⎋ after <ms>, 50 by default), nothing inserted.
-    private func flowTest(_ flow: String) async {
-        dryRun = true
-        let parts = flow.split(separator: "-")
-        let delay = parts.count > 1 ? Int(parts[1]) ?? 50 : 50
-        Log.write("flowtest: \(parts[0]) after \(delay) ms")
-        shortcut(.pressed)
-        shortcut(.released)
-        try? await Task.sleep(for: .milliseconds(delay))
-        if parts[0] == "cancel" { cancel() } else { confirm() }
-        for _ in 0..<50 where state != .idle { try? await Task.sleep(for: .milliseconds(100)) }
-        Log.write("flowtest: state \(state) after \(delay) ms + up to 5 s")
-    }
-
-    /// Set by flow tests: the text is logged, not inserted.
-    private var dryRun = false
-
-    /// `open Blablabla.app --args -selftest YES`: one 3 s dictation without
-    /// the shortcut, everything logged, nothing inserted.
-    private func selfTest() async {
-        Log.write("selftest: start")
-        let dictation = Dictation()
-        let overlay = Overlay(live: dictation.live, showText: true)
-        overlay.show()
-        do {
-            try await dictation.start(locale: locale, vocabulary: Vocabulary.load())
-        } catch {
-            Log.write("selftest: start failed: \(error)")
-        }
-        for i in 1...3 {
-            try? await Task.sleep(for: .seconds(1))
-            overlay.snapshot(to: URL.temporaryDirectory.appending(path: "blablabla-overlay-\(i).png"))
-        }
-        let peak = dictation.live.levels.max() ?? 0
-        let started = ContinuousClock.now
-        let text = await dictation.finish()
-        overlay.hide()
-        Log.write("selftest: peak level \(peak), finish \(ms(started.duration(to: .now))) ms, text: \(text)")
     }
 
     private func shortcut(_ phase: Hotkeys.Phase) {
@@ -245,6 +232,17 @@ final class Controller {
         guard PermissionsModel.micGranted else {
             Onboarding.shared.show()
             return
+        }
+        switch SpeechModel.shared.state {
+        case .downloading(let progress):
+            let percent = Int(progress.fractionCompleted * 100)
+            Overlay.notice("macOS télécharge le modèle de dictée en français (\(percent) %). "
+                + "Réessaie dans un instant.", symbol: "arrow.down.circle")
+            return
+        case .failed, .unknown:
+            warmUp()
+        case .preparing, .ready:
+            break
         }
         let started = ContinuousClock.now
         targetApp = NSWorkspace.shared.frontmostApplication
@@ -273,7 +271,11 @@ final class Controller {
                 Log.write("listening after \(ms(started.duration(to: .now))) ms")
             } catch {
                 Log.write("start failed: \(error)")
-                if state == .recording { await cancelNow(waitForStart: false) }
+                if state == .recording {
+                    await cancelNow(waitForStart: false)
+                    Overlay.notice("La dictée n'a pas pu démarrer : \(error.localizedDescription).",
+                                   symbol: "exclamationmark.triangle")
+                }
             }
         }
     }
@@ -291,7 +293,7 @@ final class Controller {
             let finalised = pressed.duration(to: .now)
             overlay?.hide()
             overlay = nil
-            if !text.isEmpty, !dryRun {
+            if !text.isEmpty {
                 // If something took the focus meanwhile (our menu or a
                 // window), ⌘V would land there: give it back first.
                 if let targetApp, NSWorkspace.shared.frontmostApplication != targetApp {
@@ -304,7 +306,7 @@ final class Controller {
                 if Inserter.insert(text) == .leftOnClipboard {
                     Overlay.notice("Texte copié : colle-le avec ⌘V. Autorise Blablabla dans Accessibilité pour l'insertion directe.")
                 }
-                History.append(text, app: targetApp?.localizedName)
+                History.append(text, app: targetApp?.localizedName, bundle: targetApp?.bundleIdentifier)
             }
             Log.write("confirm: final text \(ms(finalised)) ms after ↩︎, inserted at \(ms(pressed.duration(to: .now))) ms (\(text.count) chars)")
             self.dictation = nil

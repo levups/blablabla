@@ -6,6 +6,8 @@ enum History {
         let date: Date
         let text: String
         let app: String?
+        /// The app's bundle id, for its icon (absent in entries before 1.0).
+        var bundle: String? = nil
         var id: Date { date }
     }
 
@@ -17,12 +19,16 @@ enum History {
 
     static let url = directory.appending(path: "history.jsonl")
 
-    static func append(_ text: String, app: String?) {
+    /// Posted when the history changes, so an open history window refreshes.
+    static let changed = Notification.Name("BlablablaHistoryChanged")
+
+    static func append(_ text: String, app: String?, bundle: String?) {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
-        guard var line = try? encoder.encode(Entry(date: .now, text: text, app: app)) else { return }
+        guard var line = try? encoder.encode(Entry(date: .now, text: text, app: app, bundle: bundle)) else { return }
         line.append(0x0A)
         appendLine(line, to: url)
+        NotificationCenter.default.post(name: changed, object: nil)
     }
 
     static func delete(_ entry: Entry) {

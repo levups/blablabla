@@ -112,7 +112,9 @@ final class Dictation {
     }
 
     /// Loads the model ahead of the first dictation and keeps it for the
-    /// process lifetime, so a shortcut press never waits for it.
+    /// process lifetime, so a shortcut press never waits for it. On a Mac
+    /// that never dictated in this language, macOS downloads the model
+    /// first; `SpeechModel.shared` tells the UI where that stands.
     static func preheat(locale: Locale) async {
         // Builds the input unit and allocates its resources without starting
         // capture, so the microphone indicator stays off.
@@ -120,10 +122,13 @@ final class Dictation {
         _ = sharedEngine.inputNode.outputFormat(forBus: 0)
         sharedEngine.prepare()
         Log.write("preheat: audio engine ready in \(Int(clock.duration(to: .now) / .milliseconds(1))) ms")
+        let model = SpeechModel.shared
+        model.state = .preparing
         let transcriber = makeTranscriber(locale)
         do {
             if let request = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) {
                 Log.write("downloading speech assets for \(locale.identifier)")
+                model.state = .downloading(request.progress)
                 try await request.downloadAndInstall()
             }
             let analyzer = SpeechAnalyzer(modules: [transcriber], options: analyzerOptions)
@@ -132,8 +137,11 @@ final class Dictation {
                 try await analyzer.prepareToAnalyze(in: format)
             }
             await analyzer.cancelAndFinishNow()
+            model.state = .ready
+            Log.write("preheat: speech model ready after \(Int(clock.duration(to: .now) / .milliseconds(1))) ms")
         } catch {
             Log.write("preheat failed: \(error)")
+            model.state = .failed(error.localizedDescription)
         }
     }
 
@@ -204,16 +212,51 @@ final class Dictation {
         return analyzerFormat
     }
 
+    /// The analyzer format, kept so the microphone can be reopened on
+    /// another device mid-dictation.
+    private var format: AVAudioFormat?
+    /// Buffers delivered by earlier feeders (before a device change).
+    private var earlierBuffers = 0
+    private var deviceObserver: NSObjectProtocol?
+
+    private var deliveredBuffers: Int {
+        earlierBuffers + (feeder?.buffers.load(ordering: .relaxed) ?? 0)
+    }
+
     private func startMic(format: AVAudioFormat, input: AsyncStream<AnalyzerInput>.Continuation,
                           levels: AsyncStream<Float>.Continuation) throws {
+        self.format = format
         let node = engine.inputNode
         let micFormat = node.outputFormat(forBus: 0)
+        guard micFormat.sampleRate > 0, micFormat.channelCount > 0 else { throw DictationError.noMicrophone }
+        earlierBuffers = deliveredBuffers
         let feeder = Feeder(from: micFormat, to: format, into: input, levels: levels)
         self.feeder = feeder
         let bufferSize = AVAudioFrameCount(micFormat.sampleRate / 10) // 100 ms, the new tap's minimum
         try node.installThrowingTap(onBus: 0, bufferSize: bufferSize, format: micFormat, block: feeder.tap)
         engine.prepare()
         try engine.start()
+        // AirPods connecting, a USB mic unplugged: the engine stops itself.
+        // Reopen on whatever input macOS now uses, in the same stream.
+        if deviceObserver == nil {
+            deviceObserver = NotificationCenter.default.addObserver(
+                forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.reopenMic() }
+            }
+        }
+    }
+
+    private func reopenMic() {
+        guard let format, let input, let levels else { return }
+        Log.write("audio input changed: reopening the microphone")
+        engine.inputNode.removeTap(onBus: 0)
+        engine.stop()
+        do {
+            try startMic(format: format, input: input, levels: levels)
+        } catch {
+            Log.write("microphone reopen failed: \(error)")
+        }
     }
 
     /// Stops listening and returns the full text once the engine has
@@ -222,7 +265,7 @@ final class Dictation {
     func finish(limit: Duration = .seconds(2)) async -> String {
         // Under 300 ms of audio there is nothing to transcribe, and the
         // analyzer may never finalise an almost empty stream.
-        if (feeder?.buffers.load(ordering: .relaxed) ?? 0) < 3 {
+        if deliveredBuffers < 3 {
             await cancel()
             return ""
         }
@@ -263,7 +306,9 @@ final class Dictation {
     }
 
     private func stopMic() {
-        if let feeder { Log.write("mic delivered \(feeder.buffers.load(ordering: .relaxed)) buffers") }
+        if let deviceObserver { NotificationCenter.default.removeObserver(deviceObserver) }
+        deviceObserver = nil
+        if feeder != nil { Log.write("mic delivered \(deliveredBuffers) buffers") }
         engine.inputNode.removeTap(onBus: 0)
         engine.stop()
         input?.finish()
@@ -283,7 +328,35 @@ private final class Race {
     }
 }
 
-enum DictationError: Error { case noFormat }
+enum DictationError: LocalizedError {
+    case noFormat, noMicrophone
+
+    var errorDescription: String? {
+        switch self {
+        case .noFormat: "le modèle de dictée n'est pas encore prêt"
+        case .noMicrophone: "aucun micro n'est disponible"
+        }
+    }
+}
+
+/// Where the on-device speech model stands, for the welcome window and the
+/// messages shown when a dictation cannot start.
+@Observable
+final class SpeechModel {
+    static let shared = SpeechModel()
+
+    enum State {
+        case unknown, preparing, ready
+        case downloading(Progress)
+        case failed(String)
+    }
+
+    var state = State.unknown
+
+    var isReady: Bool {
+        if case .ready = state { true } else { false }
+    }
+}
 
 extension AVAudioNode {
     /// macOS 27's throwing tap. The Command Line Tools SDK only exposes it
