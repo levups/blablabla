@@ -277,7 +277,7 @@ private struct TypingRenderer: TextRenderer {
     }
 }
 
-/// The colour beneath the glass: a soft violet-to-coral glow, slowly
+/// The colour beneath the glass: a soft periwinkle-to-rose glow, slowly
 /// turning, brighter when the voice is louder. The glass refracts it, which
 /// gives the pill its colour and depth on any background.
 private struct Aura: View {
@@ -294,7 +294,7 @@ private struct Aura: View {
                                       angle: .degrees(t * 30)))
                 .frame(width: size.width - 12, height: size.height - 8)
                 .blur(radius: 20)
-                .opacity(0.45 + 0.4 * loudness)
+                .opacity(0.22 + 0.33 * loudness)
                 .scaleEffect(1 + 0.03 * loudness)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -303,7 +303,7 @@ private struct Aura: View {
 }
 
 /// The glass edge: a bright specular line along the top, as on a pane of
-/// glass catching the light, and a thin violet-to-coral rim that turns
+/// glass catching the light, and a thin, faint coloured rim that turns
 /// slowly.
 private struct Edge: View {
     let live: LiveText
@@ -317,7 +317,7 @@ private struct Edge: View {
                 shape.stroke(AngularGradient(colors: Waveform.colors + [Waveform.colors[0]], center: .center,
                                              angle: .degrees(t * 40)),
                              lineWidth: 1)
-                    .opacity(0.55)
+                    .opacity(0.3)
                 shape.stroke(LinearGradient(stops: [.init(color: .white.opacity(0.85), location: 0),
                                                     .init(color: .white.opacity(0.15), location: 0.35),
                                                     .init(color: .clear, location: 0.6),
@@ -331,17 +331,16 @@ private struct Edge: View {
     }
 }
 
-/// Mirrored rounded bars scrolling right to left, violet to coral like the
-/// app icon, fading at the edges. Drawn every frame from `LiveText.levels`
+/// Mirrored rounded bars scrolling right to left, in the app's soft palette, fading at the edges. Drawn every frame from `LiveText.levels`
 /// (refilled at a steady 40 Hz) and slid by the time since the last step,
 /// so the motion is continuous even though the microphone delivers audio in
 /// 100 ms chunks. Silence keeps a slow ripple so the pill never looks frozen.
 struct Waveform: View {
     let live: LiveText
 
-    /// Violet to coral, like the app icon.
-    static let colors = [Color(red: 0.42, green: 0.30, blue: 0.94), Color(red: 0.80, green: 0.36, blue: 0.78),
-                         Color(red: 1, green: 0.44, blue: 0.44)]
+    /// Periwinkle, lavender, dusty rose: the app icon's hues, softened.
+    static let colors = [Color(red: 0.47, green: 0.49, blue: 0.93), Color(red: 0.62, green: 0.53, blue: 0.90),
+                         Color(red: 0.86, green: 0.58, blue: 0.78)]
 
     static let gradient = LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing)
 
