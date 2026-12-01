@@ -1,0 +1,68 @@
+# Temporary: exports the release signing key once, to back it up. The two
+# secrets are encrypted to a one-off RSA-4096 key that never leaves the
+# maintainer's Mac, so the artifact is useless to anyone else. Removed right
+# after the run, along with the run and its artifact.
+name: Recover signing key
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  recover:
+    name: Recover signing key
+    runs-on: xcode-27  # same LibreSSL as the Mac that decrypts
+    environment: release
+    timeout-minutes: 5
+    steps:
+      - name: Encrypt
+        env:
+          SIGNING_CERTIFICATE_P12: ${{ secrets.SIGNING_CERTIFICATE_P12 }}
+          SIGNING_CERTIFICATE_PASSWORD: ${{ secrets.SIGNING_CERTIFICATE_PASSWORD }}
+          OUT: ${{ runner.temp }}/recovery
+          RECIPIENT_PEM: |
+            -----BEGIN CERTIFICATE-----
+            MIIEvjCCAqYCCQDAIXD0hRUpJzANBgkqhkiG9w0BAQsFADAhMR8wHQYDVQQDDBZC
+            bGFibGFibGEga2V5IHJlY292ZXJ5MB4XDTI2MTIwMTEyNDI1MFoXDTI2MTIwODEy
+            NDI1MFowITEfMB0GA1UEAwwWQmxhYmxhYmxhIGtleSByZWNvdmVyeTCCAiIwDQYJ
+            KoZIhvcNAQEBBQADggIPADCCAgoCggIBALJlebBdqf54rAsOO1YwNVeuKdVtScMW
+            iLejWewZ1M6hNStcLhx3ri9rsZOExz+KKnERgjyntL0FTRT15fAd+EY7xNDZK/PD
+            5Mx/LaknhfTrOP+KFH3szXNxclLV6PkGGRsMX1WKWh2MKhv3M2UVHxvLumkCFm16
+            CsJcPXontP/+nbt9dKAcNLCONrGaw7R6kW2InNBjevbC/dsPFeH7AxlOgG67lQSu
+            e27RGAJuon3vUunvv1zvkK8GvbgsN+/fyxF3sHSw2+d1twx60S/0XWCcsYtFVv0y
+            zyOYMwG8sA4wahA5F7u3QierNyDfqb+Xi/gfQebD402WYm4xJDPc5bXJp/k5W5EU
+            Vi3n+2Q8plUJlJ65yXAv1+g1KeWxiv9vbg7Xf+/VDlbpkbIHl9YBzQbLpKI3us6U
+            Ku83WzM/F9IRoGTko6CBB4jjPI1iHr+DqT05ta9C8xwbuv6LQj0ZesWjQcKSbvQ+
+            2jVNbNfMac1cHS5PiChwEkw1D+ZxwFwVB7irZPiZal0GCQ7xHrqyda9NP3X16Ctz
+            SyGfz9Ym0RVQeWB57hA7gn0LTteOEUcp4P/26je7Vv+R6zbL/rsgbZ+tIDnAVqmy
+            EY0FXugUf/bVqBJa6Xu4wcgKGBLTqMPZNOmflOeF68UvedS3Hic2Tu5jNobvEKm1
+            pgqMXOys0EnfAgMBAAEwDQYJKoZIhvcNAQELBQADggIBAARsrFXqRAoG6q25FYNI
+            aZfm/ik1Fb5uHp/dkKs9p5Li959wAkTDV/pBwrpihGuIWZSNTS8AJrEskx1yBmc5
+            trHlmvjIDMVr2mNaa+Xlhgj0erWac5K/uRJABu2zRAegF/jZWpknhenLDPIeI9/y
+            9SjwP8aoLs5xUxP5KZaeiUK2wDt/U4jqJm3gXoDpy1nzauf/r8zGCKFqrYSaDCT/
+            tbm3DcA9DAFfTodoAhRI/1P/i2ganCMYBJdtQHaSbyzUeS1MjU1EZbSavCRlH0Um
+            p0uJ26yP6PAs3145Z6o1BW867PDMIxR//HVNvjyp7KeCspJvxPKDFFNqM6UiCEcH
+            5oKVYD5ajY8WAeQDDAPtADn81ib+PqMd9Ler9MdfvAx18h/8DWWO90eo1p5t05tn
+            KtvwUMWVyPapr/aWlk1BjCvY5m1Vhyu1COjbZdlWyw4Ji/mCDucoele8QdrK254B
+            Q1pYCcHuyQc9ve8AL3df/X8zG4gADEXLpiS+t5SM6A1zieLIOGJKaZuQ9Y7ecBha
+            xjWH9cT5nZiU/wqlgTOpiky5Ti89pXkHyTVfzL7ZI4P6L7gRE30YPvBbZi0kiYKQ
+            0DeQdbtABAo3YGYA7bWd60FhYuq101cWQrIRCbuMv/IDVK8M0VdUP31gtUZvl9dB
+            6bCySuJzP2sV8x7qeGGjkGCo
+            -----END CERTIFICATE-----
+        run: |
+          set -eu
+          umask 077
+          mkdir -p "$OUT"
+          printf '%s\n' "$RECIPIENT_PEM" > "$OUT/recipient.pem"
+          printf '%s' "$SIGNING_CERTIFICATE_P12" | /usr/bin/openssl smime -encrypt -binary -aes256 -outform DER -out "$OUT/p12.p7m" "$OUT/recipient.pem"
+          printf '%s' "$SIGNING_CERTIFICATE_PASSWORD" | /usr/bin/openssl smime -encrypt -binary -aes256 -outform DER -out "$OUT/password.p7m" "$OUT/recipient.pem"
+          rm "$OUT/recipient.pem"
+          ls -l "$OUT"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signing-key-encrypted
+          path: ${{ runner.temp }}/recovery
+          retention-days: 1
+          if-no-files-found: error
