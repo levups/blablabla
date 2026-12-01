@@ -25,6 +25,37 @@ struct Shortcut: Codable, Equatable {
         set { UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: "shortcut") }
     }
 
+    static let standardHistory = Shortcut(
+        code: UInt32(kVK_ANSI_H), modifiers: UInt32(controlKey | optionKey | shiftKey), label: "⌃⌥⇧H")
+
+    /// The shortcut that opens the history picker; nil once turned off.
+    static var history: Shortcut? {
+        get {
+            if UserDefaults.standard.bool(forKey: "historyShortcutOff") { return nil }
+            guard let data = UserDefaults.standard.data(forKey: "historyShortcut"),
+                  let shortcut = try? JSONDecoder().decode(Shortcut.self, from: data) else { return .standardHistory }
+            return shortcut
+        }
+        set {
+            UserDefaults.standard.set(newValue == nil, forKey: "historyShortcutOff")
+            if let newValue { UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: "historyShortcut") }
+        }
+    }
+
+    /// Which of the two shortcuts a setting is about.
+    enum Kind { case dictation, history }
+
+    static func stored(_ kind: Kind) -> Shortcut? {
+        kind == .dictation ? current : history
+    }
+
+    static func store(_ shortcut: Shortcut?, as kind: Kind) {
+        switch kind {
+        case .dictation: if let shortcut { current = shortcut }
+        case .history: history = shortcut
+        }
+    }
+
     private static let functionKeys: [Int: String] = [
         kVK_F1: "F1", kVK_F2: "F2", kVK_F3: "F3", kVK_F4: "F4", kVK_F5: "F5", kVK_F6: "F6",
         kVK_F7: "F7", kVK_F8: "F8", kVK_F9: "F9", kVK_F10: "F10", kVK_F11: "F11", kVK_F12: "F12",
@@ -66,11 +97,12 @@ struct Shortcut: Codable, Equatable {
 final class SettingsWindow {
     static let shared = SettingsWindow()
 
-    /// Swaps the registered shortcut; false if macOS refused it (taken).
-    var apply: ((Shortcut) -> Bool)?
-    /// Pauses the current shortcut while recording a new one, so pressing it
-    /// doesn't start a dictation.
-    var pause: ((Bool) -> Void)?
+    /// Swaps a registered shortcut (nil turns it off); false if macOS
+    /// refused it (taken).
+    var apply: ((Shortcut?, Shortcut.Kind) -> Bool)?
+    /// Pauses a shortcut while recording a new one, so pressing it doesn't
+    /// start a dictation or open the picker.
+    var pause: ((Shortcut.Kind, Bool) -> Void)?
     /// The dictation language changed: load its model.
     var languageChanged: (() -> Void)? {
         didSet { model.languageChanged = languageChanged }
@@ -82,13 +114,14 @@ final class SettingsWindow {
 
     func show() {
         model.shortcut = .current
+        model.historyShortcut = Shortcut.history
         model.showText = Preferences.showText
         model.openAtLogin = LoginItem.enabled
         model.sounds = Preferences.sounds
         model.loadLanguages()
         if window == nil {
-            let view = SettingsView(model: model, updater: .shared, record: { [weak self] in self?.record() },
-                                    reset: { [weak self] in self?.use(.standard) })
+            let view = SettingsView(model: model, updater: .shared, record: { [weak self] in self?.record($0) },
+                                    set: { [weak self] in self?.use($0, for: $1) })
             // The window takes the form's own size.
             let window = NSWindow(contentViewController: NSHostingController(rootView: view))
             window.styleMask = [.titled, .closable]
@@ -106,11 +139,13 @@ final class SettingsWindow {
         window?.makeKeyAndOrderFront(nil)
     }
 
-    private func record() {
-        guard monitor == nil else { return stopRecording() }
-        model.recording = true
+    private func record(_ kind: Shortcut.Kind) {
+        let again = model.recording == kind
+        if monitor != nil { stopRecording() }
+        guard !again else { return }
+        model.recording = kind
         model.problem = nil
-        pause?(true)
+        pause?(kind, true)
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             MainActor.assumeIsolated { self?.handle(event) }
             return nil // the key never reaches the window
@@ -118,44 +153,55 @@ final class SettingsWindow {
     }
 
     private func handle(_ event: NSEvent) {
+        guard let kind = model.recording else { return }
         if event.keyCode == UInt16(kVK_Escape), event.modifierFlags.isDisjoint(with: [.command, .control, .option, .shift]) {
             return stopRecording()
         }
         switch Shortcut.from(event) {
         case .success(let shortcut):
+            let other = Shortcut.stored(kind == .dictation ? .history : .dictation)
+            if other?.key == shortcut.key {
+                model.problem = (kind, kind == .dictation ? "Ce raccourci ouvre déjà l'historique."
+                                                          : "Ce raccourci lance déjà la dictée.")
+                return
+            }
             stopRecording(resume: false)
-            use(shortcut)
+            use(shortcut, for: kind)
         case .failure(.needsModifier):
-            model.problem = "Ajoute ⌘, ⌃ ou ⌥ (ou choisis une touche F1–F20)."
+            model.problem = (kind, "Ajoute ⌘, ⌃ ou ⌥ (ou choisis une touche F1–F20).")
         case .failure(.reserved):
-            model.problem = "↩︎ et ⎋ servent déjà à insérer et annuler."
+            model.problem = (kind, "↩︎ et ⎋ servent déjà à insérer et annuler.")
         }
     }
 
-    private func use(_ shortcut: Shortcut) {
-        if apply?(shortcut) == true {
-            Shortcut.current = shortcut
-            model.shortcut = shortcut
+    /// Registers `shortcut` (nil turns it off) and keeps it if macOS takes it.
+    private func use(_ shortcut: Shortcut?, for kind: Shortcut.Kind) {
+        if apply?(shortcut, kind) == true {
+            Shortcut.store(shortcut, as: kind)
             model.problem = nil
         } else {
-            _ = apply?(.current) // back to the one that worked
-            model.problem = "Ce raccourci est déjà pris par macOS ou une autre app."
+            _ = apply?(Shortcut.stored(kind), kind) // back to the one that worked
+            model.problem = (kind, "Ce raccourci est déjà pris par macOS ou une autre app.")
         }
+        model.shortcut = .current
+        model.historyShortcut = Shortcut.history
     }
 
     private func stopRecording(resume: Bool = true) {
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
-        if model.recording, resume { pause?(false) }
-        model.recording = false
+        if let kind = model.recording, resume { pause?(kind, false) }
+        model.recording = nil
     }
 }
 
 @Observable
 final class SettingsModel {
     var shortcut = Shortcut.current
-    var recording = false
-    var problem: String?
+    var historyShortcut = Shortcut.history
+    /// The shortcut being recorded, if any.
+    var recording: Shortcut.Kind?
+    var problem: (kind: Shortcut.Kind, message: String)?
     var showText = Preferences.showText {
         didSet { Preferences.showText = showText }
     }
@@ -200,30 +246,13 @@ final class SettingsModel {
 private struct SettingsView: View {
     @Bindable var model: SettingsModel
     @Bindable var updater: Updater
-    let record: () -> Void
-    let reset: () -> Void
+    let record: (Shortcut.Kind) -> Void
+    let set: (Shortcut?, Shortcut.Kind) -> Void
 
     var body: some View {
         Form {
             Section("Dictée") {
-                LabeledContent("Raccourci") {
-                    HStack(spacing: 8) {
-                        if model.shortcut != .standard, !model.recording {
-                            Button("Par défaut", action: reset)
-                                .buttonStyle(.borderless)
-                                .font(.system(size: 12))
-                        }
-                        Button(action: record) {
-                            Text(model.recording ? "Tape le raccourci…" : model.shortcut.label)
-                                .font(.system(size: 13, weight: .medium))
-                                .frame(minWidth: 130)
-                        }
-                        .buttonStyle(.glass)
-                    }
-                }
-                if let problem = model.problem {
-                    Text(problem).font(.callout).foregroundStyle(.orange)
-                }
+                shortcutRow("Raccourci", .dictation, current: model.shortcut, standard: .standard)
                 Text("Appuie une fois pour dicter, ou garde la touche enfoncée et relâche pour insérer. ↩︎ insère, ⎋ annule.")
                     .font(.callout).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -237,6 +266,12 @@ private struct SettingsView: View {
                 }
                 Toggle("Afficher le texte pendant la dictée", isOn: $model.showText)
                 Toggle("Sons discrets au début et à l'insertion", isOn: $model.sounds)
+            }
+            Section("Historique") {
+                shortcutRow("Rechercher et coller", .history, current: model.historyShortcut, standard: .standardHistory)
+                Text("Ouvre l'historique au-dessus de l'app en cours : tape pour chercher, ↑↓ pour choisir, ↩︎ colle la dictée là où était le curseur.")
+                    .font(.callout).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Section("Général") {
                 Toggle("Ouvrir Blablabla à l'ouverture de session", isOn: $model.openAtLogin)
@@ -268,6 +303,36 @@ private struct SettingsView: View {
         .formStyle(.grouped)
         .frame(width: 460)
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// A shortcut button (click, then type the keys), with "Par défaut" when
+    /// changed and, for an optional one, "Aucun" to turn it off.
+    @ViewBuilder
+    private func shortcutRow(_ title: String, _ kind: Shortcut.Kind, current: Shortcut?, standard: Shortcut) -> some View {
+        let recording = model.recording == kind
+        LabeledContent(title) {
+            HStack(spacing: 8) {
+                if !recording, current != standard {
+                    Button("Par défaut") { set(standard, kind) }
+                        .buttonStyle(.borderless)
+                        .font(.system(size: 12))
+                }
+                if !recording, kind == .history, current != nil {
+                    Button("Aucun") { set(nil, kind) }
+                        .buttonStyle(.borderless)
+                        .font(.system(size: 12))
+                }
+                Button { record(kind) } label: {
+                    Text(recording ? "Tape le raccourci…" : current?.label ?? "Aucun")
+                        .font(.system(size: 13, weight: .medium))
+                        .frame(minWidth: 130)
+                }
+                .buttonStyle(.glass)
+            }
+        }
+        if let problem = model.problem, problem.kind == kind {
+            Text(problem.message).font(.callout).foregroundStyle(.orange)
+        }
     }
 
     private var status: String {

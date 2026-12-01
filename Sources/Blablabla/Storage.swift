@@ -52,10 +52,12 @@ enum History {
 
     static func delete(_ entry: Entry) {
         save(all().filter { $0 != entry })
+        NotificationCenter.default.post(name: changed, object: nil)
     }
 
     static func clear() {
         try? FileManager.default.removeItem(at: url)
+        NotificationCenter.default.post(name: changed, object: nil)
     }
 
     /// Rewrites the file from `entries` (newest first, as `all()` returns them).
