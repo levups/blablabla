@@ -2,6 +2,7 @@
 
 ## 1.2.0
 
+- **L'historique au clavier** : ⌃⌥⇧H (réglable, désactivable) ouvre un panneau au-dessus de l'app en cours. On tape pour chercher, ↑↓ pour choisir, ↩︎ colle la dictée là où était le curseur, ⌘↩︎ la copie, ⌘⌫ la supprime, ⇧⌘⌫ efface tout l'historique.
 - **« Coller la dernière dictée »** dans le menu, pour rattraper un collage dans le mauvais champ.
 - **⎋ ne perd plus rien** : une dictée annulée (au moins trois mots) va dans l'historique, marquée « Annulée », sans être insérée.
 - **Statistiques** dans l'historique : dictées, mots, et le temps gagné par rapport à une frappe à 40 mots par minute.

@@ -92,6 +92,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if recent.contains(where: { $0.cancelled != true }) {
             add(menu, "Coller la dernière dictée", #selector(pasteLast), symbol: "doc.on.clipboard")
         }
+        let search = Shortcut.history.map { "Rechercher et coller (\($0.label))…" } ?? "Rechercher et coller…"
+        add(menu, search, #selector(openPicker), symbol: "magnifyingglass")
         add(menu, "Tout l'historique…", #selector(openHistory), key: "h", symbol: "clock.arrow.circlepath")
         menu.addItem(.separator())
         add(menu, "Mots personnalisés…", #selector(openVocabulary), symbol: "character.book.closed")
@@ -156,6 +158,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func openHistory() { HistoryWindow.shared.show() }
 
+    @objc private func openPicker() { HistoryPicker.shared.show() }
+
     @objc private func openSettings() { SettingsWindow.shared.show() }
 
     @objc private func openVocabulary() { VocabularyWindow.shared.show() }
@@ -191,10 +195,24 @@ final class Controller {
             Overlay.notice("Le raccourci \(Shortcut.current.label) est déjà pris par une autre app. "
                 + "Choisis-en un autre dans les réglages de Blablabla.", symbol: "keyboard")
         }
-        SettingsWindow.shared.apply = { [weak self] in self?.use($0) ?? false }
-        SettingsWindow.shared.pause = { [weak self] paused in
+        if let history = Shortcut.history, !useHistory(history) {
+            Log.write("history shortcut \(history.label) taken")
+        }
+        SettingsWindow.shared.apply = { [weak self] shortcut, kind in
+            guard let self else { return false }
+            switch kind {
+            case .dictation: return shortcut.map(use) ?? false
+            case .history: return useHistory(shortcut)
+            }
+        }
+        SettingsWindow.shared.pause = { [weak self] kind, paused in
             guard let self else { return }
-            if paused { unregisterShortcut() } else { _ = use(Shortcut.current) }
+            switch (kind, paused) {
+            case (.dictation, true): unregisterShortcut()
+            case (.dictation, false): _ = use(Shortcut.current)
+            case (.history, true): _ = useHistory(nil)
+            case (.history, false): _ = useHistory(Shortcut.history)
+            }
         }
         Onboarding.shared.onMicrophoneGranted = { [weak self] in self?.warmUp() }
         SettingsWindow.shared.languageChanged = { [weak self] in
@@ -226,6 +244,20 @@ final class Controller {
     private func unregisterShortcut() {
         if let shortcutID { Hotkeys.shared.unregister(shortcutID) }
         shortcutID = nil
+    }
+
+    private var historyID: UInt32?
+
+    /// Registers the history picker's shortcut in place of the current one
+    /// (nil: none); false if macOS refused it.
+    func useHistory(_ shortcut: Shortcut?) -> Bool {
+        if let historyID { Hotkeys.shared.unregister(historyID) }
+        historyID = nil
+        guard let shortcut else { return true }
+        historyID = Hotkeys.shared.register(shortcut.key) { [weak self] phase in
+            if phase == .pressed, self?.state == .idle { HistoryPicker.shared.toggle() }
+        }
+        return historyID != nil
     }
 
     private var warmingUp = false
@@ -272,6 +304,7 @@ final class Controller {
         case .preparing, .ready:
             break
         }
+        HistoryPicker.shared.close()
         let started = ContinuousClock.now
         startedAt = started
         targetApp = NSWorkspace.shared.frontmostApplication

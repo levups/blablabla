@@ -14,8 +14,9 @@ Dicté juste après un mot, le texte arrive avec l'espace qui manquait. La langu
 choisit dans les réglages (français par défaut), comme les sons discrets du début et de la fin.
 
 La barre des menus garde l'historique des dictées (texte seulement, jamais l'audio) : un clic
-en recopie une. On y ajoute aussi des mots personnalisés (noms propres, jargon, sigles) que la
-dictée reconnaîtra mieux.
+en recopie une. ⌃⌥⇧H l'ouvre au clavier : on cherche une dictée, ↩︎ la colle là où est le
+curseur. On y ajoute aussi des mots personnalisés (noms propres, jargon, sigles) que la dictée
+reconnaîtra mieux.
 
 **Prérequis :** Mac Apple silicon sous macOS 27 ou plus récent.
 
