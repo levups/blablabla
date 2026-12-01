@@ -1,5 +1,11 @@
 # Changements
 
+## 1.2.0
+
+- **Les mots personnalisés marchent vraiment.** Mesure à l'appui, le moteur de macOS ignore la liste qu'on lui donne. Blablabla corrige donc lui-même le texte final : un mot mal compris, absent du dictionnaire et très proche d'un de vos mots, est remplacé (« Graffana » devient « Grafana », « bla-bla-bla » devient « Blablabla », « github » devient « GitHub »). Un vrai mot n'est jamais touché (« commis » reste « commis »).
+- **Remplacements** dans la liste des mots : « entendu => écrit », par exemple « poule request => pull request ».
+- **Majuscule selon le contexte** : dicté en milieu de phrase, « Il faut » devient « il faut ». Seulement pour les mots courants, jamais pour un nom propre.
+
 ## 1.1.0 — 1er décembre 2026
 
 - **Mise à jour intégrée vérifiée par l'app elle-même** : elle télécharge l'archive, contrôle sa somme SHA-256 et la signature avec la clé de Blablabla avant de remplacer quoi que ce soit, au lieu d'exécuter le script d'installation téléchargé.
