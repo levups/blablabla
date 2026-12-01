@@ -21,6 +21,10 @@ final class LiveText {
 
     /// The text being typed out on screen (`text` as of its last change).
     private(set) var target = ""
+    /// Whether the cursor is still moving: the overlay redraws the text
+    /// every frame only then, and rests between the engine's blocks.
+    private(set) var typing = false
+    @ObservationIgnored private var settling: Task<Void, Never>?
 
     /// Characters over which a typed character fades in.
     static let fadeSpan = 2.0
@@ -69,6 +73,13 @@ final class LiveText {
         segmentSpeed = position < current.position ? 0 : max(0, current.speed)
         segmentTo = Double(new.utf16.count) + Self.fadeSpan
         target = new
+        typing = true
+        settling?.cancel()
+        // The spring is within a hundredth of a character after ~1 s.
+        settling = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1.2))
+            if !Task.isCancelled { self?.typing = false }
+        }
     }
 
     @ObservationIgnored private var queue: [Float] = []

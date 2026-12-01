@@ -15,6 +15,9 @@ app=build/Blablabla.app
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp .build/release/Blablabla "$app/Contents/MacOS/"
+# Local symbols and debug info halve the binary (1.5 MB to 0.7 MB); the
+# release still names its own functions in a crash report.
+strip -S -x "$app/Contents/MacOS/Blablabla"
 cp Support/Info.plist "$app/Contents/"
 cp Support/AppIcon.icns "$app/Contents/Resources/"
 

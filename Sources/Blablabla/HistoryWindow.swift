@@ -43,6 +43,24 @@ final class HistoryModel {
 
     var confirmingClear = false
 
+    /// "128 dictées · 4 210 mots · environ 1 h 20 gagnée", against typing
+    /// at 40 words a minute (dictations before 1.2 count no time saved).
+    var summary: String {
+        let done = entries.filter { $0.cancelled != true }
+        let words = done.reduce(0) { $0 + $1.words }
+        let saved = done.reduce(0.0) { total, entry in
+            guard let seconds = entry.seconds else { return total }
+            return total + max(0, Double(entry.words) / 40 * 60 - seconds)
+        }
+        var parts = ["\(done.count) dictée\(done.count > 1 ? "s" : "")",
+                     "\(words.formatted()) mot\(words > 1 ? "s" : "")"]
+        if saved >= 60 {
+            let duration = Duration.seconds(saved).formatted(.units(allowed: [.hours, .minutes], width: .narrow))
+            parts.append("environ \(duration) gagnée\(saved >= 120 ? "s" : "")")
+        }
+        return parts.joined(separator: " · ")
+    }
+
     func delete(_ entry: History.Entry) {
         History.delete(entry)
         entries.removeAll { $0 == entry }
@@ -83,7 +101,7 @@ private struct HistoryView: View {
                 .searchable(text: $model.query, prompt: "Rechercher")
                 .safeAreaInset(edge: .bottom) {
                     HStack {
-                        Text("\(model.entries.count) dictées").foregroundStyle(.secondary)
+                        Text(model.summary).foregroundStyle(.secondary)
                         Spacer()
                         Button("Tout effacer…", systemImage: "trash") { model.confirmingClear = true }
                             .buttonStyle(.glass)
@@ -132,6 +150,7 @@ private struct Row: View {
                 Text(entry.date, format: .relative(presentation: .named))
                 if let app = entry.app { Text("· \(app)") }
                 Spacer()
+                if entry.cancelled == true { Label("Annulée", systemImage: "escape").foregroundStyle(.orange) }
                 if copied { Label("Copié", systemImage: "checkmark").foregroundStyle(.green) }
                 Button("Supprimer", systemImage: "trash", action: delete)
                     .labelStyle(.iconOnly)

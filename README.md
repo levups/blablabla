@@ -74,7 +74,7 @@ API du système (Liquid Glass, Swift 6.4).
 pas nécessaire) et assemble `build/Blablabla.app`. Il signe avec l'identité « Blablabla Dev »
 si elle est dans le trousseau (un certificat auto-signé à créer soi-même), sinon en ad hoc :
 macOS redemande alors les autorisations à chaque compilation. `BLABLABLA_SIGN_IDENTITY`
-choisit une autre identité. `swift test` lance les tests.
+choisit une autre identité. `scripts/test.sh` lance les tests.
 
 Écrit en Swift 6.4 en mode de langage Swift 6 (concurrence vérifiée par le compilateur),
 SwiftUI et AppKit, sans aucune dépendance. Journal : `~/Library/Logs/Blablabla.log`.
