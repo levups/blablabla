@@ -9,40 +9,22 @@
             "value" : "Blablabla listens to the microphone during a dictation, and only then."
           }
         },
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Blablabla écoute le micro pendant une dictée, et seulement à ce moment-là."
+            "value" : "يستمع Blablabla إلى الميكروفون أثناء الإملاء، وفي ذلك الوقت فقط."
           }
         },
-        "de" : {
+        "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Blablabla hört das Mikrofon während eines Diktats ab, und nur dann."
+            "value" : "El Blablabla escolta el micròfon durant un dictat, i només llavors."
           }
         },
-        "it" : {
+        "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Blablabla ascolta il microfono durante una dettatura, e solo in quel momento."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Blablabla escucha el micrófono durante un dictado, y solo entonces."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Blablabla escuta o microfone durante um ditado, e só nesse momento."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Blablabla luistert naar de microfoon tijdens een dictaat, en alleen dan."
+            "value" : "Blablabla poslouchá mikrofon během diktování a jen tehdy."
           }
         },
         "da" : {
@@ -51,10 +33,178 @@
             "value" : "Blablabla lytter til mikrofonen under et diktat og kun der."
           }
         },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla hört das Mikrofon während eines Diktats ab, und nur dann."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το Blablabla ακούει το μικρόφωνο κατά την υπαγόρευση, και μόνο τότε."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla escucha el micrófono durante un dictado, y solo entonces."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla kuuntelee mikrofonia sanelun aikana, eikä koskaan muulloin."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla écoute le micro pendant une dictée, et seulement à ce moment-là."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla מאזין למיקרופון במהלך הכתבה, ורק אז."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla सिर्फ़ डिक्टेशन के दौरान माइक्रोफ़ोन सुनता है, और कभी नहीं।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla sluša mikrofon tijekom diktiranja i samo tada."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Blablabla diktálás közben figyeli a mikrofont, és csak akkor."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla mendengarkan mikrofon selama dikte, dan hanya saat itu."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla ascolta il microfono durante una dettatura, e solo in quel momento."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablablaは音声入力中にだけマイクを使用します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla는 받아쓰는 동안에만 마이크를 사용합니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla mendengar mikrofon semasa imlak, dan hanya pada masa itu."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla lytter til mikrofonen under en diktering, og bare da."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla luistert naar de microfoon tijdens een dictaat, en alleen dan."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Blablabla słucha mikrofonu podczas dyktowania i tylko wtedy."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Blablabla escuta o microfone durante um ditado, e só nesse momento."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Blablabla ouve o microfone durante um ditado, e só nessa altura."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla ascultă microfonul în timpul unei dictări și numai atunci."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla слушает микрофон во время диктовки и только тогда."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla počúva mikrofón počas diktovania a iba vtedy."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla lyssnar på mikrofonen under en diktering, och bara då."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla จะฟังไมโครโฟนระหว่างการป้อนตามคำบอกเท่านั้น"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla mikrofonu yalnızca dikte sırasında dinler."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla слухає мікрофон під час диктування і лише тоді."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla chỉ nghe micrô trong khi đọc chính tả."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla 仅在听写期间使用麦克风。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla 只會在聽寫期間使用麥克風。"
           }
         }
       },
@@ -68,40 +218,22 @@
             "value" : "Blablabla transcribes your voice on this Mac, without sending anything."
           }
         },
-        "fr" : {
+        "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Blablabla transcrit ta voix sur ce Mac, sans rien envoyer."
+            "value" : "يحوّل Blablabla صوتك إلى نص على جهاز Mac هذا، دون إرسال أي شيء."
           }
         },
-        "de" : {
+        "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Blablabla transkribiert deine Stimme auf diesem Mac, ohne etwas zu senden."
+            "value" : "El Blablabla transcriu la teva veu en aquest Mac, sense enviar res."
           }
         },
-        "it" : {
+        "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Blablabla trascrive la tua voce su questo Mac, senza inviare nulla."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Blablabla transcribe tu voz en este Mac, sin enviar nada."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Blablabla transcreve sua voz neste Mac, sem enviar nada."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Blablabla zet je stem om in tekst op deze Mac, zonder iets te versturen."
+            "value" : "Blablabla přepisuje váš hlas na tomto Macu, aniž by cokoli odesílal."
           }
         },
         "da" : {
@@ -110,10 +242,178 @@
             "value" : "Blablabla transskriberer din stemme på denne Mac uden at sende noget."
           }
         },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla transkribiert deine Stimme auf diesem Mac, ohne etwas zu senden."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το Blablabla μεταγράφει τη φωνή σου σε αυτό το Mac, χωρίς να στέλνει τίποτα."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla transcribe tu voz en este Mac, sin enviar nada."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla litteroi äänesi tällä Macilla lähettämättä mitään."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla transcrit ta voix sur ce Mac, sans rien envoyer."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla מתמלל את הקול שלך ב-Mac הזה, בלי לשלוח דבר."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla आपकी आवाज़ को इसी Mac पर ट्रांसक्राइब करता है, कुछ भी भेजे बिना।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla pretvara vaš glas u tekst na ovom Macu, ne šaljući ništa."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Blablabla ezen a Macen írja át a hangodat, anélkül hogy bármit elküldene."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla mentranskripsi suara Anda di Mac ini, tanpa mengirim apa pun."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla trascrive la tua voce su questo Mac, senza inviare nulla."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablablaはあなたの声をこのMac上で文字に起こし、何も送信しません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla는 아무것도 전송하지 않고 이 Mac에서 음성을 텍스트로 변환합니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla mentranskripsi suara anda pada Mac ini, tanpa menghantar apa-apa."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla transkriberer stemmen din på denne Macen, uten å sende noe."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla zet je stem om in tekst op deze Mac, zonder iets te versturen."
+          }
+        },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Blablabla przepisuje Twój głos na tym Macu, niczego nie wysyłając."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Blablabla transcreve sua voz neste Mac, sem enviar nada."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Blablabla transcreve a tua voz neste Mac, sem enviar nada."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla îți transcrie vocea pe acest Mac, fără a trimite nimic."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla расшифровывает ваш голос на этом Mac, ничего не отправляя."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla prepisuje váš hlas na tomto Macu bez toho, aby čokoľvek odosielal."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla transkriberar din röst på den här Macen, utan att skicka något."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla ถอดเสียงของคุณบน Mac เครื่องนี้ โดยไม่ส่งข้อมูลใดๆ ออกไป"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla sesini bu Mac'te metne döker, hiçbir şey göndermeden."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla транскрибує ваш голос на цьому Mac, нічого не надсилаючи."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla chép lại giọng nói của bạn trên máy Mac này, không gửi đi bất cứ thứ gì."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla 在这台 Mac 上转写你的语音，不会发送任何内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla 會在這部 Mac 上轉寫你的語音，不會傳送任何內容。"
           }
         }
       },
