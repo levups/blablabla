@@ -83,7 +83,7 @@ final class Overlay {
         panel.orderFrontRegardless()
         let (glass, host, aura, pill) = (self.glass, self.host, self.aura, self.pill)
         NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.5
+            context.duration = 0.3
             context.timingFunction = Self.morph
             context.allowsImplicitAnimation = true
             panel.animator().alphaValue = 1
@@ -91,9 +91,9 @@ final class Overlay {
         }
         // Content and aura follow once the pill has mostly opened.
         Task {
-            try? await Task.sleep(for: .milliseconds(110))
+            try? await Task.sleep(for: .milliseconds(40))
             await NSAnimationContext.runAnimationGroup { context in
-                context.duration = 0.35
+                context.duration = 0.16
                 context.timingFunction = CAMediaTimingFunction(name: .easeOut)
                 host.animator().alphaValue = 1
                 aura.animator().alphaValue = 1
@@ -118,7 +118,7 @@ final class Overlay {
         let (panel, glass, host, aura, dot) = (self.panel, self.glass, self.host, self.aura, self.dot)
         Task {
             await NSAnimationContext.runAnimationGroup { context in
-                context.duration = 0.28
+                context.duration = 0.18
                 context.timingFunction = CAMediaTimingFunction(controlPoints: 0.4, 0, 0.8, 0.4)
                 context.allowsImplicitAnimation = true
                 host.animator().alphaValue = 0
@@ -248,7 +248,7 @@ private struct TypingRenderer: TextRenderer {
         // Moving to a new line glides over its first characters.
         var y = offset(framing: cursor)
         if cursor > 0 {
-            let t = min(1, intoLine / 10)
+            let t = min(1, intoLine / 6)
             let eased = t * t * t * (t * (6 * t - 15) + 10) // smootherstep
             let from = offset(framing: cursor - 1)
             y = from + (y - from) * eased

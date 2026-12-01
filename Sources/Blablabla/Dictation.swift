@@ -23,10 +23,10 @@ final class LiveText {
     private(set) var target = ""
 
     /// Characters over which a typed character fades in.
-    static let fadeSpan = 3.0
+    static let fadeSpan = 2.0
     /// Stiffness of the typing cursor's spring (per second): a new block is
-    /// about 90 % typed after 4 / `stiffness` seconds.
-    static let stiffness = 6.5
+    /// about 90 % typed after 4 / `stiffness` seconds (0.4 s).
+    static let stiffness = 10.0
 
     // The typing cursor, in UTF-16 units like the text layout's character
     // indices, follows a critically damped spring towards the end of
@@ -75,8 +75,8 @@ final class LiveText {
 
     func push(_ level: Float) {
         queue.append(level)
-        // Never fall behind the voice by more than ~200 ms.
-        if queue.count > 8 { queue.removeFirst(queue.count - 8) }
+        // Never fall behind the voice by more than ~125 ms.
+        if queue.count > 5 { queue.removeFirst(queue.count - 5) }
     }
 
     /// Advances the waveform by one step (silence when nothing is queued).
