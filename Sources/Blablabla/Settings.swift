@@ -78,15 +78,15 @@ final class SettingsWindow {
     func show() {
         model.shortcut = .current
         model.showText = Preferences.showText
+        model.openAtLogin = LoginItem.enabled
         if window == nil {
-            let window = NSWindow(
-                contentRect: NSRect(x: 0, y: 0, width: 420, height: 200),
-                styleMask: [.titled, .closable], backing: .buffered, defer: false)
+            let view = SettingsView(model: model, updater: .shared, record: { [weak self] in self?.record() },
+                                    reset: { [weak self] in self?.use(.standard) })
+            // The window takes the form's own size.
+            let window = NSWindow(contentViewController: NSHostingController(rootView: view))
+            window.styleMask = [.titled, .closable]
             window.title = "Réglages de Blablabla"
             window.isReleasedWhenClosed = false
-            let view = SettingsView(model: model, record: { [weak self] in self?.record() },
-                                    reset: { [weak self] in self?.use(.standard) })
-            window.contentView = NSHostingView(rootView: view)
             window.center()
             NotificationCenter.default.addObserver(
                 forName: NSWindow.willCloseNotification, object: window, queue: .main
@@ -152,40 +152,86 @@ final class SettingsModel {
     var showText = Preferences.showText {
         didSet { Preferences.showText = showText }
     }
+    var openAtLogin = LoginItem.enabled {
+        didSet {
+            guard openAtLogin != LoginItem.enabled else { return }
+            LoginItem.set(openAtLogin)
+            openAtLogin = LoginItem.enabled // what macOS actually did
+        }
+    }
 }
 
 private struct SettingsView: View {
     @Bindable var model: SettingsModel
+    @Bindable var updater: Updater
     let record: () -> Void
     let reset: () -> Void
 
     var body: some View {
         Form {
-            LabeledContent("Raccourci de dictée") {
-                HStack(spacing: 8) {
-                    Button(action: record) {
-                        Text(model.recording ? "Tape le raccourci…" : model.shortcut.label)
-                            .font(.system(size: 13, weight: .medium))
-                            .frame(minWidth: 130)
-                    }
-                    .buttonStyle(.glass)
-                    if model.shortcut != .standard, !model.recording {
-                        Button("Par défaut", action: reset)
-                            .buttonStyle(.borderless)
-                            .font(.system(size: 12))
+            Section("Dictée") {
+                LabeledContent("Raccourci") {
+                    HStack(spacing: 8) {
+                        if model.shortcut != .standard, !model.recording {
+                            Button("Par défaut", action: reset)
+                                .buttonStyle(.borderless)
+                                .font(.system(size: 12))
+                        }
+                        Button(action: record) {
+                            Text(model.recording ? "Tape le raccourci…" : model.shortcut.label)
+                                .font(.system(size: 13, weight: .medium))
+                                .frame(minWidth: 130)
+                        }
+                        .buttonStyle(.glass)
                     }
                 }
+                if let problem = model.problem {
+                    Text(problem).font(.callout).foregroundStyle(.orange)
+                }
+                Text("Appuie une fois pour dicter, ou garde la touche enfoncée et relâche pour insérer. ↩︎ insère, ⎋ annule.")
+                    .font(.callout).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Toggle("Afficher le texte pendant la dictée", isOn: $model.showText)
             }
-            if let problem = model.problem {
-                Text(problem).font(.callout).foregroundStyle(.orange)
+            Section("Général") {
+                Toggle("Ouvrir Blablabla à l'ouverture de session", isOn: $model.openAtLogin)
+                Toggle("Rechercher les mises à jour automatiquement", isOn: $updater.automatic)
+                LabeledContent {
+                    if let version = updater.available {
+                        Button("Installer \(version)…") { updater.offerInstall(version) }
+                            .buttonStyle(.glassProminent)
+                    } else {
+                        Button("Rechercher") { Task { await updater.check() } }
+                            .disabled(updater.state == .checking)
+                    }
+                } label: {
+                    Text("Version \(Updater.currentVersion)")
+                    Text(status).foregroundStyle(.secondary)
+                }
             }
-            Text("Appuie une fois pour dicter, ou garde la touche enfoncée et relâche pour insérer. ↩︎ insère, ⎋ annule.")
-                .font(.callout).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            Toggle("Afficher le texte pendant la dictée", isOn: $model.showText)
+            Section {
+                HStack {
+                    Text("Par Level UP Solutions · logiciel libre (MIT)")
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Link("Site", destination: URL(string: "https://levups.github.io/blablabla/")!)
+                    Link("Code source", destination: URL(string: "https://github.com/\(Updater.repository)")!)
+                }
+                .font(.callout)
+            }
         }
         .formStyle(.grouped)
-        .frame(width: 420)
+        .frame(width: 460)
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var status: String {
+        switch updater.state {
+        case .idle: "La voix et le texte ne quittent jamais le Mac."
+        case .checking: "Recherche en cours…"
+        case .upToDate: "Blablabla est à jour."
+        case .failed: "Recherche impossible pour l'instant."
+        case .available(let version): "La version \(version) est disponible."
+        }
     }
 }

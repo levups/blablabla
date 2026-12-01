@@ -28,7 +28,9 @@ final class Onboarding {
             window.titleVisibility = .hidden
             window.isMovableByWindowBackground = true
             window.isReleasedWhenClosed = false
-            let view = OnboardingView(model: model) { [weak self] in self?.close() }
+            let view = OnboardingView(model: model, speech: .shared, retry: { [weak self] in self?.onMicrophoneGranted?() }) {
+                [weak self] in self?.close()
+            }
             // Sized to the content: the texts wrap at the fixed width, the
             // height follows.
             let fitted = NSHostingController(rootView: view)
@@ -63,7 +65,9 @@ final class Onboarding {
 
     private func check() {
         model.refresh()
-        if model.mic == .granted { onMicrophoneGranted?() } // idempotent
+        // The model loads once the microphone is allowed; a failed load is
+        // retried only from its own button.
+        if model.mic == .granted, case .unknown = SpeechModel.shared.state { onMicrophoneGranted?() }
     }
 
     private func startPolling() {
@@ -85,6 +89,9 @@ final class PermissionsModel {
     var accessibility = Status.notAsked
 
     static var micGranted: Bool { AVCaptureDevice.authorizationStatus(for: .audio) == .authorized }
+
+    /// Offered in the welcome window, applied by its last button.
+    var openAtLogin = true
 
     var ready: Bool { mic == .granted && accessibility == .granted }
 
@@ -123,8 +130,12 @@ final class PermissionsModel {
 }
 
 private struct OnboardingView: View {
-    let model: PermissionsModel
+    @Bindable var model: PermissionsModel
+    let speech: SpeechModel
+    let retry: () -> Void
     let done: () -> Void
+
+    private var allSet: Bool { model.ready && speech.isReady }
 
     static let width: CGFloat = 480
 
@@ -156,6 +167,7 @@ private struct OnboardingView: View {
                     status: model.accessibility,
                     action: "Ouvrir les Réglages",
                     perform: model.askAccessibility)
+                ModelRow(speech: speech, micGranted: model.mic == .granted, retry: retry)
             }
 
             Spacer(minLength: 0)
@@ -164,9 +176,15 @@ private struct OnboardingView: View {
             VStack(spacing: 12) {
                 Text("\(Shortcut.current.label) pour dicter · ↩︎ insère · ⎋ annule")
                     .font(.system(size: 13, weight: .medium))
-                    .opacity(model.ready ? 1 : 0)
-                if model.ready {
-                    Button("C'est parti", action: done)
+                    .opacity(allSet ? 1 : 0)
+                Toggle("Ouvrir Blablabla à l'ouverture de session", isOn: $model.openAtLogin)
+                    .toggleStyle(.checkbox)
+                    .font(.system(size: 12))
+                if allSet {
+                    Button("C'est parti") {
+                        if model.openAtLogin { LoginItem.set(true) }
+                        done()
+                    }
                         .buttonStyle(.glassProminent)
                         .controlSize(.large)
                         .keyboardShortcut(.defaultAction)
@@ -182,7 +200,7 @@ private struct OnboardingView: View {
         .padding(.bottom, 28)
         .frame(width: Self.width)
         .fixedSize(horizontal: false, vertical: true)
-        .animation(.smooth, value: model.ready)
+        .animation(.smooth, value: allSet)
     }
 }
 
@@ -220,5 +238,63 @@ private struct PermissionRow: View {
         .padding(14)
         .glassEffect(.regular, in: .rect(cornerRadius: 16))
         .animation(.smooth, value: status)
+    }
+}
+
+/// The on-device speech model: macOS downloads it the first time, which can
+/// take a minute.
+private struct ModelRow: View {
+    let speech: SpeechModel
+    let micGranted: Bool
+    let retry: () -> Void
+
+    var body: some View {
+        HStack(spacing: 14) {
+            Image(systemName: "waveform")
+                .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(Waveform.gradient)
+                .frame(width: 26)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Modèle de dictée").font(.system(size: 14, weight: .semibold))
+                Text(detail).font(.system(size: 12)).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 8)
+            trailing
+        }
+        .padding(14)
+        .glassEffect(.regular, in: .rect(cornerRadius: 16))
+    }
+
+    private var detail: String {
+        switch speech.state {
+        case .unknown: micGranted ? "Préparation…" : "Se prépare dès que le micro est autorisé."
+        case .preparing: "Chargement du modèle de macOS, sur ce Mac."
+        case .downloading: "macOS télécharge le modèle en français, une seule fois."
+        case .ready: "Prêt : tout se passe sur ce Mac."
+        case .failed: "Téléchargement impossible pour l'instant. Vérifie la connexion."
+        }
+    }
+
+    @ViewBuilder private var trailing: some View {
+        switch speech.state {
+        case .ready:
+            Image(systemName: "checkmark.circle.fill")
+                .font(.system(size: 20))
+                .foregroundStyle(.green)
+                .transition(.scale.combined(with: .opacity))
+        case .downloading(let progress):
+            // Progress is not observable: read it a few times a second.
+            TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+                ProgressView(value: progress.fractionCompleted)
+                    .frame(width: 70)
+            }
+        case .failed:
+            Button("Réessayer", action: retry)
+                .buttonStyle(.glass)
+                .controlSize(.small)
+        case .unknown, .preparing:
+            if micGranted { ProgressView().controlSize(.small) }
+        }
     }
 }

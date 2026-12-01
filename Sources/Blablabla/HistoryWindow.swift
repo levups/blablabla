@@ -21,6 +21,10 @@ final class HistoryWindow {
             window.contentView = NSHostingView(rootView: HistoryView(model: model))
             window.center()
             self.window = window
+            // A dictation made while the window is open shows up at once.
+            NotificationCenter.default.addObserver(forName: History.changed, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.model.entries = History.all() }
+            }
         }
         NSApp.activate()
         window?.makeKeyAndOrderFront(nil)
@@ -105,6 +109,23 @@ private struct Row: View {
     let delete: () -> Void
 
     var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Group {
+                if let icon = AppIcons.icon(for: entry.bundle) {
+                    Image(nsImage: icon).resizable()
+                } else {
+                    Image(systemName: "text.bubble").foregroundStyle(.secondary)
+                }
+            }
+            .frame(width: 22, height: 22)
+            .padding(.top, 1)
+            details
+        }
+        .padding(.vertical, 4)
+        .contentShape(.rect)
+    }
+
+    private var details: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(entry.text).textSelection(.enabled)
             HStack(spacing: 6) {
@@ -120,7 +141,5 @@ private struct Row: View {
             .font(.caption)
             .foregroundStyle(.secondary)
         }
-        .padding(.vertical, 4)
-        .contentShape(.rect)
     }
 }

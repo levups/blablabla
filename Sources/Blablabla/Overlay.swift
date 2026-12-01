@@ -18,7 +18,7 @@ final class Overlay {
     /// Room around the pill for the aura's glow.
     private static let margin: CGFloat = 32
 
-    init(live: LiveText, showText: Bool, waveform: Bool = true) {
+    init(live: LiveText, showText: Bool, waveform: Bool = true, symbol: String = "doc.on.clipboard") {
         size = showText ? NSSize(width: 640, height: 80) : NSSize(width: 236, height: 60)
         let margin = Self.margin
         let panelSize = NSSize(width: size.width + 2 * margin, height: size.height + 2 * margin)
@@ -38,7 +38,7 @@ final class Overlay {
         aura.sizingOptions = []
         aura.frame = NSRect(origin: .zero, size: panelSize)
 
-        let host = NSHostingView(rootView: OverlayView(live: live, showText: showText, waveform: waveform, size: size))
+        let host = NSHostingView(rootView: OverlayView(live: live, showText: showText, waveform: waveform, symbol: symbol, size: size))
         host.sizingOptions = []
         host.frame = NSRect(origin: .zero, size: size)
         host.wantsLayer = true
@@ -71,15 +71,6 @@ final class Overlay {
     /// Fast start, long soft landing: how macOS opens its own panels.
     private static let morph = CAMediaTimingFunction(controlPoints: 0.16, 1, 0.3, 1)
 
-    /// Self-test aid: the pill's view drawn into a PNG (without the glass
-    /// blur, which only the window server composites).
-    func snapshot(to url: URL) {
-        guard let view = panel.contentView,
-              let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
-        view.cacheDisplay(in: view.bounds, to: rep)
-        try? rep.representation(using: .png, properties: [:])?.write(to: url)
-    }
-
     func show() {
         let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main
         if let frame = screen?.visibleFrame {
@@ -111,10 +102,10 @@ final class Overlay {
     }
 
     /// A short message in the same place, gone after a few seconds.
-    static func notice(_ message: String, for duration: Duration = .seconds(4)) {
+    static func notice(_ message: String, symbol: String = "doc.on.clipboard", for duration: Duration = .seconds(5)) {
         let live = LiveText()
         live.final = message
-        let overlay = Overlay(live: live, showText: true, waveform: false)
+        let overlay = Overlay(live: live, showText: true, waveform: false, symbol: symbol)
         overlay.show()
         Task {
             try? await Task.sleep(for: duration)
@@ -144,6 +135,7 @@ private struct OverlayView: View {
     let live: LiveText
     let showText: Bool
     let waveform: Bool
+    let symbol: String
     let size: NSSize
 
     var body: some View {
@@ -152,7 +144,7 @@ private struct OverlayView: View {
                 Waveform(live: live)
                     .frame(width: showText ? 120 : 188, height: 34)
             } else {
-                Image(systemName: "doc.on.clipboard")
+                Image(systemName: symbol)
                     .font(.system(size: 18, weight: .medium))
                     .foregroundStyle(Waveform.gradient)
             }
