@@ -1,0 +1,8 @@
+# Keeps the pinned GitHub Actions up to date (the levups organisation only
+# allows actions pinned to a commit SHA).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

@@ -1,0 +1,46 @@
+# Publishes a release when main gets a version that has none yet: the
+# version in Support/Info.plist, the notes from its "## <version>" section of
+# CHANGELOG.md, the tag v<version> (scripts/release.sh). A release is just a
+# merged pull request that bumps both.
+#
+# The app is signed with the Blablabla Release key, kept in the "release"
+# environment, which only main can use: macOS then keeps the microphone and
+# Accessibility permissions from one version to the next.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths: [Support/Info.plist]
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Release
+    runs-on: xcode-27  # macOS 27, Xcode 27 (Swift 6.4), Apple Silicon
+    environment: release
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Signing key
+        env:
+          SIGNING_CERTIFICATE_P12: ${{ secrets.SIGNING_CERTIFICATE_P12 }}
+          SIGNING_CERTIFICATE_PASSWORD: ${{ secrets.SIGNING_CERTIFICATE_PASSWORD }}
+        run: scripts/import-certificate.sh
+      - name: Test, build, sign and publish (if this version is new)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: scripts/release.sh
+      - name: Forget the signing key
+        if: always()
+        run: |
+          if [ -n "${BLABLABLA_SIGN_KEYCHAIN:-}" ]; then
+            security delete-keychain "$BLABLABLA_SIGN_KEYCHAIN" || true
+          fi

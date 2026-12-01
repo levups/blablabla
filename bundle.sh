@@ -1,5 +1,13 @@
 #!/bin/sh
-# Build Blablabla.app in build/ from the SwiftPM release binary.
+# Builds build/Blablabla.app from the SwiftPM release binary and signs it.
+#
+# Signing identity: BLABLABLA_SIGN_IDENTITY, by default "Blablabla Dev" (a
+# local self-signed certificate). A stable identity keeps the macOS
+# permissions (microphone, Accessibility) across builds; an ad hoc
+# signature changes every build and loses them.
+#   BLABLABLA_SIGN_KEYCHAIN        look for the identity in this keychain
+#                                  only (the release workflow's own)
+#   BLABLABLA_REQUIRE_SIGNATURE=1  fail instead of falling back to ad hoc
 set -eu
 cd "$(dirname "$0")"
 swift build -c release
@@ -9,13 +17,26 @@ mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp .build/release/Blablabla "$app/Contents/MacOS/"
 cp Support/Info.plist "$app/Contents/"
 cp Support/AppIcon.icns "$app/Contents/Resources/"
-# A stable identity keeps macOS permissions (Accessibility, microphone)
-# across builds; an ad-hoc signature changes every build and loses them.
+
 identity="${BLABLABLA_SIGN_IDENTITY:-Blablabla Dev}"
-if security find-identity -p codesigning | grep -q "\"$identity\""; then
-  codesign --force --sign "$identity" "$app"
+keychain="${BLABLABLA_SIGN_KEYCHAIN:-}"
+if [ -n "$keychain" ]; then
+  identities=$(security find-identity -p codesigning "$keychain")
 else
-  echo "No \"$identity\" signing identity: ad-hoc signature, permissions reset on each build" >&2
+  identities=$(security find-identity -p codesigning)
+fi
+if printf '%s\n' "$identities" | grep -q "\"$identity\""; then
+  if [ -n "$keychain" ]; then
+    codesign --force --keychain "$keychain" --sign "$identity" "$app"
+  else
+    codesign --force --sign "$identity" "$app"
+  fi
+elif [ "${BLABLABLA_REQUIRE_SIGNATURE:-}" = 1 ]; then
+  echo "No \"$identity\" signing identity, and a signature is required" >&2
+  exit 1
+else
+  echo "No \"$identity\" signing identity: ad hoc signature, permissions reset on each build" >&2
   codesign --force --sign - "$app"
 fi
+codesign --verify --strict "$app"
 echo "$app"

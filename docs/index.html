@@ -8,9 +8,9 @@
 <link rel="icon" href="icon.png">
 <style>
   :root {
-    --violet: #6b4cf0;
-    --pink: #cc5cc7;
-    --coral: #ff7070;
+    --violet: #787df0;
+    --pink: #9e88e6;
+    --coral: #db94c7;
     --gradient: linear-gradient(90deg, var(--violet), var(--pink), var(--coral));
     --bg: #f6f4fb;
     --text: #17151f;
@@ -42,7 +42,7 @@
   .aurora { position: fixed; inset: 0; z-index: -1; overflow: hidden; }
   .aurora span {
     position: absolute; width: 60vmax; height: 60vmax; border-radius: 50%;
-    filter: blur(90px); opacity: .35; animation: drift 24s ease-in-out infinite alternate;
+    filter: blur(90px); opacity: .25; animation: drift 24s ease-in-out infinite alternate;
   }
   .aurora span:nth-child(1) { background: var(--violet); top: -25vmax; left: -15vmax; }
   .aurora span:nth-child(2) { background: var(--pink); top: 10vmax; right: -25vmax; animation-delay: -8s; }
@@ -59,7 +59,7 @@
   }
 
   header { text-align: center; padding: 88px 0 40px; }
-  header img { width: 112px; height: 112px; filter: drop-shadow(0 14px 30px rgba(107, 76, 240, .35)); }
+  header img { width: 112px; height: 112px; filter: drop-shadow(0 14px 30px rgba(120, 125, 240, .3)); }
   h1 { font-size: clamp(44px, 9vw, 76px); letter-spacing: -0.035em; line-height: 1.02; margin: 18px 0 14px; }
   h1 em { font-style: normal; background: var(--gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .lede { font-size: clamp(18px, 2.6vw, 22px); color: var(--muted); max-width: 620px; margin: 0 auto; }
@@ -97,7 +97,7 @@
     display: inline-flex; align-items: center; gap: 8px; padding: 13px 24px; border-radius: 999px;
     font-weight: 600; text-decoration: none; color: var(--text);
   }
-  .button.primary { background: var(--gradient); color: #fff; border: 0; box-shadow: 0 12px 30px rgba(204, 92, 199, .35); }
+  .button.primary { background: var(--gradient); color: #fff; border: 0; box-shadow: 0 12px 30px rgba(120, 125, 240, .3); }
   .button:hover { transform: translateY(-1px); }
   .button { transition: transform .2s; }
 
@@ -153,7 +153,7 @@
     <p class="keys"><kbd>⌃⌥⇧ Espace</kbd> pour dicter · <kbd>↩︎</kbd> insère · <kbd>⎋</kbd> annule</p>
 
     <div class="cta">
-      <a class="button primary" href="https://github.com/levups/blablabla#compiler">Compiler l'app</a>
+      <a class="button primary" href="#installer">Installer Blablabla</a>
       <a class="button glass" href="https://github.com/levups/blablabla">Code source sur GitHub</a>
     </div>
   </header>
@@ -162,9 +162,9 @@
     <h2>Léger, parce que le modèle est déjà là</h2>
     <p class="sub">Blablabla n'embarque aucun modèle de reconnaissance vocale. Il utilise celui de macOS 27, déjà présent sur votre Mac et partagé avec le système.</p>
     <div class="grid">
-      <div class="card glass"><div class="big">≈ 1 Mo</div><h3>L'app entière</h3><p>Environ 70 Mo de mémoire, aucune dépendance. Les apps qui embarquent Whisper ou Parakeet pèsent des centaines de Mo.</p></div>
+      <div class="card glass"><div class="big">1,4 Mo</div><h3>L'app entière</h3><p>Moins de 500 Ko à télécharger, environ 16 Mo de mémoire au repos, aucune dépendance. Les apps qui embarquent Whisper ou Parakeet pèsent des centaines de Mo.</p></div>
       <div class="card glass"><div class="big">~60 ms</div><h3>Du ↩︎ au texte</h3><p>Le texte final est prêt quasi instantanément, et le micro s'ouvre en 40 ms.</p></div>
-      <div class="card glass"><div class="big">0 octet</div><h3>Envoyé sur Internet</h3><p>Ni la voix ni le texte ne quittent le Mac. Pas de compte, pas d'abonnement.</p></div>
+      <div class="card glass"><div class="big">100 %</div><h3>Sur votre Mac</h3><p>Ni la voix ni le texte ne quittent le Mac. Pas de compte, pas d'abonnement, juste une recherche de mises à jour anonyme et désactivable.</p></div>
     </div>
   </section>
 
@@ -188,19 +188,21 @@
       <div class="card glass"><div class="icon">🕘</div><h3>Historique</h3><p>Vos dictées dans la barre des menus, en texte seulement. Un clic les recopie.</p></div>
       <div class="card glass"><div class="icon">📖</div><h3>Mots personnalisés</h3><p>Noms propres, jargon, sigles : ajoutez-les, la dictée les reconnaît mieux.</p></div>
       <div class="card glass"><div class="icon">⌨️</div><h3>Votre raccourci</h3><p>Choisissez la combinaison qui vous va dans les réglages.</p></div>
+      <div class="card glass"><div class="icon">🎧</div><h3>Changez de micro</h3><p>AirPods qui se connectent en pleine phrase : la dictée continue sur le nouveau micro.</p></div>
+      <div class="card glass"><div class="icon">🔄</div><h3>Mises à jour</h3><p>Blablabla signale les nouvelles versions et les installe sans vous redemander les autorisations.</p></div>
+      <div class="card glass"><div class="icon">🚀</div><h3>Toujours là</h3><p>S'ouvre à la connexion, discret dans la barre des menus, prêt au raccourci.</p></div>
     </div>
   </section>
 
   <section>
-    <h2>L'essayer</h2>
-    <p class="sub">Il faut macOS 27. L'app n'est pas encore notarisée : on la compile soi-même, en une commande.</p>
+    <h2 id="installer">L'installer</h2>
+    <p class="sub">Il faut un Mac Apple silicon sous macOS 27. Une commande dans le Terminal :</p>
     <ol class="steps">
-      <li class="glass">Installez les outils de développement d'Apple, si ce n'est pas déjà fait.<pre><code>xcode-select --install</code></pre></li>
-      <li class="glass">Récupérez le code et compilez l'app.<pre><code>git clone https://github.com/levups/blablabla
-cd blablabla &amp;&amp; ./bundle.sh
-open build/Blablabla.app</code></pre></li>
-      <li class="glass">Au premier lancement, autorisez le micro et l'accessibilité : l'app vous guide jusqu'aux bons réglages.</li>
+      <li class="glass">Ouvrez le Terminal et collez :<pre><code>curl -fsSL https://raw.githubusercontent.com/levups/blablabla/main/scripts/install.sh | sh</code></pre>Le script vérifie l'archive et sa signature, installe Blablabla dans Applications et l'ouvre. Relancez-le pour mettre à jour.</li>
+      <li class="glass">Au premier lancement, autorisez le micro et l'accessibilité : l'app vous guide jusqu'aux bons réglages. macOS télécharge aussi le modèle de dictée en français s'il ne l'a pas encore.</li>
+      <li class="glass">Dictez avec <kbd>⌃⌥⇧ Espace</kbd>, insérez avec <kbd>↩︎</kbd>.</li>
     </ol>
+    <p class="sub" style="margin-top:20px">Ou <a href="https://github.com/levups/blablabla/releases/latest">téléchargez Blablabla.zip</a> (non notarisé par Apple : au premier lancement, Réglages Système › Confidentialité et sécurité › « Ouvrir quand même »), ou <a href="https://github.com/levups/blablabla#compiler">compilez-le</a>.</p>
   </section>
 
   <footer>
@@ -235,11 +237,11 @@ open build/Blablabla.app</code></pre></li>
     ctx.clearRect(0, 0, w, h);
     const step = w / count, bar = step * 0.55;
     const gradient = ctx.createLinearGradient(0, 0, w, 0);
-    gradient.addColorStop(0, "#6b4cf0");
-    gradient.addColorStop(0.5, "#cc5cc7");
-    gradient.addColorStop(1, "#ff7070");
+    gradient.addColorStop(0, "#787df0");
+    gradient.addColorStop(0.5, "#9e88e6");
+    gradient.addColorStop(1, "#db94c7");
     ctx.fillStyle = gradient;
-    ctx.shadowColor = "rgba(204, 92, 199, 0.6)";
+    ctx.shadowColor = "rgba(158, 136, 230, 0.5)";
     ctx.shadowBlur = 10;
     for (let i = 0; i < count; i++) {
       const ripple = 0.07 + 0.04 * Math.sin(now / 330 + i * 0.45);
