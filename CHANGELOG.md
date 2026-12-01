@@ -10,6 +10,7 @@
 - **App deux fois plus légère** : 856 Ko au lieu de 1,4 Mo.
 - **Les mots personnalisés marchent vraiment.** Mesure à l'appui, le moteur de macOS ignore la liste qu'on lui donne. Blablabla corrige donc lui-même le texte final : un mot mal compris, absent du dictionnaire et très proche d'un de vos mots, est remplacé (« Graffana » devient « Grafana », « bla-bla-bla » devient « Blablabla », « github » devient « GitHub »). Un vrai mot n'est jamais touché (« commis » reste « commis »).
 - **Remplacements** dans la liste des mots : « entendu => écrit », par exemple « poule request => pull request ».
+- **Son de départ plus doux** : un ronronnement bref, joué une fois le micro ouvert (le « pop » d'avant bégayait pendant l'ouverture du micro). Il signale qu'on peut parler.
 - **Majuscule selon le contexte** : dicté en milieu de phrase, « Il faut » devient « il faut ». Seulement pour les mots courants, jamais pour un nom propre.
 
 ## 1.1.0 — 1er décembre 2026

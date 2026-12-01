@@ -279,7 +279,7 @@ enum Feedback {
 
         var name: String {
             switch self {
-            case .start: "Pop"
+            case .start: "Purr"
             case .inserted: "Tink"
             }
         }

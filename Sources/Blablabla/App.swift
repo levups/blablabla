@@ -282,7 +282,6 @@ final class Controller {
         let overlay = Overlay(live: dictation.live, showText: Preferences.showText)
         self.overlay = overlay
         overlay.show()
-        Feedback.play(.start)
 
         // ↩︎ (and keypad ⌤) confirm, ⎋ cancels: registered only while recording,
         // so they never reach the focused app. With any modifier too: ⇧↩︎ or
@@ -303,6 +302,9 @@ final class Controller {
         starting = Task {
             do {
                 try await dictation.start(locale: locale, vocabulary: TextPolish.rules(from: Vocabulary.load()).terms)
+                // Once the mic is open: played earlier, the sound stutters
+                // while macOS starts the input, and it then means "speak now".
+                if state == .recording { Feedback.play(.start) }
                 Log.write("listening after \(ms(started.duration(to: .now))) ms")
             } catch {
                 Log.write("start failed: \(error)")
