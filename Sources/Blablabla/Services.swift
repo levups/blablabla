@@ -1,4 +1,6 @@
 import AppKit
+import CryptoKit
+import Security
 import ServiceManagement
 
 /// Opening Blablabla when the user logs in.
@@ -109,23 +111,25 @@ final class Updater {
         return false
     }
 
-    /// Asks, then runs the installer published with `version`. It quits
-    /// this copy, installs the new one in /Applications and opens it.
+    /// Only an app signed with the Blablabla Release key is ever installed
+    /// (the same requirement as scripts/install.sh and scripts/release.sh).
+    nonisolated static let releaseRequirement =
+        #"identifier "fr.levups.blablabla.swift" and certificate root = H"cd36789a12fa512dcaf26c5310ec894b5e1366c6""#
+
+    /// Asks, then installs `version` and reopens Blablabla.
     func offerInstall(_ version: String) {
         guard Self.isVersion(version) else { return }
         let alert = NSAlert()
         alert.messageText = "Installer Blablabla \(version) ?"
-        alert.informativeText = """
-            Blablabla se ferme, installe la nouvelle version dans Applications, puis se rouvre. \
-            Comme l'app n'est pas signée par Apple, macOS redemandera l'accès au micro et à l'accessibilité.
-            """
+        alert.informativeText = "Blablabla télécharge la nouvelle version, vérifie qu'elle est bien signée "
+            + "par Level UP Solutions, la met à la place de celle-ci, puis se rouvre."
         alert.addButton(withTitle: "Installer")
         alert.addButton(withTitle: "Plus tard")
         alert.addButton(withTitle: "Voir les nouveautés")
         NSApp.activate()
         switch alert.runModal() {
         case .alertFirstButtonReturn:
-            install(version)
+            Task { await install(version) }
         case .alertThirdButtonReturn:
             NSWorkspace.shared.open(URL(string: "https://github.com/\(Self.repository)/releases/tag/v\(version)")!)
         default:
@@ -133,21 +137,124 @@ final class Updater {
         }
     }
 
-    private func install(_ version: String) {
-        let log = URL.libraryDirectory.appending(path: "Logs/Blablabla-update.log").path
-        let installer = "https://raw.githubusercontent.com/\(Self.repository)/v\(version)/scripts/install.sh"
+    enum InstallError: LocalizedError {
+        case download, checksum, archive, signature, version, destination
+
+        var errorDescription: String? {
+            switch self {
+            case .download: "le téléchargement a échoué"
+            case .checksum: "l'archive téléchargée est abîmée"
+            case .archive: "l'archive ne contient pas l'app attendue"
+            case .signature: "l'app téléchargée n'est pas signée par Level UP Solutions"
+            case .version: "l'app téléchargée n'est pas la version attendue"
+            case .destination: "impossible d'écrire dans Applications"
+            }
+        }
+    }
+
+    /// Downloads the release archive, checks its SHA-256 and that the app in
+    /// it satisfies `releaseRequirement`, then swaps it in and relaunches.
+    /// Nothing downloaded is ever run before that check.
+    private func install(_ version: String) async {
+        Log.write("update: installing \(version)")
+        do {
+            let base = "https://github.com/\(Self.repository)/releases/download/v\(version)"
+            let (archive, archiveResponse) = try await URLSession.shared.data(from: URL(string: "\(base)/Blablabla.zip")!)
+            let (sums, sumsResponse) = try await URLSession.shared.data(from: URL(string: "\(base)/SHA256SUMS")!)
+            guard (archiveResponse as? HTTPURLResponse)?.statusCode == 200,
+                  (sumsResponse as? HTTPURLResponse)?.statusCode == 200 else { throw InstallError.download }
+            guard let expected = Self.checksum(of: "Blablabla.zip", in: String(decoding: sums, as: UTF8.self)),
+                  Self.sha256(archive) == expected else { throw InstallError.checksum }
+
+            let destination = Self.installURL
+            let fileManager = FileManager.default
+            try? fileManager.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+            // A staging folder on the destination's volume, so the swap is a rename.
+            guard let staging = try? fileManager.url(for: .itemReplacementDirectory, in: .userDomainMask,
+                                                     appropriateFor: destination.deletingLastPathComponent(),
+                                                     create: true) else { throw InstallError.destination }
+            defer { try? fileManager.removeItem(at: staging) }
+            let zip = staging.appending(path: "Blablabla.zip")
+            try archive.write(to: zip)
+            try await Self.run("/usr/bin/ditto", ["-x", "-k", zip.path, staging.path])
+            let app = staging.appending(path: "Blablabla.app")
+            guard fileManager.fileExists(atPath: app.path) else { throw InstallError.archive }
+            guard Self.isSignedByUs(app) else { throw InstallError.signature }
+            guard Bundle(url: app)?.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String == version
+            else { throw InstallError.version }
+
+            if fileManager.fileExists(atPath: destination.path) {
+                _ = try fileManager.replaceItemAt(destination, withItemAt: app)
+            } else {
+                try fileManager.moveItem(at: app, to: destination)
+            }
+            Log.write("update: \(version) installed in \(destination.path), relaunching")
+            relaunch(destination)
+        } catch {
+            Log.write("update: \(version) not installed: \(error)")
+            let alert = NSAlert()
+            alert.messageText = "La mise à jour n'a pas pu s'installer"
+            alert.informativeText = "\(error.localizedDescription.prefix(1).uppercased())\(error.localizedDescription.dropFirst()). "
+                + "Rien n'a été modifié."
+            NSApp.activate()
+            alert.runModal()
+        }
+    }
+
+    /// This copy if it lives in an Applications folder, else /Applications
+    /// (a development build elsewhere stays where it is).
+    private static var installURL: URL {
+        let current = Bundle.main.bundleURL
+        let folder = current.deletingLastPathComponent().lastPathComponent
+        return folder == "Applications" ? current : URL(filePath: "/Applications/Blablabla.app")
+    }
+
+    nonisolated static func checksum(of name: String, in sums: String) -> String? {
+        for line in sums.split(separator: "\n") {
+            let parts = line.split(separator: " ", omittingEmptySubsequences: true)
+            if parts.count == 2, parts[1] == name || parts[1] == "*\(name)" { return parts[0].lowercased() }
+        }
+        return nil
+    }
+
+    nonisolated static func sha256(_ data: Data) -> String {
+        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+    }
+
+    nonisolated static func isSignedByUs(_ app: URL) -> Bool {
+        var code: SecStaticCode?
+        var requirement: SecRequirement?
+        guard SecStaticCodeCreateWithPath(app as CFURL, [], &code) == errSecSuccess, let code,
+              SecRequirementCreateWithString(releaseRequirement as CFString, [], &requirement) == errSecSuccess,
+              let requirement else { return false }
+        let flags = SecCSFlags(rawValue: kSecCSCheckAllArchitectures | kSecCSStrictValidate | kSecCSCheckNestedCode)
+        return SecStaticCodeCheckValidity(code, flags, requirement) == errSecSuccess
+    }
+
+    private static func run(_ tool: String, _ arguments: [String]) async throws {
+        let process = Process()
+        process.executableURL = URL(filePath: tool)
+        process.arguments = arguments
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            process.terminationHandler = { process in
+                if process.terminationStatus == 0 {
+                    continuation.resume()
+                } else {
+                    continuation.resume(throwing: InstallError.archive)
+                }
+            }
+            do { try process.run() } catch { continuation.resume(throwing: error) }
+        }
+    }
+
+    /// Opens the new copy once this one has quit.
+    private func relaunch(_ app: URL) {
         let process = Process()
         process.executableURL = URL(filePath: "/bin/sh")
-        // The installer quits this process: its output goes to a file, not
-        // to a pipe that would close under it.
-        process.arguments = ["-c", "curl -fsSL \"$1\" | BLABLABLA_VERSION=\"$2\" /bin/sh > \"$3\" 2>&1", "sh",
-                             installer, version, log]
-        do {
-            try process.run()
-            Log.write("update: installing \(version), see \(log)")
-        } catch {
-            Log.write("update: installer did not start: \(error)")
-        }
+        process.arguments = ["-c", "while /bin/kill -0 \"$1\" 2>/dev/null; do /bin/sleep 0.2; done; /usr/bin/open \"$2\"",
+                             "sh", String(ProcessInfo.processInfo.processIdentifier), app.path]
+        try? process.run()
+        NSApp.terminate(nil)
     }
 }
 
