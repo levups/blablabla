@@ -1,0 +1,24 @@
+# Changements
+
+## 1.0.0
+
+Première version publique.
+
+- **Dictée sur le Mac** avec le moteur de reconnaissance vocale de macOS 27 : ni la voix ni le
+  texte ne quittent la machine. Le micro s'ouvre en 40 ms, le texte final est prêt environ
+  60 ms après ↩︎.
+- **⌃⌥⇧Espace** pour dicter (raccourci modifiable dans les réglages), **↩︎** insère dans l'app
+  où vous écriviez sans jamais rien envoyer, **⎋** annule. Garder le raccourci enfoncé puis
+  le relâcher insère aussi.
+- **Pastille Liquid Glass** en bas de l'écran : forme d'onde qui suit la voix, texte qui
+  s'écrit caractère par caractère au rythme de l'écran (120 Hz sur ProMotion).
+- **Insertion** par le presse-papiers, qui retrouve son contenu d'avant une fois le texte
+  collé. Sans l'autorisation Accessibilité, le texte reste copié et Blablabla le dit.
+- **Historique** dans la barre des menus et dans sa fenêtre (recherche, copie, suppression),
+  texte seulement.
+- **Mots personnalisés** pour le jargon, les noms propres et les sigles.
+- **Premier lancement guidé** : autorisations Micro et Accessibilité, téléchargement du modèle
+  de dictée, ouverture à la connexion.
+- **Changement de micro** en pleine dictée (AirPods, micro USB) sans perdre la dictée.
+- **Mises à jour** : Blablabla signale une nouvelle version et l'installe sur demande. Toutes
+  les versions sont signées avec la même clé : macOS garde les autorisations.
