@@ -4,16 +4,26 @@ import SwiftUI
 /// Floating Liquid Glass pill at the bottom of the screen: a waveform
 /// following the voice, and optionally the live text. Never takes focus or
 /// the mouse.
+///
+/// Three layers: a coloured aura that breathes with the voice, the system's
+/// clear Liquid Glass over it (so the glass refracts colour, not just a
+/// blurred desktop), and the content with a specular edge on top.
 final class Overlay {
     private let panel: NSPanel
     private let size: NSSize
     private let glass: NSGlassEffectView
     private let host: NSView
+    private let aura: NSView
+
+    /// Room around the pill for the aura's glow.
+    private static let margin: CGFloat = 32
 
     init(live: LiveText, showText: Bool, waveform: Bool = true) {
         size = showText ? NSSize(width: 640, height: 80) : NSSize(width: 236, height: 60)
+        let margin = Self.margin
+        let panelSize = NSSize(width: size.width + 2 * margin, height: size.height + 2 * margin)
         panel = NSPanel(
-            contentRect: NSRect(origin: .zero, size: size),
+            contentRect: NSRect(origin: .zero, size: panelSize),
             styleMask: [.nonactivatingPanel, .borderless],
             backing: .buffered, defer: false)
         panel.level = .statusBar
@@ -23,34 +33,42 @@ final class Overlay {
         panel.ignoresMouseEvents = true
         panel.hidesOnDeactivate = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
-        let view = OverlayView(live: live, showText: showText, waveform: waveform, size: size)
-        let host = NSHostingView(rootView: view)
+
+        let aura = NSHostingView(rootView: Aura(live: live, size: size, animated: waveform))
+        aura.sizingOptions = []
+        aura.frame = NSRect(origin: .zero, size: panelSize)
+
+        let host = NSHostingView(rootView: OverlayView(live: live, showText: showText, waveform: waveform, size: size))
         host.sizingOptions = []
         host.frame = NSRect(origin: .zero, size: size)
-        // AppKit's own Liquid Glass, the material of the menu bar and
-        // Control Center: refracts what is behind the pill, adapts to light
-        // and dark content.
-        let glass = NSGlassEffectView(frame: NSRect(origin: .zero, size: size))
-        glass.cornerRadius = size.height / 2
-        // `.clear` is the see-through variant (the regular one frosts heavily).
-        glass.style = .clear
         host.wantsLayer = true
         host.layer?.backgroundColor = NSColor.clear.cgColor
+
+        // AppKit's own Liquid Glass; `.clear` is the see-through variant, so
+        // the aura beneath shows through it, refracted.
+        let glass = NSGlassEffectView(frame: NSRect(origin: NSPoint(x: margin, y: margin), size: size))
+        glass.cornerRadius = size.height / 2
+        glass.style = .clear
         glass.contentView = host
-        // The panel keeps the full size; the glass inside it morphs from a
-        // circle to the pill and back.
-        let container = NSView(frame: NSRect(origin: .zero, size: size))
+
+        let container = NSView(frame: NSRect(origin: .zero, size: panelSize))
+        container.addSubview(aura)
         container.addSubview(glass)
         panel.contentView = container
         self.glass = glass
         self.host = host
+        self.aura = aura
     }
+
+    /// The pill's place in the panel.
+    private var pill: NSRect { NSRect(origin: NSPoint(x: Self.margin, y: Self.margin), size: size) }
 
     /// The glass as a circle in the middle of the pill.
     private var dot: NSRect {
-        NSRect(x: (size.width - size.height) / 2, y: 0, width: size.height, height: size.height)
+        NSRect(x: Self.margin + (size.width - size.height) / 2, y: Self.margin, width: size.height, height: size.height)
     }
 
+    /// Fast start, long soft landing: how macOS opens its own panels.
     private static let morph = CAMediaTimingFunction(controlPoints: 0.16, 1, 0.3, 1)
 
     /// Self-test aid: the pill's view drawn into a PNG (without the glass
@@ -65,25 +83,30 @@ final class Overlay {
     func show() {
         let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main
         if let frame = screen?.visibleFrame {
-            panel.setFrameOrigin(NSPoint(x: frame.midX - size.width / 2, y: frame.minY + 56))
+            panel.setFrameOrigin(NSPoint(x: frame.midX - panel.frame.width / 2, y: frame.minY + 56 - Self.margin))
         }
         panel.alphaValue = 0
         glass.frame = dot
         host.alphaValue = 0
+        aura.alphaValue = 0
         panel.orderFrontRegardless()
-        let full = NSRect(origin: .zero, size: size)
+        let (glass, host, aura, pill) = (self.glass, self.host, self.aura, self.pill)
         NSAnimationContext.runAnimationGroup { context in
-            context.duration = 0.42
+            context.duration = 0.5
             context.timingFunction = Self.morph
             context.allowsImplicitAnimation = true
             panel.animator().alphaValue = 1
-            glass.animator().frame = full
+            glass.animator().frame = pill
         }
-        // The content fades in once the pill has mostly opened.
-        let host = self.host
+        // Content and aura follow once the pill has mostly opened.
         Task {
-            try? await Task.sleep(for: .milliseconds(120))
-            await NSAnimationContext.runAnimationGroup { $0.duration = 0.25; host.animator().alphaValue = 1 }
+            try? await Task.sleep(for: .milliseconds(110))
+            await NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0.35
+                context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                host.animator().alphaValue = 1
+                aura.animator().alphaValue = 1
+            }
         }
     }
 
@@ -101,13 +124,14 @@ final class Overlay {
 
     /// Folds back into a circle and fades away.
     func hide() {
-        let (panel, glass, host, dot) = (self.panel, self.glass, self.host, self.dot)
+        let (panel, glass, host, aura, dot) = (self.panel, self.glass, self.host, self.aura, self.dot)
         Task {
             await NSAnimationContext.runAnimationGroup { context in
-                context.duration = 0.26
-                context.timingFunction = CAMediaTimingFunction(name: .easeIn)
+                context.duration = 0.28
+                context.timingFunction = CAMediaTimingFunction(controlPoints: 0.4, 0, 0.8, 0.4)
                 context.allowsImplicitAnimation = true
                 host.animator().alphaValue = 0
+                aura.animator().alphaValue = 0
                 glass.animator().frame = dot
                 panel.animator().alphaValue = 0
             }
@@ -126,7 +150,7 @@ private struct OverlayView: View {
         HStack(spacing: 16) {
             if waveform {
                 Waveform(live: live)
-                    .frame(width: showText ? 132 : 188, height: 34)
+                    .frame(width: showText ? 120 : 188, height: 34)
             } else {
                 Image(systemName: "doc.on.clipboard")
                     .font(.system(size: 18, weight: .medium))
@@ -135,7 +159,7 @@ private struct OverlayView: View {
             if showText {
                 if waveform {
                     FlowingText(live: live)
-                        .frame(height: 44)
+                        .frame(height: FlowingText.height)
                 } else {
                     Text(live.final)
                         .font(.system(size: 15, weight: .medium))
@@ -144,23 +168,24 @@ private struct OverlayView: View {
                 }
             }
         }
-        .padding(.horizontal, 22)
-        .padding(.vertical, 13)
+        .padding(.leading, 22)
+        .padding(.trailing, 30)
         .frame(width: size.width, height: size.height)
-        .overlay { Rim(live: live, animated: waveform) }
+        .overlay { Edge(live: live, animated: waveform) }
     }
 }
 
 /// Live text written out character by character, left to right and line
 /// after line, redrawn every display frame (120 Hz on ProMotion). The whole
 /// text is laid out up front, so words never jump lines while typing; each
-/// character rises in from a blur. Two lines show; when the cursor reaches a
-/// third, the text glides up.
+/// character rises in from a blur. A single line sits centred; two lines
+/// fill the space; past that the text glides up.
 private struct FlowingText: View {
     let live: LiveText
 
     static let font = Font.system(size: 16, weight: .medium)
     static let visibleLines = 2
+    static let height: CGFloat = 46
 
     var body: some View {
         if live.target.isEmpty {
@@ -173,67 +198,86 @@ private struct FlowingText: View {
                 Text(live.target)
                     .font(Self.font)
                     .textRenderer(TypingRenderer(revealed: live.revealed(at: timeline.date),
-                                                 visibleLines: Self.visibleLines))
+                                                 visibleLines: Self.visibleLines, height: Self.height))
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
             .clipped()
             .mask {
-                LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.12),
-                                       .init(color: .black, location: 1)],
+                LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.1),
+                                       .init(color: .black, location: 0.9), .init(color: .clear, location: 1)],
                                startPoint: .top, endPoint: .bottom)
             }
         }
     }
 }
 
-/// Draws the first `revealed` glyphs of a laid-out text: the last few fade
-/// and rise in from a blur, the rest are not drawn. Scrolls so the cursor's
-/// line is the last visible one, easing in over the line's first glyphs.
+/// Draws the glyphs of a laid-out text up to `revealed` (a position in the
+/// text, in the same UTF-16 units as the layout's character indices): the
+/// last few fade and rise in from a blur, the rest are not drawn. Positions
+/// come from each glyph's own character index, so spaces and line breaks
+/// that draw nothing never shift the cursor.
 private struct TypingRenderer: TextRenderer {
     var revealed: Double
     var visibleLines: Int
+    var height: CGFloat
+
+    private struct LineInfo {
+        var start: Double
+        var top: CGFloat
+        var bottom: CGFloat
+    }
 
     func draw(layout: Text.Layout, in context: inout GraphicsContext) {
-        // Where is the cursor: which line, how far into it.
-        var index = 0.0
-        var cursorLine = 0
-        var glyphsIntoLine = 0.0
-        var lineTops: [CGFloat] = []
-        for (number, line) in layout.enumerated() {
-            lineTops.append(line.typographicBounds.rect.minY)
-            let count = Double(line.reduce(0) { $0 + $1.count })
-            if revealed >= index { cursorLine = number; glyphsIntoLine = revealed - index }
-            index += count
+        guard let origin = layout.first?.first?.characterIndices.first else { return }
+        func position(_ slice: Text.Layout.RunSlice) -> Double? {
+            slice.characterIndices.first.map { Double(origin.distance(to: $0)) }
         }
-        // Scroll so the cursor's line is the last visible one, gliding over
-        // the first glyphs typed on a new line.
-        var scroll: CGFloat = 0
-        let firstVisible = cursorLine - visibleLines + 1
-        if firstVisible > 0 {
-            let from = lineTops[firstVisible - 1]
-            let to = lineTops[firstVisible]
-            let t = min(1, glyphsIntoLine / 8)
-            let eased = t * t * (3 - 2 * t) // smoothstep
-            scroll = from + (to - from) * eased
-        }
-        context.translateBy(x: 0, y: -scroll)
 
-        index = 0
+        var lines: [LineInfo] = []
+        for line in layout {
+            let start = line.lazy.flatMap { $0 }.compactMap(position).first ?? .infinity
+            let bounds = line.typographicBounds.rect
+            lines.append(LineInfo(start: start, top: bounds.minY, bottom: bounds.maxY))
+        }
+        guard !lines.isEmpty else { return }
+
+        // The cursor's line: the last one that starts at or before it.
+        let cursor = lines.lastIndex { $0.start <= revealed } ?? 0
+        let intoLine = max(0, revealed - lines[cursor].start)
+
+        // Vertical offset that frames lines up to `last`: the last
+        // `visibleLines` of them, centred in the height.
+        func offset(framing last: Int) -> CGFloat {
+            let first = max(0, last - visibleLines + 1)
+            let block = lines[last].bottom - lines[first].top
+            return (height - block) / 2 - lines[first].top
+        }
+        // Moving to a new line glides over its first characters.
+        var y = offset(framing: cursor)
+        if cursor > 0 {
+            let t = min(1, intoLine / 10)
+            let eased = t * t * t * (t * (6 * t - 15) + 10) // smootherstep
+            let from = offset(framing: cursor - 1)
+            y = from + (y - from) * eased
+        }
+        context.translateBy(x: 0, y: y)
+
         for line in layout {
             for run in line {
                 for slice in run {
-                    let progress = min(1, max(0, (revealed - index) / LiveText.fadeSpan))
-                    index += 1
+                    guard let at = position(slice) else { continue }
+                    let progress = min(1, max(0, (revealed - at) / LiveText.fadeSpan))
                     guard progress > 0 else { continue }
                     if progress >= 1 {
                         context.draw(slice)
                         continue
                     }
+                    let eased = 1 - pow(1 - progress, 3)
                     var glyph = context
-                    glyph.opacity = progress
-                    glyph.translateBy(x: 0, y: (1 - progress) * 6)
-                    glyph.addFilter(.blur(radius: (1 - progress) * 4))
+                    glyph.opacity = eased
+                    glyph.translateBy(x: 0, y: (1 - eased) * 7)
+                    glyph.addFilter(.blur(radius: (1 - eased) * 5))
                     glyph.draw(slice)
                 }
             }
@@ -241,22 +285,54 @@ private struct TypingRenderer: TextRenderer {
     }
 }
 
-/// A glowing violet-to-coral outline, so the pill stands out on any
-/// background; it breathes with the voice.
-private struct Rim: View {
+/// The colour beneath the glass: a soft violet-to-coral glow, slowly
+/// turning, brighter when the voice is louder. The glass refracts it, which
+/// gives the pill its colour and depth on any background.
+private struct Aura: View {
+    let live: LiveText
+    let size: NSSize
+    let animated: Bool
+
+    var body: some View {
+        TimelineView(.animation(paused: !animated)) { timeline in
+            let t = timeline.date.timeIntervalSinceReferenceDate
+            let loudness = animated ? Double(live.levels.suffix(10).max() ?? 0) : 0.3
+            Capsule()
+                .fill(AngularGradient(colors: Waveform.colors + [Waveform.colors[0]], center: .center,
+                                      angle: .degrees(t * 30)))
+                .frame(width: size.width - 12, height: size.height - 8)
+                .blur(radius: 20)
+                .opacity(0.45 + 0.4 * loudness)
+                .scaleEffect(1 + 0.03 * loudness)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .allowsHitTesting(false)
+    }
+}
+
+/// The glass edge: a bright specular line along the top, as on a pane of
+/// glass catching the light, and a thin violet-to-coral rim that turns
+/// slowly.
+private struct Edge: View {
     let live: LiveText
     let animated: Bool
 
     var body: some View {
         TimelineView(.animation(paused: !animated)) { timeline in
-            let loudness = Double(live.levels.suffix(8).max() ?? 0)
-            let breath = animated ? 0.5 + 0.5 * sin(timeline.date.timeIntervalSinceReferenceDate * 2.4) : 1
-            let shape = Capsule().inset(by: 1)
-            let gradient = AngularGradient(colors: Waveform.colors + [Waveform.colors[0]], center: .center,
-                                           angle: .degrees(timeline.date.timeIntervalSinceReferenceDate * 40))
+            let t = timeline.date.timeIntervalSinceReferenceDate
+            let shape = Capsule().inset(by: 0.75)
             ZStack {
-                shape.stroke(gradient, lineWidth: 3).blur(radius: 6).opacity(0.35 + 0.45 * loudness)
-                shape.stroke(gradient, lineWidth: 1.5).opacity(0.65 + 0.2 * breath)
+                shape.stroke(AngularGradient(colors: Waveform.colors + [Waveform.colors[0]], center: .center,
+                                             angle: .degrees(t * 40)),
+                             lineWidth: 1)
+                    .opacity(0.55)
+                shape.stroke(LinearGradient(stops: [.init(color: .white.opacity(0.85), location: 0),
+                                                    .init(color: .white.opacity(0.15), location: 0.35),
+                                                    .init(color: .clear, location: 0.6),
+                                                    .init(color: .white.opacity(0.25), location: 1)],
+                                            startPoint: .top, endPoint: .bottom),
+                             lineWidth: 1.2)
+                    .blendMode(.plusLighter)
             }
         }
         .allowsHitTesting(false)

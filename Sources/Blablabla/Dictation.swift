@@ -21,36 +21,53 @@ final class LiveText {
 
     /// The text being typed out on screen (`text` as of its last change).
     private(set) var target = ""
-    // The typing cursor is a pure function of time, so the overlay can draw
-    // it at the display's full frame rate: from `revealBase` characters at
-    // `revealTime`, advancing `revealRate` characters per second.
-    @ObservationIgnored private var revealBase = 0.0
-    @ObservationIgnored private var revealTime = Date.now
-    @ObservationIgnored private var revealRate = 30.0
 
     /// Characters over which a typed character fades in.
     static let fadeSpan = 3.0
+    /// Stiffness of the typing cursor's spring (per second): a new block is
+    /// about 90 % typed after 4 / `stiffness` seconds.
+    static let stiffness = 6.5
 
-    /// How many characters of `target` are typed at `date` (fractional: the
-    /// next character is part-way in). It runs `fadeSpan` past the end, so
-    /// the last characters always finish fading in and end up sharp.
-    func revealed(at date: Date) -> Double {
-        min(Double(target.count) + Self.fadeSpan,
-            revealBase + revealRate * max(0, date.timeIntervalSince(revealTime)))
+    // The typing cursor, in UTF-16 units like the text layout's character
+    // indices, follows a critically damped spring towards the end of
+    // `target`: it speeds up, then settles, like a window opening. Each
+    // segment is a closed form in time, so the overlay can draw it at the
+    // display's full frame rate; a new block starts a new segment from the
+    // current position and speed, so the motion never jerks.
+    @ObservationIgnored private var segmentStart = Date.now
+    @ObservationIgnored private var segmentFrom = 0.0
+    @ObservationIgnored private var segmentSpeed = 0.0
+    @ObservationIgnored private var segmentTo = 0.0
+
+    private func cursor(at date: Date) -> (position: Double, speed: Double) {
+        let ω = Self.stiffness
+        let τ = max(0, date.timeIntervalSince(segmentStart))
+        let c1 = segmentFrom - segmentTo
+        let c2 = segmentSpeed + ω * c1
+        let decay = exp(-ω * τ)
+        return (segmentTo + (c1 + c2 * τ) * decay, (c2 - ω * (c1 + c2 * τ)) * decay)
     }
 
-    /// The engine sends text in blocks about once a second: type each block
-    /// out so it is done just before the next one arrives. A revised guess
-    /// keeps the characters that did not change.
+    /// The typing cursor at `date`. It aims `fadeSpan` past the end, so the
+    /// last characters always finish fading in and end up sharp.
+    func revealed(at date: Date) -> Double {
+        min(segmentTo, max(0, cursor(at: date).position))
+    }
+
+    /// The engine sends text in blocks about once a second. A revised guess
+    /// keeps the characters that did not change; characters already sharp
+    /// never step back into their fade.
     private func retarget() {
         let new = text
         guard new != target else { return }
         let now = Date.now
-        let kept = Double(new.commonPrefix(with: target).count)
-        // Characters already sharp stay sharp: never step back into their fade.
-        revealBase = min(revealed(at: now), kept + Self.fadeSpan)
-        revealTime = now
-        revealRate = max(28, (Double(new.count) - revealBase) / 0.7)
+        let current = cursor(at: now)
+        let kept = Double(new.commonPrefix(with: target).utf16.count) + Self.fadeSpan
+        let position = min(revealed(at: now), kept)
+        segmentStart = now
+        segmentFrom = position
+        segmentSpeed = position < current.position ? 0 : max(0, current.speed)
+        segmentTo = Double(new.utf16.count) + Self.fadeSpan
         target = new
     }
 
