@@ -410,8 +410,9 @@ nonisolated final class Feeder: @unchecked Sendable {
         }
     }
 
-    /// RMS per slice, mapped from dBFS (-55…0) to 0…1 on a gentle curve, so
-    /// normal speech fills about two thirds and only loud peaks reach the top.
+    /// RMS per slice, mapped from dBFS (-50…-10) to 0…1: room noise stays
+    /// near the floor, normal speech (about -30 dBFS) fills half the
+    /// waveform's height and a raised voice reaches the top.
     private func measure(_ buffer: AVAudioPCMBuffer) {
         guard let samples = buffer.floatChannelData?[0] else { return }
         let count = Int(buffer.frameLength)
@@ -423,8 +424,7 @@ nonisolated final class Feeder: @unchecked Sendable {
             for i in start..<end { sum += samples[i] * samples[i] }
             let rms = (sum / Float(end - start)).squareRoot()
             let db = 20 * log10(max(rms, 1e-7))
-            let linear = min(1, max(0, (db + 55) / 55))
-            levels.yield(pow(linear, 1.5))
+            levels.yield(min(1, max(0, (db + 50) / 40)))
             start = end
         }
     }
