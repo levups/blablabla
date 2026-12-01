@@ -31,8 +31,45 @@ enum Inserter {
             Log.write("insert: no Accessibility permission, text left on the clipboard")
             return .leftOnClipboard
         }
-        Paste(text: text, board: board).run()
+        // Dictating right after a word or a full stop: add the space a
+        // typist would.
+        let pasted = needsSpace(after: characterBeforeCaret()) ? " " + text : text
+        Paste(text: pasted, board: board).run()
         return .pasted
+    }
+
+    /// Whether text that follows `character` needs a space first: after a
+    /// letter, a digit or punctuation ending a word, but not at the start of
+    /// a field, after a space or a line break, an apostrophe, an opening
+    /// bracket or quote, a slash or a dash.
+    nonisolated static func needsSpace(after character: Character?) -> Bool {
+        guard let character, !character.isWhitespace else { return false }
+        return !"([{«“‘\"'’/-–—@#".contains(character)
+    }
+
+    /// The character just before the caret in the focused text field, read
+    /// through Accessibility (best effort: apps that do not expose it, or
+    /// take more than 150 ms to answer, give nil and get no space).
+    static func characterBeforeCaret() -> Character? {
+        let system = AXUIElementCreateSystemWide()
+        AXUIElementSetMessagingTimeout(system, 0.15)
+        var focused: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(system, kAXFocusedUIElementAttribute as CFString, &focused) == .success,
+              let focused, CFGetTypeID(focused) == AXUIElementGetTypeID() else { return nil }
+        let element = focused as! AXUIElement
+        AXUIElementSetMessagingTimeout(element, 0.15)
+        var rangeValue: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, kAXSelectedTextRangeAttribute as CFString, &rangeValue) == .success,
+              let rangeValue, CFGetTypeID(rangeValue) == AXValueGetTypeID() else { return nil }
+        var selection = CFRange()
+        guard AXValueGetValue(rangeValue as! AXValue, .cfRange, &selection), selection.location > 0 else { return nil }
+        var previous = CFRange(location: selection.location - 1, length: 1)
+        guard let parameter = AXValueCreate(.cfRange, &previous) else { return nil }
+        var string: CFTypeRef?
+        guard AXUIElementCopyParameterizedAttributeValue(
+            element, kAXStringForRangeParameterizedAttribute as CFString, parameter, &string) == .success
+        else { return nil }
+        return (string as? String)?.last
     }
 }
 

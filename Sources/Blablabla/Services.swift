@@ -164,3 +164,48 @@ enum AppIcons {
         return icon
     }
 }
+
+/// Soft system sounds: a dictation starts, its text goes in. Off in Settings.
+enum Feedback {
+    enum Sound {
+        case start, inserted
+
+        var name: String {
+            switch self {
+            case .start: "Pop"
+            case .inserted: "Tink"
+            }
+        }
+    }
+
+    private static var cache: [String: NSSound] = [:]
+
+    static func play(_ sound: Sound) {
+        guard Preferences.sounds else { return }
+        let player = cache[sound.name] ?? NSSound(named: sound.name)
+        guard let player else { return }
+        cache[sound.name] = player
+        player.volume = 0.25
+        player.stop()
+        player.play()
+    }
+}
+
+/// The dictation language: French unless chosen otherwise in Settings,
+/// among the languages macOS can transcribe on device.
+enum Language {
+    static let fallback = "fr_FR"
+
+    static var current: Locale {
+        Locale(identifier: UserDefaults.standard.string(forKey: "language") ?? fallback)
+    }
+
+    static func set(_ identifier: String) {
+        UserDefaults.standard.set(identifier, forKey: "language")
+    }
+
+    /// "Français (France)", "Anglais (États-Unis)": names in the app's language.
+    static func name(_ locale: Locale) -> String {
+        Locale(identifier: "fr_FR").localizedString(forIdentifier: locale.identifier) ?? locale.identifier
+    }
+}

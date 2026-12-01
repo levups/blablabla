@@ -10,6 +10,9 @@ la machine.
    **⎋** annule.
 3. Garder le raccourci enfoncé et le relâcher insère aussi (mode talkie-walkie).
 
+Dicté juste après un mot, le texte arrive avec l'espace qui manquait. La langue de dictée se
+choisit dans les réglages (français par défaut), comme les sons discrets du début et de la fin.
+
 La barre des menus garde l'historique des dictées (texte seulement, jamais l'audio) : un clic
 en recopie une. On y ajoute aussi des mots personnalisés (noms propres, jargon, sigles) que la
 dictée reconnaîtra mieux.
