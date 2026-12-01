@@ -75,6 +75,8 @@ final class HistoryPicker {
         panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient]
+        // Dark glass and white text in light mode too, as the dictation pill.
+        panel.appearance = NSAppearance(named: .darkAqua)
 
         model.paste = { [weak self] entry in self?.paste(entry) }
         model.copy = { [weak self] entry in self?.copy(entry) }
@@ -84,6 +86,7 @@ final class HistoryPicker {
 
         let glass = NSGlassEffectView(frame: NSRect(origin: .zero, size: Self.size))
         glass.cornerRadius = 26
+        glass.tintColor = Overlay.tint
         glass.contentView = host
         panel.contentView = glass
 

@@ -18,6 +18,10 @@ final class Overlay {
     /// Room around the pill for the aura's glow.
     private static let margin: CGFloat = 32
 
+    /// Darkens the glass so white text stands out on any background, while
+    /// the aura still shows through.
+    static let tint = NSColor(white: 0.06, alpha: 0.8)
+
     init(live: LiveText, showText: Bool, waveform: Bool = true, symbol: String = "doc.on.clipboard") {
         size = showText ? NSSize(width: 640, height: 80) : NSSize(width: 236, height: 60)
         let margin = Self.margin
@@ -33,6 +37,9 @@ final class Overlay {
         panel.ignoresMouseEvents = true
         panel.hidesOnDeactivate = false
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+        // Always dark glass and white text, whatever the system appearance
+        // and whatever lies behind: readable on a white page as on a dark one.
+        panel.appearance = NSAppearance(named: .darkAqua)
 
         let aura = NSHostingView(rootView: Aura(live: live, size: size, animated: waveform))
         aura.sizingOptions = []
@@ -49,6 +56,7 @@ final class Overlay {
         let glass = NSGlassEffectView(frame: NSRect(origin: NSPoint(x: margin, y: margin), size: size))
         glass.cornerRadius = size.height / 2
         glass.style = .clear
+        glass.tintColor = Self.tint
         glass.contentView = host
 
         let container = NSView(frame: NSRect(origin: .zero, size: panelSize))
@@ -184,7 +192,7 @@ private struct FlowingText: View {
         if live.target.isEmpty {
             Text("Je t'écoute…")
                 .font(Self.font)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(.white.opacity(0.85))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         } else {
             TimelineView(.animation(minimumInterval: Motion.textInterval, paused: !live.typing)) { timeline in
@@ -327,7 +335,7 @@ private struct Edge: View {
                 shape.stroke(AngularGradient(colors: Waveform.colors + [Waveform.colors[0]], center: .center,
                                              angle: .degrees(t * 40)),
                              lineWidth: 1)
-                    .opacity(0.3)
+                    .opacity(0.6)
                 shape.stroke(LinearGradient(stops: [.init(color: .white.opacity(0.85), location: 0),
                                                     .init(color: .white.opacity(0.15), location: 0.35),
                                                     .init(color: .clear, location: 0.6),
