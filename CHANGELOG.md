@@ -1,5 +1,9 @@
 # Changements
 
+## Prochaine version
+
+- **Pastille et historique plus lisibles** : verre plus sombre et texte blanc, en mode clair comme en mode sombre, quel que soit le fond.
+
 ## 1.2.0 — 1er décembre 2026
 
 - **L'historique au clavier** : ⌃⌥⇧H (réglable, désactivable) ouvre un panneau au-dessus de l'app en cours. On tape pour chercher, ↑↓ pour choisir, ↩︎ colle la dictée là où était le curseur, ⌘↩︎ la copie, ⌘⌫ la supprime, ⇧⌘⌫ efface tout l'historique.
