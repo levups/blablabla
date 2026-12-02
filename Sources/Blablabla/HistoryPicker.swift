@@ -166,6 +166,24 @@ final class PickerModel {
 
     var selected: History.Entry? { results.first { $0.id == selection } }
 
+    /// "128 dictées · 4 210 mots · environ 1 h 20 gagnée", against typing
+    /// at 40 words a minute (dictations before 1.2 count no time saved).
+    var summary: String {
+        let done = entries.filter { $0.cancelled != true }
+        let words = done.reduce(0) { $0 + $1.words }
+        let saved = done.reduce(0.0) { total, entry in
+            guard let seconds = entry.seconds else { return total }
+            return total + max(0, Double(entry.words) / 40 * 60 - seconds)
+        }
+        var parts = ["\(done.count) dictée\(done.count > 1 ? "s" : "")",
+                     "\(words.formatted()) mot\(words > 1 ? "s" : "")"]
+        if saved >= 60 {
+            let duration = Duration.seconds(saved).formatted(.units(allowed: [.hours, .minutes], width: .narrow))
+            parts.append("environ \(duration) gagnée\(saved >= 120 ? "s" : "")")
+        }
+        return parts.joined(separator: " · ")
+    }
+
     func load() {
         entries = History.all()
         confirmingClear = false
@@ -211,6 +229,13 @@ private struct PickerView: View {
                     .textFieldStyle(.plain)
                     .font(.system(size: 20))
                     .focused($searching)
+                if !model.entries.isEmpty {
+                    Text(model.summary)
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .fixedSize()
+                }
             }
             .padding(.horizontal, 20)
             .frame(height: 58)
@@ -241,7 +266,7 @@ private struct PickerView: View {
             ScrollView {
                 LazyVStack(spacing: 2) {
                     ForEach(model.results) { entry in
-                        PickerRow(entry: entry, selected: entry.id == model.selection)
+                        PickerRow(entry: entry, selected: entry.id == model.selection) { model.delete(entry) }
                             .id(entry.id)
                             .onTapGesture { model.paste?(entry) }
                             .onHover { if $0 { model.selection = entry.id } }
@@ -268,8 +293,10 @@ private struct PickerView: View {
                 Label("Effacer les \(model.entries.count) dictées de ce Mac ?", systemImage: "trash")
                     .foregroundStyle(.red)
                 Spacer()
-                Hint(key: "↩︎", label: "effacer")
-                Hint(key: "⎋", label: "annuler")
+                Button { model.clear() } label: { Hint(key: "↩︎", label: "effacer") }
+                    .buttonStyle(.plain)
+                Button { model.confirmingClear = false } label: { Hint(key: "⎋", label: "annuler") }
+                    .buttonStyle(.plain)
             }
         } else {
             HStack(spacing: 14) {
@@ -277,7 +304,11 @@ private struct PickerView: View {
                 Hint(key: "⌘↩︎", label: "copier")
                 Hint(key: "⌘⌫", label: "supprimer")
                 Spacer()
-                Hint(key: "⇧⌘⌫", label: "tout effacer")
+                Button { if !model.entries.isEmpty { model.confirmingClear = true } } label: {
+                    Hint(key: "⇧⌘⌫", label: "tout effacer")
+                }
+                .buttonStyle(.plain)
+                .help("Effacer toutes les dictées de ce Mac")
                 Hint(key: "⎋", label: "fermer")
             }
         }
@@ -304,6 +335,7 @@ private struct Hint: View {
 private struct PickerRow: View {
     let entry: History.Entry
     let selected: Bool
+    let delete: () -> Void
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -333,6 +365,15 @@ private struct PickerRow: View {
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
             }
+
+            // On the row under the pointer or the keyboard selection: delete with the mouse too.
+            Button("Supprimer", systemImage: "trash", action: delete)
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+                .foregroundStyle(.secondary)
+                .help("Supprimer cette dictée (⌘⌫)")
+                .opacity(selected ? 1 : 0)
+                .disabled(!selected)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 9)

@@ -92,9 +92,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if recent.contains(where: { $0.cancelled != true }) {
             add(menu, "Coller la dernière dictée", #selector(pasteLast), symbol: "doc.on.clipboard")
         }
-        let search = Shortcut.history.map { "Rechercher et coller (\($0.label))…" } ?? "Rechercher et coller…"
-        add(menu, search, #selector(openPicker), symbol: "magnifyingglass")
-        add(menu, "Tout l'historique…", #selector(openHistory), key: "h", symbol: "clock.arrow.circlepath")
+        // The same panel as the history shortcut: search, then ↩︎ pastes where the cursor was.
+        let history = Shortcut.history.map { "Historique (\($0.label))…" } ?? "Historique…"
+        add(menu, history, #selector(openPicker), key: "h", symbol: "clock.arrow.circlepath")
         menu.addItem(.separator())
         add(menu, "Mots personnalisés…", #selector(openVocabulary), symbol: "character.book.closed")
         add(menu, "Réglages…", #selector(openSettings), key: ",", symbol: "gearshape")
@@ -155,8 +155,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
     }
-
-    @objc private func openHistory() { HistoryWindow.shared.show() }
 
     @objc private func openPicker() { HistoryPicker.shared.show() }
 

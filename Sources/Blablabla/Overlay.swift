@@ -328,8 +328,8 @@ private struct Aura: View {
     }
 }
 
-/// The glass edge: a bright specular line along the top, as on a pane of
-/// glass catching the light, and a thin, faint coloured rim that turns
+/// The glass edge: an even white line all around, the same width and
+/// brightness top and bottom, and a thin, faint coloured rim that turns
 /// slowly.
 private struct Edge: View {
     let live: LiveText
@@ -344,12 +344,7 @@ private struct Edge: View {
                                              angle: .degrees(t * 40)),
                              lineWidth: 1)
                     .opacity(0.6)
-                shape.stroke(LinearGradient(stops: [.init(color: .white.opacity(0.85), location: 0),
-                                                    .init(color: .white.opacity(0.15), location: 0.35),
-                                                    .init(color: .clear, location: 0.6),
-                                                    .init(color: .white.opacity(0.25), location: 1)],
-                                            startPoint: .top, endPoint: .bottom),
-                             lineWidth: 1.2)
+                shape.stroke(.white.opacity(0.3), lineWidth: 1)
                     .blendMode(.plusLighter)
             }
         }
