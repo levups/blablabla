@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.4 — 2 December 2026
+
+- **Dictation works with multi-input audio interfaces**: with an interface such as a Lewitt CONNECT 2 (4 input channels), the waveform moved but the text always came out empty. Blablabla now mixes the channels that carry sound into one.
+- **Choose the microphone** in Settings › Dictation: the system default (as in System Settings › Sound), or a given one. While the chosen one is unplugged, Blablabla uses the system default.
+
 ## 1.4.3 — 2 December 2026
 
 - **The welcome window no longer gets lost behind System Settings**: while you set Blablabla up, it has a Dock icon (and shows in ⌘Tab), and the window comes back by itself as soon as you allow the microphone or Accessibility. The icon goes away when the window closes.
