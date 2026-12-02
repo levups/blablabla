@@ -89,10 +89,18 @@ enum History {
 enum Vocabulary {
     static let url = History.directory.appending(path: "vocabulary.txt")
 
-    static let defaults = """
-        # Un mot ou une expression par ligne. Les lignes en # sont ignorées.
-        # Un mot mal compris : « entendu => écrit », par exemple « poule request => pull request ».
-        # Pris en compte dès la dictée suivante.
+    /// The comment at the top of the file, in the app's language.
+    static var header: String {
+        String(localized: "# One word or phrase per line. Lines starting with # are ignored.") + "\n"
+            + String(localized: "# A misheard word: “heard => written”, for example “pool request => pull request”.")
+            + "\n"
+    }
+
+    static var defaults: String {
+        header + String(localized: "# Used from the next dictation on.") + "\n" + starterWords
+    }
+
+    private static let starterWords = """
         pull request
         merge request
         commit
@@ -127,8 +135,6 @@ enum Vocabulary {
     }
 
     static func save(_ words: [String]) {
-        let header = "# Un mot ou une expression par ligne. Les lignes en # sont ignorées.\n"
-            + "# Un mot mal compris : « entendu => écrit », par exemple « poule request => pull request ».\n"
         try? (header + words.joined(separator: "\n") + "\n").write(to: url, atomically: true, encoding: .utf8)
     }
 }

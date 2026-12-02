@@ -32,6 +32,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem!
 
     func applicationDidFinishLaunching(_: Notification) {
+        Language.keepEarlierDefault()
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         let menu = NSMenu()
         menu.delegate = self
@@ -56,33 +57,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         if controller.shortcutActive {
-            let header = NSMenuItem(title: "Dicter : \(Shortcut.current.label) · ↩︎ insère · ⎋ annule",
-                                    action: nil, keyEquivalent: "")
+            let header = NSMenuItem(
+                title: String(localized: "Dictate: \(Shortcut.current.label) · ↩︎ inserts · ⎋ cancels"),
+                action: nil, keyEquivalent: "")
             header.isEnabled = false
             menu.addItem(header)
         } else {
-            add(menu, "Raccourci \(Shortcut.current.label) indisponible : en choisir un autre…",
+            add(menu, String(localized: "Shortcut \(Shortcut.current.label) unavailable: choose another…"),
                 #selector(openSettings), symbol: "exclamationmark.triangle")
         }
         if Onboarding.needed {
-            add(menu, "Autorisations manquantes…", #selector(openOnboarding), symbol: "exclamationmark.triangle")
+            add(menu, String(localized: "Missing permissions…"), #selector(openOnboarding),
+                symbol: "exclamationmark.triangle")
         }
         if let version = Updater.shared.available {
-            add(menu, "Installer Blablabla \(version)…", #selector(installUpdate), symbol: "arrow.down.circle")
+            add(menu, String(localized: "Install Blablabla \(version)…"), #selector(installUpdate),
+                symbol: "arrow.down.circle")
         }
         menu.addItem(.separator())
 
         let recent = History.all().prefix(8)
         if recent.isEmpty {
-            let none = NSMenuItem(title: "Aucune dictée pour l'instant", action: nil, keyEquivalent: "")
+            let none = NSMenuItem(title: String(localized: "No dictations yet"), action: nil, keyEquivalent: "")
             none.isEnabled = false
             menu.addItem(none)
         }
         for entry in recent {
             var title = entry.text.count > 60 ? String(entry.text.prefix(60)) + "…" : entry.text
-            if entry.cancelled == true { title = "Annulée : " + title }
+            if entry.cancelled == true { title = String(localized: "Cancelled: \(title)") }
             let item = add(menu, title, #selector(copyEntry(_:)))
-            item.toolTip = "Cliquer pour copier : \(entry.text)"
+            item.toolTip = String(localized: "Click to copy: \(entry.text)")
             item.representedObject = entry.text
             if let icon = AppIcons.icon(for: entry.bundle)?.copy() as? NSImage {
                 icon.size = NSSize(width: 16, height: 16)
@@ -90,18 +94,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
         if recent.contains(where: { $0.cancelled != true }) {
-            add(menu, "Coller la dernière dictée", #selector(pasteLast), symbol: "doc.on.clipboard")
+            add(menu, String(localized: "Paste Last Dictation"), #selector(pasteLast), symbol: "doc.on.clipboard")
         }
         // The same panel as the history shortcut: search, then ↩︎ pastes where the cursor was.
-        let history = Shortcut.history.map { "Historique (\($0.label))…" } ?? "Historique…"
+        let history = Shortcut.history.map { String(localized: "History (\($0.label))…") }
+            ?? String(localized: "History…")
         add(menu, history, #selector(openPicker), key: "h", symbol: "clock.arrow.circlepath")
         menu.addItem(.separator())
-        add(menu, "Mots personnalisés…", #selector(openVocabulary), symbol: "character.book.closed")
-        add(menu, "Réglages…", #selector(openSettings), key: ",", symbol: "gearshape")
+        add(menu, String(localized: "Custom Words…"), #selector(openVocabulary), symbol: "character.book.closed")
+        add(menu, String(localized: "Settings…"), #selector(openSettings), key: ",", symbol: "gearshape")
         menu.addItem(.separator())
         // No ⌘Q here: in our windows it closes the window, not the app.
-        let quit = menu.addItem(withTitle: "Quitter Blablabla", action: #selector(NSApplication.terminate(_:)),
-                                keyEquivalent: "")
+        let quit = menu.addItem(withTitle: String(localized: "Quit Blablabla"),
+                                action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
         quit.image = NSImage(systemSymbolName: "power", accessibilityDescription: nil)
     }
 
@@ -110,16 +115,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// menu bar), and the Edit commands work in text fields.
     private func mainMenu() -> NSMenu {
         let app = NSMenu()
-        app.addItem(withTitle: "Fermer", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
-        app.addItem(withTitle: "Fermer", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "q")
-        let edit = NSMenu(title: "Édition")
-        edit.addItem(withTitle: "Annuler", action: Selector(("undo:")), keyEquivalent: "z")
-        edit.addItem(withTitle: "Rétablir", action: Selector(("redo:")), keyEquivalent: "Z")
-        edit.addItem(withTitle: "Couper", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
-        edit.addItem(withTitle: "Copier", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
-        edit.addItem(withTitle: "Coller", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
-        edit.addItem(withTitle: "Tout sélectionner", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
-        edit.addItem(withTitle: "Rechercher", action: #selector(NSResponder.performTextFinderAction(_:)), keyEquivalent: "f")
+        let close = String(localized: "Close")
+        app.addItem(withTitle: close, action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        app.addItem(withTitle: close, action: #selector(NSWindow.performClose(_:)), keyEquivalent: "q")
+        let edit = NSMenu(title: String(localized: "Edit"))
+        edit.addItem(withTitle: String(localized: "Undo"), action: Selector(("undo:")), keyEquivalent: "z")
+        edit.addItem(withTitle: String(localized: "Redo"), action: Selector(("redo:")), keyEquivalent: "Z")
+        edit.addItem(withTitle: String(localized: "Cut"), action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        edit.addItem(withTitle: String(localized: "Copy"), action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        edit.addItem(withTitle: String(localized: "Paste"), action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        edit.addItem(withTitle: String(localized: "Select All"), action: #selector(NSText.selectAll(_:)),
+                     keyEquivalent: "a")
+        edit.addItem(withTitle: String(localized: "Find"), action: #selector(NSResponder.performTextFinderAction(_:)),
+                     keyEquivalent: "f")
         let main = NSMenu()
         for submenu in [app, edit] {
             let item = NSMenuItem()
@@ -151,7 +159,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         Task {
             try? await Task.sleep(for: .milliseconds(150)) // the menu closes first
             if Inserter.insert(last.text) == .leftOnClipboard {
-                Overlay.notice("Texte copié : colle-le avec ⌘V.")
+                Overlay.notice(String(localized: "Text copied: paste it with ⌘V."))
             }
         }
     }
@@ -190,8 +198,8 @@ final class Controller {
 
     func setUp() {
         if !use(Shortcut.current) {
-            Overlay.notice("Le raccourci \(Shortcut.current.label) est déjà pris par une autre app. "
-                + "Choisis-en un autre dans les réglages de Blablabla.", symbol: "keyboard")
+            Overlay.notice(String(localized: "The shortcut \(Shortcut.current.label) is already taken by another app. Choose another one in Blablabla's settings."),
+                           symbol: "keyboard")
         }
         if let history = Shortcut.history, !useHistory(history) {
             Log.write("history shortcut \(history.label) taken")
@@ -266,6 +274,7 @@ final class Controller {
         guard !warmingUp, !SpeechModel.shared.isReady else { return }
         warmingUp = true
         Task {
+            await Language.resolveDefault()
             await Dictation.preheat(locale: locale)
             warmingUp = false
         }
@@ -294,8 +303,8 @@ final class Controller {
         switch SpeechModel.shared.state {
         case .downloading(let progress):
             let percent = Int(progress.fractionCompleted * 100)
-            Overlay.notice("macOS télécharge le modèle de dictée (\(Language.name(locale)), \(percent) %). "
-                + "Réessaie dans un instant.", symbol: "arrow.down.circle")
+            Overlay.notice(String(localized: "macOS is downloading the dictation model (\(Language.name(locale)), \(percent)%). Try again in a moment."),
+                           symbol: "arrow.down.circle")
             return
         case .failed, .unknown:
             warmUp()
@@ -341,7 +350,7 @@ final class Controller {
                 Log.write("start failed: \(error)")
                 if state == .recording {
                     await cancelNow(waitForStart: false)
-                    Overlay.notice("La dictée n'a pas pu démarrer : \(error.localizedDescription).",
+                    Overlay.notice(String(localized: "The dictation couldn't start: \(error.localizedDescription)."),
                                    symbol: "exclamationmark.triangle")
                 }
             }
@@ -374,7 +383,7 @@ final class Controller {
                     Log.write("insert: focus given back to \(targetApp.localizedName ?? "?")")
                 }
                 if Inserter.insert(text) == .leftOnClipboard {
-                    Overlay.notice("Texte copié : colle-le avec ⌘V. Autorise Blablabla dans Accessibilité pour l'insertion directe.")
+                    Overlay.notice(String(localized: "Text copied: paste it with ⌘V. Allow Blablabla in Accessibility to insert directly."))
                 }
                 Feedback.play(.inserted)
                 History.append(text, app: targetApp?.localizedName, bundle: targetApp?.bundleIdentifier,

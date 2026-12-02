@@ -1,96 +1,112 @@
 # Blablabla
 
-Dictée vocale pour Mac, rapide et légère : la transcription se fait sur votre Mac, avec le
-moteur de reconnaissance vocale d'Apple (SpeechAnalyzer). Ni la voix ni le texte ne quittent
-la machine.
+Fast, lightweight voice dictation for the Mac: the transcription happens on your Mac, with
+Apple's speech recognition engine (SpeechAnalyzer). Neither your voice nor your text ever
+leaves the machine.
 
-1. **⌃⌥⇧Espace** (modifiable) : une pastille Liquid Glass apparaît en bas de l'écran, sa forme
-   d'onde suit votre voix. Au-dessus, le texte s'écrit en sous-titre au fil de la parole
-   (désactivable dans les réglages).
-2. **↩︎** insère le texte dans l'app où vous écriviez, sans jamais rien envoyer ni valider.
-   **⎋** annule.
-3. Garder le raccourci enfoncé et le relâcher insère aussi (mode talkie-walkie).
+1. **⌃⌥⇧Space** (configurable): a Liquid Glass pill appears at the bottom of the screen, its
+   waveform following your voice. Above it, the text writes itself as a subtitle while you
+   speak (can be turned off in Settings).
+2. **↩︎** inserts the text into the app you were writing in, without ever sending or
+   submitting anything. **⎋** cancels.
+3. Holding the shortcut down and releasing it inserts too (walkie-talkie mode).
 
-Dicté juste après un mot, le texte arrive avec l'espace qui manquait. La langue de dictée se
-choisit dans les réglages (français par défaut), comme les sons discrets du début et de la fin.
+Dictated right after a word, the text comes in with the missing space. Dictation defaults to
+the Mac's language, and you can pick another in Settings, along with the soft sounds at the
+start and the end.
 
-La barre des menus garde l'historique des dictées (texte seulement, jamais l'audio) : un clic
-en recopie une. ⌃⌥⇧H l'ouvre au clavier : on cherche une dictée, ↩︎ la colle là où est le
-curseur. On y ajoute aussi des mots personnalisés (noms propres, jargon, sigles) que la dictée
-reconnaîtra mieux.
+The menu bar keeps a history of your dictations (text only, never audio): one click copies
+one again. ⌃⌥⇧H opens it from the keyboard: search for a dictation, and ↩︎ pastes it where the
+cursor is. You can also add custom words there (names, jargon, acronyms) for the dictation to
+get right.
 
-**Prérequis :** Mac Apple silicon sous macOS 27 ou plus récent.
+The app speaks every language macOS offers: English, Arabic, Catalan, Chinese (Simplified and
+Traditional), Croatian, Czech, Danish, Dutch, Finnish, French, German, Greek, Hebrew, Hindi,
+Hungarian, Indonesian, Italian, Japanese, Korean, Malay, Norwegian, Polish, Portuguese (Brazil
+and Portugal), Romanian, Russian, Slovak, Spanish, Swedish, Thai, Turkish, Ukrainian and
+Vietnamese.
 
-## Installation
+**Requirements:** an Apple silicon Mac running macOS 27 or later.
+
+## Install
 
     curl -fsSL https://raw.githubusercontent.com/levups/blablabla/main/scripts/install.sh | sh
 
-Installe la dernière [version publiée](https://github.com/levups/blablabla/releases/latest)
-dans `/Applications` et l'ouvre. Au premier lancement, Blablabla explique les deux
-autorisations dont il a besoin (Micro, Accessibilité pour coller le texte) et ouvre les bons
-Réglages ; macOS télécharge aussi son modèle de dictée en français s'il ne l'a pas déjà.
+This installs the latest [release](https://github.com/levups/blablabla/releases/latest) in
+`/Applications` and opens it. On first launch, Blablabla explains the two permissions it needs
+(Microphone, and Accessibility to paste the text) and opens the right System Settings pane;
+macOS also downloads its dictation model for your language if it doesn't have it yet.
 
-Le script vérifie la somme de contrôle de l'archive et que l'app est bien signée avec la clé
-de Blablabla avant de toucher à quoi que ce soit. Relancer la même commande met à jour
-(`BLABLABLA_VERSION=1.0.0` pour une version précise).
+The script checks the archive's checksum and that the app is signed with Blablabla's key
+before it touches anything. Running the same command again updates
+(`BLABLABLA_VERSION=1.0.0` for a given version).
 
-L'app n'est pas notarisée par Apple. Téléchargée par `curl`, elle n'est pas mise en
-quarantaine et s'ouvre directement. Si vous téléchargez plutôt `Blablabla.zip` depuis la page
-des versions avec un navigateur, macOS la bloque au premier lancement : ouvrez-la une fois,
-puis Réglages Système › Confidentialité et sécurité › « Ouvrir quand même ».
+The app is not notarized by Apple. Downloaded by `curl`, it isn't quarantined and opens
+straight away. If you download `Blablabla.zip` from the releases page with a browser instead,
+macOS blocks it on first launch: open it once, then go to System Settings › Privacy & Security
+› "Open Anyway".
 
-### Mises à jour
+### Updates
 
-Blablabla regarde à son lancement, puis toutes les 12 heures, si une nouvelle version est
-publiée : une seule requête anonyme à l'API de GitHub, désactivable dans les réglages. Quand
-il y en a une, le menu propose de l'installer : Blablabla télécharge l'archive, vérifie sa
-somme de contrôle et que l'app est signée avec la clé de Blablabla, la met à la place de
-l'ancienne, puis se rouvre. Rien de téléchargé n'est exécuté avant cette vérification. Toutes les versions sont signées avec la même clé, donc
-macOS garde les autorisations d'une version à l'autre.
+Blablabla checks at launch, then every 12 hours, whether a new version is out: a single
+anonymous request to the GitHub API, which you can turn off in Settings. When there is one,
+the menu offers to install it: Blablabla downloads the archive, checks its checksum and that
+the app is signed with Blablabla's key, puts it in place of the old one, then opens again.
+Nothing downloaded runs before that check. Every version is signed with the same key, so
+macOS keeps the permissions from one version to the next.
 
-## Pourquoi c'est si léger
+## Why it's so light
 
-Blablabla n'embarque aucun modèle de reconnaissance vocale : il utilise celui de macOS 27,
-présent sur le Mac et partagé avec le système. Résultat :
+Blablabla ships no speech recognition model: it uses the one in macOS 27, already on the Mac
+and shared with the system. As a result:
 
-- **1,4 Mo** pour l'app (moins de 500 Ko à télécharger), environ 16 Mo de mémoire au repos,
-  aucune dépendance. Les apps qui embarquent Whisper ou Parakeet pèsent des centaines de Mo,
-  voire des Go.
-- **Un très bon modèle.** Sur une même phrase dictée lors d'un essai, la dictée intégrée de
-  macOS a écrit « poêle Quest », « GT » et « commis » ; Blablabla a écrit « poule request »,
-  « GitHub », « commit » et « meeting ». Un seul essai, pas un banc de test ; les mots
-  personnalisés aident pour le jargon qui résiste.
-- **Quasi instantané.** Le texte final est prêt environ 50 à 70 ms après ↩︎ ; le micro
-  s'ouvre en 40 ms.
-- **Rien à mettre à jour** côté modèle : Apple l'améliore avec macOS.
+- **1.4 MB** for the app (under 500 KB to download), about 16 MB of memory at rest, no
+  dependencies. Apps that bundle Whisper or Parakeet weigh hundreds of MB, even GBs.
+- **A very good model.** On the same sentence dictated in French in a trial, macOS's built-in
+  dictation wrote "poêle Quest", "GT" and "commis"; Blablabla wrote "poule request", "GitHub",
+  "commit" and "meeting". One trial, not a benchmark; custom words help with stubborn jargon.
+- **Near-instant.** The final text is ready about 50 to 70 ms after ↩︎; the microphone opens
+  in 40 ms.
+- **Nothing to update** on the model side: Apple improves it with macOS.
 
-Blablabla vise macOS 27 pour profiter de la dernière version de ce moteur et des dernières
-API du système (Liquid Glass, Swift 6.4).
+Blablabla targets macOS 27 to get the latest version of this engine and the latest system
+APIs (Liquid Glass, Swift 6.4).
 
-## Compiler
+## Build
 
     ./bundle.sh
     open build/Blablabla.app
 
-`bundle.sh` compile en release avec SwiftPM (les Command Line Tools suffisent, Xcode n'est
-pas nécessaire) et assemble `build/Blablabla.app`. Il signe avec l'identité « Blablabla Dev »
-si elle est dans le trousseau (un certificat auto-signé à créer soi-même), sinon en ad hoc :
-macOS redemande alors les autorisations à chaque compilation. `BLABLABLA_SIGN_IDENTITY`
-choisit une autre identité. `scripts/test.sh` lance les tests.
+`bundle.sh` builds in release mode with SwiftPM and assembles `build/Blablabla.app`, with the
+UI translations compiled from `Resources/*.xcstrings` by `scripts/xcstrings.swift`: the
+Command Line Tools are enough, Xcode isn't needed (CI checks the result against Xcode's own
+`xcstringstool`). It signs with
+the "Blablabla Dev" identity if it is in the keychain (a self-signed certificate you create
+yourself), otherwise ad hoc: macOS then asks for the permissions again after every build. A
+Dev-signed build is "Blablabla Dev" (`fr.levups.blablabla.swift.dev`), with its own
+permissions and preferences, so it never takes over the installed app's Accessibility grant.
+`BLABLABLA_SIGN_IDENTITY` picks another identity. `scripts/test.sh` runs the tests.
 
-Écrit en Swift 6.4 en mode de langage Swift 6 (concurrence vérifiée par le compilateur),
-SwiftUI et AppKit, sans aucune dépendance. Journal : `~/Library/Logs/Blablabla.log`.
-Historique et mots : `~/Library/Application Support/Blablabla/`.
+Written in Swift 6.4 in Swift 6 language mode (concurrency checked by the compiler), SwiftUI
+and AppKit, with no dependencies. Log: `~/Library/Logs/Blablabla.log`. History and words:
+`~/Library/Application Support/Blablabla/`.
 
-## Publier une version
+## Translations
 
-Une version, c'est une pull request qui change le numéro dans `Support/Info.plist`
-(`CFBundleShortVersionString`, et `CFBundleVersion`, un numéro de build qui ne fait qu'augmenter) et ajoute sa section `## <version>` à
-`CHANGELOG.md`. Une fois fusionnée, le workflow `Release` teste, compile, signe avec la clé
-Blablabla Release (rangée dans l'environnement GitHub `release`, réservé à `main`) et publie
-`Blablabla.zip` et `SHA256SUMS` sous le tag `v<version>`. Chaque pull request passe déjà par
-le même chemin en essai (`scripts/release.sh --dry-run`), installation comprise.
+English is the source language. Every UI string lives in `Resources/Localizable.xcstrings`
+(the permission prompts in `Resources/InfoPlist.xcstrings`), with a translation for each
+language the app speaks. Corrections from native speakers are welcome.
 
-## Licence
+## Release a version
 
-MIT. Par Level UP Solutions.
+A release is a pull request that bumps the version in `Support/Info.plist`
+(`CFBundleShortVersionString`, and `CFBundleVersion`, a build number that only goes up) and
+adds its `## <version>` section to `CHANGELOG.md`. Once merged, the `Release` workflow tests,
+builds, signs with the Blablabla Release key (kept in the `release` GitHub environment, which
+only `main` can use) and publishes `Blablabla.zip` and `SHA256SUMS` under the tag
+`v<version>`. Every pull request already goes through the same path as a dry run
+(`scripts/release.sh --dry-run`), install included.
+
+## License
+
+MIT. By Level UP Solutions.

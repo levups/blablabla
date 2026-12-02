@@ -20,6 +20,11 @@ cp .build/release/Blablabla "$app/Contents/MacOS/"
 strip -S -x "$app/Contents/MacOS/Blablabla"
 cp Support/Info.plist "$app/Contents/"
 cp Support/AppIcon.icns "$app/Contents/Resources/"
+# UI strings (English source, with their translations) → <language>.lproj.
+# Our own compiler, since xcstringstool comes with Xcode only; CI checks they agree.
+for catalog in Resources/Localizable.xcstrings Resources/InfoPlist.xcstrings; do
+  swift scripts/xcstrings.swift "$catalog" "$app/Contents/Resources"
+done
 
 identity="${BLABLABLA_SIGN_IDENTITY:-Blablabla Dev}"
 keychain="${BLABLABLA_SIGN_KEYCHAIN:-}"

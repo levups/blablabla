@@ -129,7 +129,7 @@ final class HistoryPicker {
         Task {
             try? await Task.sleep(for: .milliseconds(120)) // its window takes the focus back
             if Inserter.insert(entry.text) == .leftOnClipboard {
-                Overlay.notice("Texte copié : colle-le avec ⌘V.")
+                Overlay.notice(String(localized: "Text copied: paste it with ⌘V."))
             }
         }
     }
@@ -138,7 +138,7 @@ final class HistoryPicker {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(entry.text, forType: .string)
         close()
-        Overlay.notice("Dictée copiée.", symbol: "doc.on.doc", for: .seconds(2))
+        Overlay.notice(String(localized: "Dictation copied."), symbol: "doc.on.doc", for: .seconds(2))
     }
 }
 
@@ -166,7 +166,7 @@ final class PickerModel {
 
     var selected: History.Entry? { results.first { $0.id == selection } }
 
-    /// "128 dictées · 4 210 mots · environ 1 h 20 gagnée", against typing
+    /// "128 dictations · 4,210 words · about 1h 20m saved", against typing
     /// at 40 words a minute (dictations before 1.2 count no time saved).
     var summary: String {
         let done = entries.filter { $0.cancelled != true }
@@ -175,11 +175,12 @@ final class PickerModel {
             guard let seconds = entry.seconds else { return total }
             return total + max(0, Double(entry.words) / 40 * 60 - seconds)
         }
-        var parts = ["\(done.count) dictée\(done.count > 1 ? "s" : "")",
-                     "\(words.formatted()) mot\(words > 1 ? "s" : "")"]
+        var parts = [String(localized: "\(done.count) dictations"), String(localized: "\(words) words")]
         if saved >= 60 {
             let duration = Duration.seconds(saved).formatted(.units(allowed: [.hours, .minutes], width: .narrow))
-            parts.append("environ \(duration) gagnée\(saved >= 120 ? "s" : "")")
+            // Two keys: some languages agree "saved" with the amount of time.
+            parts.append(saved >= 120 ? String(localized: "about \(duration) saved")
+                : String(localized: "saved.oneMinute", defaultValue: "about \(duration) saved"))
         }
         return parts.joined(separator: " · ")
     }
@@ -225,7 +226,7 @@ private struct PickerView: View {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 18, weight: .medium))
                     .foregroundStyle(.secondary)
-                TextField("Rechercher une dictée", text: $model.query)
+                TextField("Search dictations", text: $model.query)
                     .textFieldStyle(.plain)
                     .font(.system(size: 20))
                     .focused($searching)
@@ -244,9 +245,10 @@ private struct PickerView: View {
 
             if model.results.isEmpty {
                 ContentUnavailableView(
-                    model.entries.isEmpty ? "Aucune dictée" : "Aucun résultat",
+                    model.entries.isEmpty ? LocalizedStringKey("No Dictations") : LocalizedStringKey("No Results"),
                     systemImage: model.entries.isEmpty ? "ellipsis.bubble" : "magnifyingglass",
-                    description: Text(model.entries.isEmpty ? "Tes dictées apparaîtront ici." : "Essaie un autre mot."))
+                    description: Text(model.entries.isEmpty ? LocalizedStringKey("Your dictations will appear here.")
+                                                            : LocalizedStringKey("Try another word.")))
                     .frame(maxHeight: .infinity)
             } else {
                 list
@@ -271,9 +273,9 @@ private struct PickerView: View {
                             .onTapGesture { model.paste?(entry) }
                             .onHover { if $0 { model.selection = entry.id } }
                             .contextMenu {
-                                Button("Coller") { model.paste?(entry) }
-                                Button("Copier") { model.copy?(entry) }
-                                Button("Supprimer", role: .destructive) { model.delete(entry) }
+                                Button("Paste") { model.paste?(entry) }
+                                Button("Copy") { model.copy?(entry) }
+                                Button("Delete", role: .destructive) { model.delete(entry) }
                             }
                     }
                 }
@@ -290,26 +292,26 @@ private struct PickerView: View {
     @ViewBuilder private var footer: some View {
         if model.confirmingClear {
             HStack {
-                Label("Effacer les \(model.entries.count) dictées de ce Mac ?", systemImage: "trash")
+                Label("Clear the \(model.entries.count) dictations from this Mac?", systemImage: "trash")
                     .foregroundStyle(.red)
                 Spacer()
-                Button { model.clear() } label: { Hint(key: "↩︎", label: "effacer") }
+                Button { model.clear() } label: { Hint(key: "↩︎", label: "clear") }
                     .buttonStyle(.plain)
-                Button { model.confirmingClear = false } label: { Hint(key: "⎋", label: "annuler") }
+                Button { model.confirmingClear = false } label: { Hint(key: "⎋", label: "cancel") }
                     .buttonStyle(.plain)
             }
         } else {
             HStack(spacing: 14) {
-                Hint(key: "↩︎", label: "coller")
-                Hint(key: "⌘↩︎", label: "copier")
-                Hint(key: "⌘⌫", label: "supprimer")
+                Hint(key: "↩︎", label: "paste")
+                Hint(key: "⌘↩︎", label: "copy")
+                Hint(key: "⌘⌫", label: "delete")
                 Spacer()
                 Button { if !model.entries.isEmpty { model.confirmingClear = true } } label: {
-                    Hint(key: "⇧⌘⌫", label: "tout effacer")
+                    Hint(key: "⇧⌘⌫", label: "clear all")
                 }
                 .buttonStyle(.plain)
-                .help("Effacer toutes les dictées de ce Mac")
-                Hint(key: "⎋", label: "fermer")
+                .help("Clear all dictations from this Mac")
+                Hint(key: "⎋", label: "close")
             }
         }
     }
@@ -317,7 +319,7 @@ private struct PickerView: View {
 
 private struct Hint: View {
     let key: String
-    let label: String
+    let label: LocalizedStringKey
 
     var body: some View {
         HStack(spacing: 5) {
@@ -357,9 +359,9 @@ private struct PickerRow: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 HStack(spacing: 6) {
                     Text(entry.date, format: .relative(presentation: .named))
-                    if let app = entry.app { Text("· \(app)") }
+                    if let app = entry.app { Text(verbatim: "· \(app)") }
                     if entry.cancelled == true {
-                        Label("Annulée", systemImage: "escape").foregroundStyle(.orange)
+                        Label("Cancelled", systemImage: "escape").foregroundStyle(.orange)
                     }
                 }
                 .font(.system(size: 11))
@@ -367,11 +369,11 @@ private struct PickerRow: View {
             }
 
             // On the row under the pointer or the keyboard selection: delete with the mouse too.
-            Button("Supprimer", systemImage: "trash", action: delete)
+            Button("Delete", systemImage: "trash", action: delete)
                 .labelStyle(.iconOnly)
                 .buttonStyle(.borderless)
                 .foregroundStyle(.secondary)
-                .help("Supprimer cette dictée (⌘⌫)")
+                .help("Delete this dictation (⌘⌫)")
                 .opacity(selected ? 1 : 0)
                 .disabled(!selected)
         }

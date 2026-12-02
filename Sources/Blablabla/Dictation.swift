@@ -347,8 +347,8 @@ enum DictationError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .noFormat: "le modèle de dictée n'est pas encore prêt"
-        case .noMicrophone: "aucun micro n'est disponible"
+        case .noFormat: String(localized: "the dictation model isn't ready yet")
+        case .noMicrophone: String(localized: "no microphone is available")
         }
     }
 }

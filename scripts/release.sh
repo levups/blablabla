@@ -20,15 +20,15 @@ version=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Support
 mkdir -p build
 if ! scripts/release-notes.sh "$version" > build/notes.md; then
   $dry_run || exit 1
-  echo "(essai : pas encore de notes pour $version)"
+  echo "(dry run: no notes for $version yet)"
 fi
 
 if ! $dry_run; then
   if git ls-remote --exit-code -q --tags origin "refs/tags/v$version" >/dev/null; then
-    echo "v$version est déjà publiée : rien à faire."
+    echo "v$version is already published: nothing to do."
     exit 0
   fi
-  [ -z "$(git status --porcelain)" ] || die "copie de travail non propre"
+  [ -z "$(git status --porcelain)" ] || die "the working tree isn't clean"
 fi
 
 scripts/test.sh
@@ -38,7 +38,7 @@ else
   BLABLABLA_SIGN_IDENTITY="Blablabla Release" BLABLABLA_REQUIRE_SIGNATURE=1 ./bundle.sh
   codesign --verify --strict \
     -R='identifier "fr.levups.blablabla.swift" and certificate root = H"cd36789a12fa512dcaf26c5310ec894b5e1366c6"' \
-    build/Blablabla.app || die "l'app n'est pas signée avec la clé Blablabla Release"
+    build/Blablabla.app || die "the app isn't signed with the Blablabla Release key"
 fi
 
 out=build/release
@@ -48,7 +48,7 @@ ditto -c -k --keepParent build/Blablabla.app "$out/Blablabla.zip"
 (cd "$out" && shasum -a 256 Blablabla.zip > SHA256SUMS)
 
 if $dry_run; then
-  echo "Blablabla $version prête (essai) : $out"
+  echo "Blablabla $version ready (dry run): $out"
   exit 0
 fi
 gh release create "v$version" "$out/Blablabla.zip" "$out/SHA256SUMS" \

@@ -21,12 +21,12 @@ REQUIREMENT=${BLABLABLA_REQUIREMENT:-'identifier "fr.levups.blablabla.swift" and
 say() { printf '\033[32m==>\033[0m %s\n' "$*"; }
 die() { printf '\033[31m✗\033[0m %s\n' "$*" >&2; exit 1; }
 
-[ "$(uname -s)" = Darwin ] || die "Blablabla est une app macOS."
-[ "$(uname -m)" = arm64 ] || die "Blablabla demande un Mac Apple silicon."
+[ "$(uname -s)" = Darwin ] || die "Blablabla is a macOS app."
+[ "$(uname -m)" = arm64 ] || die "Blablabla needs an Apple silicon Mac."
 major=$(sw_vers -productVersion | cut -d. -f1)
-[ "$major" -ge 27 ] || die "Blablabla demande macOS 27 ou plus récent (ce Mac : $(sw_vers -productVersion))."
+[ "$major" -ge 27 ] || die "Blablabla needs macOS 27 or later (this Mac: $(sw_vers -productVersion))."
 mkdir -p "$APPS" 2>/dev/null || true
-[ -w "$APPS" ] || die "Impossible d'écrire dans $APPS : un compte administrateur est nécessaire."
+[ -w "$APPS" ] || die "Can't write to $APPS: an administrator account is needed."
 
 if [ -n "${BLABLABLA_BASE_URL:-}" ]; then  # tests: a folder of assets (file://…)
   base=$BLABLABLA_BASE_URL
@@ -38,20 +38,20 @@ fi
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-say "Téléchargement de Blablabla ($VERSION)…"
+say "Downloading Blablabla ($VERSION)…"
 for asset in Blablabla.zip SHA256SUMS; do
-  curl -fsSL --retry 2 "$base/$asset" -o "$tmp/$asset" || die "Impossible de télécharger $asset depuis $base"
+  curl -fsSL --retry 2 "$base/$asset" -o "$tmp/$asset" || die "Can't download $asset from $base"
 done
-(cd "$tmp" && shasum -a 256 -c SHA256SUMS >/dev/null) || die "Somme de contrôle incorrecte : téléchargement abîmé."
+(cd "$tmp" && shasum -a 256 -c SHA256SUMS >/dev/null) || die "Wrong checksum: the download is damaged."
 
 ditto -x -k "$tmp/Blablabla.zip" "$tmp/app"
 app="$tmp/app/Blablabla.app"
-[ -d "$app" ] || die "Archive inattendue."
+[ -d "$app" ] || die "Unexpected archive."
 codesign --verify --strict -R="$REQUIREMENT" "$app" 2>/dev/null \
-  || die "Signature inattendue : ce n'est pas une version officielle de Blablabla. Rien n'a été installé."
+  || die "Unexpected signature: this isn't an official Blablabla release. Nothing was installed."
 
 if pgrep -xq Blablabla; then
-  say "Arrêt de la version en cours…"
+  say "Quitting the running version…"
   pkill -x Blablabla || true
   i=0
   while pgrep -xq Blablabla && [ $i -lt 20 ]; do sleep 0.5; i=$((i + 1)); done
@@ -62,5 +62,5 @@ ditto "$app" "$APPS/Blablabla.app"
 xattr -dr com.apple.quarantine "$APPS/Blablabla.app" 2>/dev/null || true
 
 installed=$(defaults read "$APPS/Blablabla.app/Contents/Info" CFBundleShortVersionString 2>/dev/null || echo "?")
-say "Blablabla $installed installé dans $APPS."
+say "Blablabla $installed installed in $APPS."
 [ -n "${BLABLABLA_NO_OPEN:-}" ] || open "$APPS/Blablabla.app"
