@@ -26,4 +26,23 @@ struct LanguageTests {
     func guessesBeforeTheListIsKnown(preferred: [String], expected: String) {
         #expect(Language.guess(preferred: preferred).identifier == expected)
     }
+
+    @Test func earlierUsersKeepFrench() throws {
+        let defaults = try #require(UserDefaults(suiteName: "LanguageTests-\(UUID())"))
+        Language.keepEarlierDefault(defaults, usedBefore: true)
+        #expect(defaults.string(forKey: "language") == "fr_FR")
+    }
+
+    @Test func aChosenLanguageStays() throws {
+        let defaults = try #require(UserDefaults(suiteName: "LanguageTests-\(UUID())"))
+        defaults.set("de_DE", forKey: "language")
+        Language.keepEarlierDefault(defaults, usedBefore: true)
+        #expect(defaults.string(forKey: "language") == "de_DE")
+    }
+
+    @Test func newUsersGetNothingSaved() throws {
+        let defaults = try #require(UserDefaults(suiteName: "LanguageTests-\(UUID())"))
+        Language.keepEarlierDefault(defaults, usedBefore: false)
+        #expect(defaults.string(forKey: "language") == nil)
+    }
 }

@@ -313,6 +313,22 @@ enum Language {
         UserDefaults.standard.set(identifier, forKey: "language")
     }
 
+    /// Up to 1.3 the default was French, and it was never saved. Whoever used
+    /// one of those versions without choosing a language keeps French, instead
+    /// of switching to the Mac's language with this update. Run at launch,
+    /// before anything reads `current`.
+    static func keepEarlierDefault(_ defaults: UserDefaults = .standard, usedBefore: Bool = usedBefore) {
+        guard usedBefore, defaults.string(forKey: "language") == nil else { return }
+        defaults.set("fr_FR", forKey: "language")
+    }
+
+    /// A trace an earlier version leaves: a history, custom words, or a setting changed.
+    static var usedBefore: Bool {
+        [History.url, Vocabulary.url].contains { FileManager.default.fileExists(atPath: $0.path) }
+            || ["sounds", "showText", "checkForUpdates", "historyShortcutOff"]
+                .contains { UserDefaults.standard.object(forKey: $0) != nil }
+    }
+
     /// Picks the Mac's language among those macOS can transcribe and saves
     /// it, once: a saved choice is never changed.
     static func resolveDefault() async {
