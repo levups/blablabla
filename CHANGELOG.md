@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1 — 2 December 2026
+
+- **A pill without an outline**: the white line around the pill is gone; the coloured glow around it and under the waveform is enough.
+
 ## 1.4.0 — 2 December 2026
 
 - **Blablabla speaks your language**: the app is in English, and in the 34 languages macOS offers. It follows the language of your Mac.
