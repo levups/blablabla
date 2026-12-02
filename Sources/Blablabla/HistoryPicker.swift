@@ -166,6 +166,25 @@ final class PickerModel {
 
     var selected: History.Entry? { results.first { $0.id == selection } }
 
+    /// "128 dictations · 4,210 words · about 1h 20m saved", against typing
+    /// at 40 words a minute (dictations before 1.2 count no time saved).
+    var summary: String {
+        let done = entries.filter { $0.cancelled != true }
+        let words = done.reduce(0) { $0 + $1.words }
+        let saved = done.reduce(0.0) { total, entry in
+            guard let seconds = entry.seconds else { return total }
+            return total + max(0, Double(entry.words) / 40 * 60 - seconds)
+        }
+        var parts = [String(localized: "\(done.count) dictations"), String(localized: "\(words) words")]
+        if saved >= 60 {
+            let duration = Duration.seconds(saved).formatted(.units(allowed: [.hours, .minutes], width: .narrow))
+            // Two keys: some languages agree "saved" with the amount of time.
+            parts.append(saved >= 120 ? String(localized: "about \(duration) saved")
+                : String(localized: "saved.oneMinute", defaultValue: "about \(duration) saved"))
+        }
+        return parts.joined(separator: " · ")
+    }
+
     func load() {
         entries = History.all()
         confirmingClear = false
@@ -211,6 +230,13 @@ private struct PickerView: View {
                     .textFieldStyle(.plain)
                     .font(.system(size: 20))
                     .focused($searching)
+                if !model.entries.isEmpty {
+                    Text(model.summary)
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .fixedSize()
+                }
             }
             .padding(.horizontal, 20)
             .frame(height: 58)
@@ -242,7 +268,7 @@ private struct PickerView: View {
             ScrollView {
                 LazyVStack(spacing: 2) {
                     ForEach(model.results) { entry in
-                        PickerRow(entry: entry, selected: entry.id == model.selection)
+                        PickerRow(entry: entry, selected: entry.id == model.selection) { model.delete(entry) }
                             .id(entry.id)
                             .onTapGesture { model.paste?(entry) }
                             .onHover { if $0 { model.selection = entry.id } }
@@ -269,8 +295,10 @@ private struct PickerView: View {
                 Label("Clear the \(model.entries.count) dictations from this Mac?", systemImage: "trash")
                     .foregroundStyle(.red)
                 Spacer()
-                Hint(key: "↩︎", label: "clear")
-                Hint(key: "⎋", label: "cancel")
+                Button { model.clear() } label: { Hint(key: "↩︎", label: "clear") }
+                    .buttonStyle(.plain)
+                Button { model.confirmingClear = false } label: { Hint(key: "⎋", label: "cancel") }
+                    .buttonStyle(.plain)
             }
         } else {
             HStack(spacing: 14) {
@@ -278,7 +306,11 @@ private struct PickerView: View {
                 Hint(key: "⌘↩︎", label: "copy")
                 Hint(key: "⌘⌫", label: "delete")
                 Spacer()
-                Hint(key: "⇧⌘⌫", label: "clear all")
+                Button { if !model.entries.isEmpty { model.confirmingClear = true } } label: {
+                    Hint(key: "⇧⌘⌫", label: "clear all")
+                }
+                .buttonStyle(.plain)
+                .help("Clear all dictations from this Mac")
                 Hint(key: "⎋", label: "close")
             }
         }
@@ -305,6 +337,7 @@ private struct Hint: View {
 private struct PickerRow: View {
     let entry: History.Entry
     let selected: Bool
+    let delete: () -> Void
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -334,6 +367,15 @@ private struct PickerRow: View {
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
             }
+
+            // On the row under the pointer or the keyboard selection: delete with the mouse too.
+            Button("Delete", systemImage: "trash", action: delete)
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+                .foregroundStyle(.secondary)
+                .help("Delete this dictation (⌘⌫)")
+                .opacity(selected ? 1 : 0)
+                .disabled(!selected)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 9)

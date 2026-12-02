@@ -33,6 +33,14 @@ if [ -n "$keychain" ]; then
 else
   identities=$(security find-identity -p codesigning)
 fi
+# A build signed "Blablabla Dev" gets its own identifier and name. macOS keys
+# permissions by identifier: with the release's, granting Accessibility to a dev
+# build silently takes it away from the installed app.
+if [ "$identity" = "Blablabla Dev" ] && printf '%s\n' "$identities" | grep -q "\"$identity\""; then
+  plutil -replace CFBundleIdentifier -string fr.levups.blablabla.swift.dev "$app/Contents/Info.plist"
+  plutil -replace CFBundleName -string "Blablabla Dev" "$app/Contents/Info.plist"
+  plutil -replace CFBundleDisplayName -string "Blablabla Dev" "$app/Contents/Info.plist"
+fi
 if printf '%s\n' "$identities" | grep -q "\"$identity\""; then
   if [ -n "$keychain" ]; then
     codesign --force --keychain "$keychain" --sign "$identity" "$app"
