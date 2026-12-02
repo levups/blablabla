@@ -94,14 +94,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         quit.image = NSImage(systemSymbolName: "power", accessibilityDescription: nil)
     }
 
-    /// Never shown (the app has no Dock icon), but it routes the usual keys
-    /// in our windows: ⌘W and ⌘Q close the window (Blablabla stays in the
-    /// menu bar), and the Edit commands work in text fields.
+    /// Shown only during setup (the welcome window gives the app a Dock icon),
+    /// but it routes the usual keys in our windows: ⌘W and ⌘Q close the window
+    /// (Blablabla stays in the menu bar), and the Edit commands work in text fields.
     private func mainMenu() -> NSMenu {
         let app = NSMenu()
         let close = String(localized: "Close")
         app.addItem(withTitle: close, action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
-        app.addItem(withTitle: close, action: #selector(NSWindow.performClose(_:)), keyEquivalent: "q")
+        // One Close shown is enough; ⌘Q still closes.
+        let quit = app.addItem(withTitle: close, action: #selector(NSWindow.performClose(_:)), keyEquivalent: "q")
+        quit.isHidden = true
+        quit.allowsKeyEquivalentWhenHidden = true
         let edit = NSMenu(title: String(localized: "Edit"))
         edit.addItem(withTitle: String(localized: "Undo"), action: Selector(("undo:")), keyEquivalent: "z")
         edit.addItem(withTitle: String(localized: "Redo"), action: Selector(("redo:")), keyEquivalent: "Z")
