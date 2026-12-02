@@ -15,10 +15,10 @@ Dictated right after a word, the text comes in with the missing space. Dictation
 the Mac's language, and you can pick another in Settings, along with the soft sounds at the
 start and the end.
 
-The menu bar keeps a history of your dictations (text only, never audio): one click copies
-one again. ⌃⌥⇧H opens it from the keyboard: search for a dictation, and ↩︎ pastes it where the
-cursor is. You can also add custom words there (names, jargon, acronyms) for the dictation to
-get right.
+Blablabla keeps a history of your dictations (text only, never audio). ⌃⌥⇧H opens it from
+the keyboard, and so does "History…" in the menu bar: search for a dictation, and ↩︎ pastes it
+where the cursor is. "Custom Words…" in the menu bar takes names, jargon and acronyms for the
+dictation to get right.
 
 The app speaks every language macOS offers: English, Arabic, Catalan, Chinese (Simplified and
 Traditional), Croatian, Czech, Danish, Dutch, Finnish, French, German, Greek, Hebrew, Hindi,

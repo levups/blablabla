@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.2 — 2 December 2026
+
+- **A shorter menu**: the menu bar no longer lists your last dictations. They are in the history, which the menu's "History…" item (⌘H) and the history shortcut (⌃⌥⇧H) open: ↩︎ pastes a dictation, ⌘↩︎ copies it.
+
 ## 1.4.1 — 2 December 2026
 
 - **A pill without an outline**: the white line around the pill is gone; the coloured glow around it and under the waveform is enough.

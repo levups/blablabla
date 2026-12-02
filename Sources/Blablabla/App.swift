@@ -76,24 +76,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         menu.addItem(.separator())
 
-        let recent = History.all().prefix(8)
-        if recent.isEmpty {
-            let none = NSMenuItem(title: String(localized: "No dictations yet"), action: nil, keyEquivalent: "")
-            none.isEnabled = false
-            menu.addItem(none)
-        }
-        for entry in recent {
-            var title = entry.text.count > 60 ? String(entry.text.prefix(60)) + "…" : entry.text
-            if entry.cancelled == true { title = String(localized: "Cancelled: \(title)") }
-            let item = add(menu, title, #selector(copyEntry(_:)))
-            item.toolTip = String(localized: "Click to copy: \(entry.text)")
-            item.representedObject = entry.text
-            if let icon = AppIcons.icon(for: entry.bundle)?.copy() as? NSImage {
-                icon.size = NSSize(width: 16, height: 16)
-                item.image = icon
-            }
-        }
-        if recent.contains(where: { $0.cancelled != true }) {
+        // The dictations themselves live in the history panel, not here.
+        if History.all().contains(where: { $0.cancelled != true }) {
             add(menu, String(localized: "Paste Last Dictation"), #selector(pasteLast), symbol: "doc.on.clipboard")
         }
         // The same panel as the history shortcut: search, then ↩︎ pastes where the cursor was.
@@ -144,12 +128,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         item.target = self
         if let symbol { item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil) }
         return item
-    }
-
-    @objc private func copyEntry(_ sender: NSMenuItem) {
-        guard let text = sender.representedObject as? String else { return }
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(text, forType: .string)
     }
 
     /// Inserts the latest dictation again, in the app that was in front
