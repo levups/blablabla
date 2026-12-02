@@ -51,7 +51,8 @@ final class Updater {
     private var started = false
 
     func startAutomaticChecks() {
-        guard !started else { return }
+        // Blablabla Dev never updates: the release would replace the build under test.
+        guard !started, !Build.isDev else { return }
         started = true
         Task {
             while true {
@@ -68,7 +69,7 @@ final class Updater {
     }
 
     func check() async {
-        guard state != .checking else { return }
+        guard state != .checking, !Build.isDev else { return }
         state = .checking
         do {
             var request = URLRequest(url: URL(string: "https://api.github.com/repos/\(Self.repository)/releases/latest")!)

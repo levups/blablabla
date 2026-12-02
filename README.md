@@ -80,11 +80,13 @@ APIs (Liquid Glass, Swift 6.4).
 `bundle.sh` builds in release mode with SwiftPM and assembles `build/Blablabla.app`, with the
 UI translations compiled from `Resources/*.xcstrings` by `scripts/xcstrings.swift`: the
 Command Line Tools are enough, Xcode isn't needed (CI checks the result against Xcode's own
-`xcstringstool`). It signs with
-the "Blablabla Dev" identity if it is in the keychain (a self-signed certificate you create
-yourself), otherwise ad hoc: macOS then asks for the permissions again after every build. A
-Dev-signed build is "Blablabla Dev" (`fr.levups.blablabla.swift.dev`), with its own
-permissions and preferences, so it never takes over the installed app's Accessibility grant.
+`xcstringstool`). Any build not signed "Blablabla Release" is "Blablabla Dev"
+(`fr.levups.blablabla.swift.dev`): its own permissions and preferences, so it never takes
+over the installed app's Accessibility grant, its own history, words and log (`Blablabla
+Dev`), and no self-update. It signs with the "Blablabla Dev" identity, a self-signed
+certificate kept in 1Password: `scripts/import-dev-identity.sh` puts it in the login
+keychain, once per Mac, so macOS keeps the test build's permissions from one build to the
+next. Without it the build is signed ad hoc and macOS asks again after every build.
 `BLABLABLA_SIGN_IDENTITY` picks another identity. `scripts/test.sh` runs the tests.
 
 Written in Swift 6.4 in Swift 6 language mode (concurrency checked by the compiler), SwiftUI
