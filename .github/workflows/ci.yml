@@ -50,7 +50,7 @@ jobs:
         run: |
           BLABLABLA_BASE_URL="file://$PWD/build/release" \
           BLABLABLA_APPS="$RUNNER_TEMP/Applications" \
-          BLABLABLA_REQUIREMENT='identifier "fr.levups.blablabla.swift"' \
+          BLABLABLA_REQUIREMENT='identifier "fr.levups.blablabla.swift.dev"' \
           BLABLABLA_NO_OPEN=1 \
           sh scripts/install.sh
           test -x "$RUNNER_TEMP/Applications/Blablabla.app/Contents/MacOS/Blablabla"

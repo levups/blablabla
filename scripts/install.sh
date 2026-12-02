@@ -15,7 +15,7 @@ REPO=levups/blablabla
 VERSION=${BLABLABLA_VERSION:-latest}
 APPS=${BLABLABLA_APPS:-/Applications}
 # Only an app signed with the Blablabla Release key is installed. Tests
-# override it to accept the ad hoc builds of pull requests.
+# override it to accept the ad hoc builds of pull requests (Blablabla Dev, .dev).
 REQUIREMENT=${BLABLABLA_REQUIREMENT:-'identifier "fr.levups.blablabla.swift" and certificate root = H"cd36789a12fa512dcaf26c5310ec894b5e1366c6"'}
 
 say() { printf '\033[32m==>\033[0m %s\n' "$*"; }

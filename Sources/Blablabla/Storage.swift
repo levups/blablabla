@@ -1,5 +1,12 @@
 import Foundation
 
+/// A test build (bundle.sh, anything not signed "Blablabla Release") is "Blablabla Dev",
+/// `fr.levups.blablabla.swift.dev`: its own history, words and log, and no self-update.
+enum Build {
+    static let isDev = Bundle.main.bundleIdentifier == "fr.levups.blablabla.swift.dev"
+    static let folderName = isDev ? "Blablabla Dev" : "Blablabla"
+}
+
 /// Text-only dictation history, one JSON object per line. No audio is kept.
 enum History {
     struct Entry: Codable, Identifiable, Hashable {
@@ -18,7 +25,7 @@ enum History {
     }
 
     static let directory: URL = {
-        let dir = URL.applicationSupportDirectory.appending(path: "Blablabla", directoryHint: .isDirectory)
+        let dir = URL.applicationSupportDirectory.appending(path: Build.folderName, directoryHint: .isDirectory)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }()
@@ -141,7 +148,7 @@ enum Vocabulary {
 
 /// Plain log file, for timings and failures.
 enum Log {
-    static let url = URL.libraryDirectory.appending(path: "Logs/Blablabla.log")
+    static let url = URL.libraryDirectory.appending(path: "Logs/\(Build.folderName).log")
 
     static func write(_ message: String) {
         let line = "\(Date.now.ISO8601Format()) \(message)\n"
