@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.0 — 2 December 2026
+
+- **Blablabla speaks your language**: the app is in English, and in the 34 languages macOS offers. It follows the language of your Mac.
+- **Dictation in your Mac's language**: a new install dictates in the Mac's language, if macOS can transcribe it, otherwise in English. If you already used Blablabla, nothing changes: you keep dictating in French unless you pick another language in Settings. Language names in Settings are shown in the app's language.
+- **One history**: the menu bar opens the same panel as ⌃⌥⇧H, from a single "History…" item (⌘H). The panel shows how many dictations and words you have, and the time saved; a trash button deletes the selected dictation, and "clear all" can be clicked.
+- **An even edge on the pill**: the white edge is now the same thin line all around, instead of thick at the top and faint at the bottom.
+- **Accessibility stays granted**: a test build of Blablabla made on your Mac no longer takes away the installed app's Accessibility permission.
+
 ## 1.3.0 — 1 December 2026
 
 - **Easier to read pill and history**: darker glass and white text, in light and dark mode alike, whatever the background.
