@@ -14,6 +14,8 @@ final class Onboarding {
     private let model = PermissionsModel()
     private var window: NSWindow?
     private var polling: Task<Void, Never>?
+    /// The permissions granted at the last check, to notice one being granted.
+    private var seenGranted: (Bool, Bool)?
 
     static var needed: Bool { !PermissionsModel.micGranted || !Inserter.trusted(prompt: false) }
 
@@ -53,10 +55,22 @@ final class Onboarding {
             ) { [weak self] _ in
                 MainActor.assumeIsolated { self?.check() }
             }
+            // The Dock icon goes with the window: Blablabla is a menu bar app again.
+            NotificationCenter.default.addObserver(
+                forName: NSWindow.willCloseNotification, object: window, queue: .main
+            ) { _ in
+                MainActor.assumeIsolated { _ = NSApp.setActivationPolicy(.accessory) }
+            }
         }
+        // While setting up, a Dock icon (and ⌘Tab) brings the window back from System Settings.
+        NSApp.setActivationPolicy(.regular)
+        bringToFront()
+        startPolling()
+    }
+
+    private func bringToFront() {
         NSApp.activate()
         window?.makeKeyAndOrderFront(nil)
-        startPolling()
     }
 
     private func close() {
@@ -65,6 +79,11 @@ final class Onboarding {
 
     private func check() {
         model.refresh()
+        // A permission just granted, in the system prompt or in System Settings: back to the
+        // window, which shows what is left to do.
+        let granted = (model.mic == .granted, model.accessibility == .granted)
+        if let seen = seenGranted, (granted.0 && !seen.0) || (granted.1 && !seen.1) { bringToFront() }
+        seenGranted = granted
         // The model loads once the microphone is allowed; a failed load is
         // retried only from its own button.
         if model.mic == .granted, case .unknown = SpeechModel.shared.state { onMicrophoneGranted?() }

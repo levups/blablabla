@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.3 — 2 December 2026
+
+- **The welcome window no longer gets lost behind System Settings**: while you set Blablabla up, it has a Dock icon (and shows in ⌘Tab), and the window comes back by itself as soon as you allow the microphone or Accessibility. The icon goes away when the window closes.
+
 ## 1.4.2 — 2 December 2026
 
 - **A shorter menu**: the menu bar no longer lists your last dictations. They are in the history, which the menu's "History…" item (⌘H) and the history shortcut (⌃⌥⇧H) open: ↩︎ pastes a dictation, ⌘↩︎ copies it.
