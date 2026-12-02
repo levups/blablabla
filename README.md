@@ -78,8 +78,9 @@ APIs (Liquid Glass, Swift 6.4).
     open build/Blablabla.app
 
 `bundle.sh` builds in release mode with SwiftPM and assembles `build/Blablabla.app`, with the
-UI translations compiled from `Resources/*.xcstrings` (this step needs Xcode's
-`xcstringstool`; the Command Line Tools alone build and test, but don't bundle). It signs with
+UI translations compiled from `Resources/*.xcstrings` by `scripts/xcstrings.swift`: the
+Command Line Tools are enough, Xcode isn't needed (CI checks the result against Xcode's own
+`xcstringstool`). It signs with
 the "Blablabla Dev" identity if it is in the keychain (a self-signed certificate you create
 yourself), otherwise ad hoc: macOS then asks for the permissions again after every build. A
 Dev-signed build is "Blablabla Dev" (`fr.levups.blablabla.swift.dev`), with its own

@@ -21,9 +21,9 @@ strip -S -x "$app/Contents/MacOS/Blablabla"
 cp Support/Info.plist "$app/Contents/"
 cp Support/AppIcon.icns "$app/Contents/Resources/"
 # UI strings (English source, with their translations) → <language>.lproj.
-# xcstringstool comes with Xcode, not with the Command Line Tools.
+# Our own compiler, since xcstringstool comes with Xcode only; CI checks they agree.
 for catalog in Resources/Localizable.xcstrings Resources/InfoPlist.xcstrings; do
-  xcrun xcstringstool compile "$catalog" --output-directory "$app/Contents/Resources"
+  swift scripts/xcstrings.swift "$catalog" "$app/Contents/Resources"
 done
 
 identity="${BLABLABLA_SIGN_IDENTITY:-Blablabla Dev}"

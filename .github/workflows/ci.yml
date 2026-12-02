@@ -39,6 +39,13 @@ jobs:
             [ "$lang" = en ] || test -s "$resources/$lang.lproj/Localizable.strings" \
               || { echo "no $lang Localizable.strings"; exit 1; }
           done
+      - name: Our catalog compiler agrees with Xcode's xcstringstool
+        run: |
+          for catalog in Resources/Localizable.xcstrings Resources/InfoPlist.xcstrings; do
+            rm -rf "$RUNNER_TEMP/apple" && mkdir -p "$RUNNER_TEMP/apple"
+            xcrun xcstringstool compile "$catalog" --output-directory "$RUNNER_TEMP/apple"
+            swift scripts/xcstrings-check.swift "$catalog" "$RUNNER_TEMP/apple" build/Blablabla.app/Contents/Resources
+          done
       - name: Install from the package
         run: |
           BLABLABLA_BASE_URL="file://$PWD/build/release" \
