@@ -193,7 +193,6 @@ private struct OverlayView: View {
             }
         }
         .frame(width: size.width, height: size.height)
-        .overlay { Edge(live: live, animated: waveform) }
     }
 }
 
@@ -324,30 +323,6 @@ private struct Aura: View {
                 .scaleEffect(1 + 0.03 * loudness)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .allowsHitTesting(false)
-    }
-}
-
-/// The glass edge: an even white line all around, the same width and
-/// brightness top and bottom, and a thin, faint coloured rim that turns
-/// slowly.
-private struct Edge: View {
-    let live: LiveText
-    let animated: Bool
-
-    var body: some View {
-        TimelineView(.animation(minimumInterval: Motion.decorationInterval, paused: !animated || Motion.reduced)) { timeline in
-            let t = timeline.date.timeIntervalSinceReferenceDate
-            let shape = Capsule().inset(by: 0.75)
-            ZStack {
-                shape.stroke(AngularGradient(colors: Waveform.colors + [Waveform.colors[0]], center: .center,
-                                             angle: .degrees(t * 40)),
-                             lineWidth: 1)
-                    .opacity(0.6)
-                shape.stroke(.white.opacity(0.3), lineWidth: 1)
-                    .blendMode(.plusLighter)
-            }
-        }
         .allowsHitTesting(false)
     }
 }
