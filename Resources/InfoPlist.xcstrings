@@ -30,13 +30,13 @@
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Blablabla lytter til mikrofonen under et diktat og kun der."
+            "value" : "Blablabla lytter til mikrofonen under et diktat og kun da."
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Blablabla hört das Mikrofon während eines Diktats ab, und nur dann."
+            "value" : "Blablabla verwendet das Mikrofon während eines Diktats, und nur dann."
           }
         },
         "el" : {
@@ -251,7 +251,7 @@
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Το Blablabla μεταγράφει τη φωνή σου σε αυτό το Mac, χωρίς να στέλνει τίποτα."
+            "value" : "Το Blablabla μεταγράφει τη φωνή σας σε αυτό το Mac, χωρίς να στέλνει τίποτα."
           }
         },
         "es" : {
@@ -293,7 +293,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A Blablabla ezen a Macen írja át a hangodat, anélkül hogy bármit elküldene."
+            "value" : "A Blablabla ezen a Macen írja át a hangját, anélkül hogy bármit elküldene."
           }
         },
         "id" : {
@@ -353,13 +353,13 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Blablabla transcreve a tua voz neste Mac, sem enviar nada."
+            "value" : "O Blablabla transcreve a sua voz neste Mac, sem enviar nada."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Blablabla îți transcrie vocea pe acest Mac, fără a trimite nimic."
+            "value" : "Blablabla vă transcrie vocea pe acest Mac, fără a trimite nimic."
           }
         },
         "ru" : {
@@ -389,7 +389,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Blablabla sesini bu Mac'te metne döker, hiçbir şey göndermeden."
+            "value" : "Blablabla sesinizi bu Mac'te metne döker, hiçbir şey göndermeden."
           }
         },
         "uk" : {

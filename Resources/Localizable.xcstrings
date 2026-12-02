@@ -2488,7 +2488,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein Wort, oder „gehört => geschrieben“"
+            "value" : "Ein Wort oder „gehört => geschrieben“"
           }
         },
         "el" : {
@@ -2858,7 +2858,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "辅助功能"
+            "value" : "无障碍"
           }
         },
         "zh-Hant" : {
@@ -2934,7 +2934,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "הוסף"
+            "value" : "הוספה"
           }
         },
         "hi" : {
@@ -3018,7 +3018,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adaugă"
+            "value" : "Adăugați"
           }
         },
         "ru" : {
@@ -3118,7 +3118,7 @@
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Πρόσθεσε τις λέξεις που η υπαγόρευση γράφει λάθος."
+            "value" : "Προσθέστε τις λέξεις που η υπαγόρευση γράφει λάθος."
           }
         },
         "es" : {
@@ -3142,7 +3142,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "הוסף את המילים שההכתבה טועה בהן."
+            "value" : "ניתן להוסיף את המילים שההכתבה טועה בהן."
           }
         },
         "hi" : {
@@ -3160,7 +3160,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Add hozzá azokat a szavakat, amelyeket a diktálás elront."
+            "value" : "Adja hozzá azokat a szavakat, amelyeket a diktálás elront."
           }
         },
         "id" : {
@@ -3220,13 +3220,13 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adiciona as palavras que o ditado erra."
+            "value" : "Adicione as palavras que o ditado erra."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adaugă cuvintele pe care dictarea le greșește."
+            "value" : "Adăugați cuvintele pe care dictarea le greșește."
           }
         },
         "ru" : {
@@ -3256,7 +3256,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diktenin yanlış yazdığı sözcükleri ekle."
+            "value" : "Diktenin yanlış yazdığı sözcükleri ekleyin."
           }
         },
         "uk" : {
@@ -3326,7 +3326,7 @@
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Πρόσθεσε ⌘, ⌃ ή ⌥ (ή επίλεξε ένα πλήκτρο από F1 έως F20)."
+            "value" : "Προσθέστε ⌘, ⌃ ή ⌥ (ή επιλέξτε ένα πλήκτρο από F1 έως F20)."
           }
         },
         "es" : {
@@ -3350,7 +3350,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "הוסף ⌘, ⌃ או ⌥ (או בחר מקש מ-F1 עד F20)."
+            "value" : "יש להוסיף ⌘, ⌃ או ⌥ (או לבחור מקש מ-F1 עד F20)."
           }
         },
         "hi" : {
@@ -3368,7 +3368,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adj hozzá ⌘, ⌃ vagy ⌥ billentyűt (vagy válassz egy billentyűt F1 és F20 között)."
+            "value" : "Adjon hozzá ⌘, ⌃ vagy ⌥ billentyűt (vagy válasszon egy billentyűt F1 és F20 között)."
           }
         },
         "id" : {
@@ -3428,13 +3428,13 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adiciona ⌘, ⌃ ou ⌥ (ou escolhe uma tecla de F1 a F20)."
+            "value" : "Adicione ⌘, ⌃ ou ⌥ (ou escolha uma tecla de F1 a F20)."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adaugă ⌘, ⌃ sau ⌥ (sau alege o tastă de la F1 la F20)."
+            "value" : "Adăugați ⌘, ⌃ sau ⌥ (sau alegeți o tastă de la F1 la F20)."
           }
         },
         "ru" : {
@@ -3464,7 +3464,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "⌘, ⌃ ya da ⌥ ekle (ya da F1 ile F20 arasından bir tuş seç)."
+            "value" : "⌘, ⌃ ya da ⌥ ekleyin (ya da F1 ile F20 arasından bir tuş seçin)."
           }
         },
         "uk" : {
@@ -3558,7 +3558,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "אפשר"
+            "value" : "אישור"
           }
         },
         "hi" : {
@@ -3570,7 +3570,7 @@
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dopusti"
+            "value" : "Dozvoli"
           }
         },
         "hu" : {
@@ -3624,7 +3624,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zezwól"
+            "value" : "Pozwól"
           }
         },
         "pt-BR" : {
@@ -3642,7 +3642,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Permite"
+            "value" : "Permiteți"
           }
         },
         "ru" : {
@@ -3772,7 +3772,7 @@
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Blablabla सेटिंग्ज़"
+            "value" : "Blablabla सेटिंग"
           }
         },
         "hr" : {
@@ -3998,7 +3998,7 @@
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Blablabla mengunduh versi baru, memeriksa bahwa versi tersebut ditandatangani oleh Level UP Solutions, menggantikan versi ini, lalu membuka kembali."
+            "value" : "Blablabla mengunduh versi baru, memeriksa bahwa versi tersebut ditandatangani oleh Level UP Solutions, menggantikan versi ini, lalu terbuka kembali."
           }
         },
         "it" : {
@@ -4782,7 +4782,7 @@
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Δεν είναι δυνατή η λήψη αυτήν τη στιγμή. Έλεγξε τη σύνδεση."
+            "value" : "Δεν είναι δυνατή η λήψη αυτήν τη στιγμή. Ελέγξτε τη σύνδεση."
           }
         },
         "es" : {
@@ -4806,7 +4806,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "לא ניתן להוריד כרגע. בדוק את החיבור."
+            "value" : "לא ניתן להוריד כרגע. יש לבדוק את החיבור."
           }
         },
         "hi" : {
@@ -4824,7 +4824,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Most nem tölthető le. Ellenőrizd a kapcsolatot."
+            "value" : "Most nem tölthető le. Ellenőrizze a kapcsolatot."
           }
         },
         "id" : {
@@ -4884,13 +4884,13 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não é possível descarregar agora. Verifica a ligação."
+            "value" : "Não é possível descarregar agora. Verifique a ligação."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nu se poate descărca acum. Verifică conexiunea."
+            "value" : "Nu se poate descărca acum. Verificați conexiunea."
           }
         },
         "ru" : {
@@ -4920,7 +4920,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Şu anda indirilemiyor. Bağlantını denetle."
+            "value" : "Şu anda indirilemiyor. Bağlantınızı denetleyin."
           }
         },
         "uk" : {
@@ -5430,7 +5430,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "בדוק עכשיו"
+            "value" : "בדיקה כעת"
           }
         },
         "hi" : {
@@ -5514,7 +5514,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Caută acum"
+            "value" : "Căutați acum"
           }
         },
         "ru" : {
@@ -5638,7 +5638,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "חפש עדכונים באופן אוטומטי"
+            "value" : "חיפוש עדכונים באופן אוטומטי"
           }
         },
         "hi" : {
@@ -5722,7 +5722,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Caută automat actualizări"
+            "value" : "Căutați automat actualizări"
           }
         },
         "ru" : {
@@ -5816,7 +5816,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suche läuft …"
+            "value" : "Suche läuft …"
           }
         },
         "el" : {
@@ -6000,7 +6000,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "مسح كل الإملاءات من هذا الـ Mac"
+            "value" : "مسح كل الإملاءات من جهاز Mac هذا"
           }
         },
         "ca" : {
@@ -6054,7 +6054,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "נקה את כל ההכתבות מה-Mac הזה"
+            "value" : "ניקוי כל ההכתבות מה-Mac הזה"
           }
         },
         "hi" : {
@@ -6138,7 +6138,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Golește toate dictările de pe acest Mac"
+            "value" : "Ștergeți toate dictările de pe acest Mac"
           }
         },
         "ru" : {
@@ -6168,7 +6168,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bu Mac’teki tüm dikteleri temizle"
+            "value" : "Bu Mac’teki tüm dikteleri sil"
           }
         },
         "uk" : {
@@ -6487,13 +6487,13 @@
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Törlöd a(z) %lld diktálást erről a Macről?"
+                  "value" : "Törli a(z) %lld diktálást erről a Macről?"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Törlöd a(z) %lld diktálást erről a Macről?"
+                  "value" : "Törli a(z) %lld diktálást erről a Macről?"
                 }
               }
             }
@@ -6541,7 +6541,7 @@
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "%lld件の音声入力をこのMacから消去しますか？"
+                  "value" : "%lld件の音声入力をこのMacから消去しますか?"
                 }
               }
             }
@@ -6691,19 +6691,19 @@
               "few" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Ștergi cele %lld dictări de pe acest Mac?"
+                  "value" : "Ștergeți cele %lld dictări de pe acest Mac?"
                 }
               },
               "one" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Ștergi %lld dictare de pe acest Mac?"
+                  "value" : "Ștergeți %lld dictare de pe acest Mac?"
                 }
               },
               "other" : {
                 "stringUnit" : {
                   "state" : "translated",
-                  "value" : "Ștergi cele %lld de dictări de pe acest Mac?"
+                  "value" : "Ștergeți cele %lld de dictări de pe acest Mac?"
                 }
               }
             }
@@ -6926,7 +6926,7 @@
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Κάνε κλικ για αντιγραφή: %@"
+            "value" : "Κάντε κλικ για αντιγραφή: %@"
           }
         },
         "es" : {
@@ -6950,7 +6950,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "לחץ להעתקה: %@"
+            "value" : "לחיצה להעתקה: %@"
           }
         },
         "hi" : {
@@ -6968,7 +6968,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kattints a másoláshoz: %@"
+            "value" : "Kattintson a másoláshoz: %@"
           }
         },
         "id" : {
@@ -7028,13 +7028,13 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Clica para copiar: %@"
+            "value" : "Clique para copiar: %@"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fă clic pentru a copia: %@"
+            "value" : "Faceți clic pentru a copia: %@"
           }
         },
         "ru" : {
@@ -7064,7 +7064,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kopyalamak için tıkla: %@"
+            "value" : "Kopyalamak için tıklayın: %@"
           }
         },
         "uk" : {
@@ -7158,7 +7158,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "סגור"
+            "value" : "סגירה"
           }
         },
         "hi" : {
@@ -7242,7 +7242,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Închide"
+            "value" : "Închideți"
           }
         },
         "ru" : {
@@ -7324,7 +7324,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kopírovat"
+            "value" : "Zkopírovat"
           }
         },
         "da" : {
@@ -7366,13 +7366,13 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "העתק"
+            "value" : "העתקה"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "कॉपी करें"
+            "value" : "कॉपी"
           }
         },
         "hr" : {
@@ -7450,7 +7450,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copiază"
+            "value" : "Copiați"
           }
         },
         "ru" : {
@@ -7486,7 +7486,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Копіювати"
+            "value" : "Скопіювати"
           }
         },
         "vi" : {
@@ -7752,7 +7752,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eigene Wörter …"
+            "value" : "Eigene Wörter …"
           }
         },
         "el" : {
@@ -7990,13 +7990,13 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "גזור"
+            "value" : "גזירה"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "कट करें"
+            "value" : "कट"
           }
         },
         "hr" : {
@@ -8062,7 +8062,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recortar"
+            "value" : "Cortar"
           }
         },
         "pt-PT" : {
@@ -8074,7 +8074,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Taie"
+            "value" : "Tăiați"
           }
         },
         "ru" : {
@@ -8198,7 +8198,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ברירת מחדל"
+            "value" : "ברירת המחדל"
           }
         },
         "hi" : {
@@ -8210,7 +8210,7 @@
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zadano"
+            "value" : "Standardno"
           }
         },
         "hu" : {
@@ -8228,7 +8228,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Predefinita"
+            "value" : "Default"
           }
         },
         "ja" : {
@@ -8312,13 +8312,13 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Varsayılan"
+            "value" : "Saptanmış"
           }
         },
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Стандартно"
+            "value" : "Типово"
           }
         },
         "vi" : {
@@ -8406,7 +8406,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "מחק"
+            "value" : "מחיקה"
           }
         },
         "hi" : {
@@ -8490,7 +8490,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Șterge"
+            "value" : "Ștergeți"
           }
         },
         "ru" : {
@@ -8614,7 +8614,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "מחק הכתבה זו (⌘⌫)"
+            "value" : "מחיקת הכתבה זו (⌘⌫)"
           }
         },
         "hi" : {
@@ -8698,7 +8698,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Șterge această dictare (⌘⌫)"
+            "value" : "Ștergeți această dictare (⌘⌫)"
           }
         },
         "ru" : {
@@ -8798,7 +8798,7 @@
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Υπαγόρευσε οπουδήποτε, η μεταγραφή μένει στο Mac σου.\nΔύο άδειες, και είσαι έτοιμος."
+            "value" : "Υπαγορεύστε οπουδήποτε, η μεταγραφή μένει στο Mac σας.\nΔύο άδειες, και είστε έτοιμοι."
           }
         },
         "es" : {
@@ -8822,7 +8822,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "הכתב בכל מקום, התמלול נשאר ב-Mac שלך.\nשתי הרשאות, ואפשר להתחיל."
+            "value" : "ניתן להכתיב בכל מקום, והתמלול נשאר ב-Mac שלך.\nשתי הרשאות, ואפשר להתחיל."
           }
         },
         "hi" : {
@@ -8840,7 +8840,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diktálj bárhol, az átirat a Maceden marad.\nKét engedély, és már indulhatsz is."
+            "value" : "Diktáljon bárhol, az átirat a Macén marad.\nKét engedély, és már indulhat is."
           }
         },
         "id" : {
@@ -8900,13 +8900,13 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dita em qualquer lado, a transcrição fica no teu Mac.\nDuas permissões e está pronto."
+            "value" : "Dite em qualquer lado, a transcrição fica no seu Mac.\nDuas permissões e está pronto."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dictează oriunde, transcrierea rămâne pe Macul tău.\nDouă permisiuni și ești gata."
+            "value" : "Dictați oriunde, transcrierea rămâne pe Macul dvs.\nDouă permisiuni și sunteți gata."
           }
         },
         "ru" : {
@@ -8936,7 +8936,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Her yerde dikte et, metne dökülen her şey Mac'inde kalır.\nİki izin ve hazırsın."
+            "value" : "Her yerde dikte edin, metne dökülen her şey Mac'inizde kalır.\nİki izin ve hazırsınız."
           }
         },
         "uk" : {
@@ -9114,7 +9114,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dictează: %@ · ↩︎ inserează · ⎋ anulează"
+            "value" : "Dictați: %@ · ↩︎ inserează · ⎋ anulează"
           }
         },
         "ru" : {
@@ -9808,7 +9808,7 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "تحرير"
+            "value" : "تعديل"
           }
         },
         "ca" : {
@@ -9892,7 +9892,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Composizione"
+            "value" : "Modifica"
           }
         },
         "ja" : {
@@ -9946,7 +9946,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Editează"
+            "value" : "Editare"
           }
         },
         "ru" : {
@@ -9982,7 +9982,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Редагувати"
+            "value" : "Редагування"
           }
         },
         "vi" : {
@@ -10028,7 +10028,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Najít"
+            "value" : "Hledat"
           }
         },
         "da" : {
@@ -10094,7 +10094,7 @@
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cari"
+            "value" : "Temukan"
           }
         },
         "it" : {
@@ -10154,7 +10154,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Găsește"
+            "value" : "Găsiți"
           }
         },
         "ru" : {
@@ -10498,13 +10498,13 @@
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bit će spreman čim dopustite mikrofon."
+            "value" : "Bit će spreman čim dozvolite mikrofon."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Amint engedélyezed a mikrofont, elkészül."
+            "value" : "Amint engedélyezi a mikrofont, elkészül."
           }
         },
         "id" : {
@@ -10570,7 +10570,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se pregătește imediat ce permiți microfonul."
+            "value" : "Se pregătește imediat ce permiteți microfonul."
           }
         },
         "ru" : {
@@ -10872,7 +10872,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verlauf (%@)…"
+            "value" : "Verlauf (%@) …"
           }
         },
         "el" : {
@@ -11080,7 +11080,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verlauf…"
+            "value" : "Verlauf …"
           }
         },
         "el" : {
@@ -11318,7 +11318,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "התקן"
+            "value" : "התקנה"
           }
         },
         "hi" : {
@@ -11402,7 +11402,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Instalează"
+            "value" : "Instalați"
           }
         },
         "ru" : {
@@ -11496,7 +11496,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ installieren …"
+            "value" : "%@ installieren …"
           }
         },
         "el" : {
@@ -11526,7 +11526,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "התקן %@…"
+            "value" : "התקנת %@…"
           }
         },
         "hi" : {
@@ -11610,7 +11610,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Instalează %@…"
+            "value" : "Instalați %@…"
           }
         },
         "ru" : {
@@ -11752,7 +11752,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Telepíted a Blablabla %@ verzióját?"
+            "value" : "Telepíti a Blablabla %@ verzióját?"
           }
         },
         "id" : {
@@ -11770,7 +11770,7 @@
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Blablabla %@をインストールしますか？"
+            "value" : "Blablabla %@をインストールしますか?"
           }
         },
         "ko" : {
@@ -11818,7 +11818,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Instalezi Blablabla %@?"
+            "value" : "Instalați Blablabla %@?"
           }
         },
         "ru" : {
@@ -11912,7 +11912,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Blablabla %@ installieren …"
+            "value" : "Blablabla %@ installieren …"
           }
         },
         "el" : {
@@ -11942,7 +11942,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "התקן את Blablabla %@…"
+            "value" : "התקנת Blablabla %@…"
           }
         },
         "hi" : {
@@ -12026,7 +12026,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Instalează Blablabla %@…"
+            "value" : "Instalați Blablabla %@…"
           }
         },
         "ru" : {
@@ -12358,7 +12358,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "אחר כך"
+            "value" : "מאוחר יותר"
           }
         },
         "hi" : {
@@ -13160,7 +13160,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fehlende Berechtigungen …"
+            "value" : "Fehlende Berechtigungen …"
           }
         },
         "el" : {
@@ -13374,7 +13374,7 @@
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ονόματα, ορολογία, ακρωνύμια: μια λέξη που ακούστηκε λάθος και μοιάζει με κάποιο από αυτά διορθώνεται. Για μια λέξη που ακούγεται πάντα λάθος, πρόσθεσε «ακούστηκε => γράφεται», για παράδειγμα «pool request => pull request»."
+            "value" : "Ονόματα, ορολογία, ακρωνύμια: μια λέξη που ακούστηκε λάθος και μοιάζει με κάποιο από αυτά διορθώνεται. Για μια λέξη που ακούγεται πάντα λάθος, προσθέστε «ακούστηκε => γράφεται», για παράδειγμα «pool request => pull request»."
           }
         },
         "es" : {
@@ -13398,7 +13398,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "שמות, ז׳רגון, ראשי תיבות: מילה שזוהתה לא נכון ודומה לאחת מהן מתוקנת. עבור מילה שתמיד מזוהה לא נכון, הוסף “נשמע => נכתב”, לדוגמה “pool request => pull request”."
+            "value" : "שמות, ז׳רגון, ראשי תיבות: מילה שזוהתה לא נכון ודומה לאחת מהן מתוקנת. עבור מילה שתמיד מזוהה לא נכון, יש להוסיף “נשמע => נכתב”, לדוגמה “pool request => pull request”."
           }
         },
         "hi" : {
@@ -13416,7 +13416,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nevek, szakszavak, rövidítések: a rájuk hasonlító félrehallott szavak kijavításra kerülnek. Ha egy szót mindig félrehall, add hozzá így: „hallott => írott”, például „pool request => pull request”."
+            "value" : "Nevek, szakszavak, rövidítések: a rájuk hasonlító félrehallott szavak kijavításra kerülnek. Ha egy szót mindig félrehall, adja hozzá így: „hallott => írott”, például „pool request => pull request”."
           }
         },
         "id" : {
@@ -13476,13 +13476,13 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nomes, jargão, siglas: uma palavra mal ouvida parecida com uma delas é corrigida. Para uma palavra sempre mal ouvida, adiciona «ouvido => escrito», por exemplo «pool request => pull request»."
+            "value" : "Nomes, jargão, siglas: uma palavra mal ouvida parecida com uma delas é corrigida. Para uma palavra sempre mal ouvida, adicione «ouvido => escrito», por exemplo «pool request => pull request»."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nume, jargon, acronime: un cuvânt auzit greșit care seamănă cu unul dintre ele este corectat. Pentru un cuvânt auzit mereu greșit, adaugă „auzit => scris”, de exemplu „pool request => pull request”."
+            "value" : "Nume, jargon, acronime: un cuvânt auzit greșit care seamănă cu unul dintre ele este corectat. Pentru un cuvânt auzit mereu greșit, adăugați „auzit => scris”, de exemplu „pool request => pull request”."
           }
         },
         "ru" : {
@@ -13512,7 +13512,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Adlar, jargon, kısaltmalar: bunlardan birine benzeyen, yanlış duyulmuş bir sözcük düzeltilir. Hep yanlış duyulan bir sözcük için “duyulan => yazılan” ekle, örneğin “pool request => pull request”."
+            "value" : "Adlar, jargon, kısaltmalar: bunlardan birine benzeyen, yanlış duyulmuş bir sözcük düzeltilir. Hep yanlış duyulan bir sözcük için “duyulan => yazılan” ekleyin, örneğin “pool request => pull request”."
           }
         },
         "uk" : {
@@ -13892,7 +13892,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sem resultados"
+            "value" : "Nenhum resultado"
           }
         },
         "ro" : {
@@ -13922,7 +13922,7 @@
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ไม่มีผลลัพธ์"
+            "value" : "ไม่มีผลการค้นหา"
           }
         },
         "tr" : {
@@ -14522,7 +14522,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Niciuna"
+            "value" : "Fără"
           }
         },
         "ru" : {
@@ -14646,13 +14646,13 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "פתח את Blablabla בעת ההתחברות"
+            "value" : "פתיחת Blablabla בעת ההתחברות"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "लॉगिन पर Blablabla खोलें"
+            "value" : "लॉगइन पर Blablabla खोलें"
           }
         },
         "hr" : {
@@ -14670,7 +14670,7 @@
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Buka Blablabla saat login"
+            "value" : "Buka Blablabla saat Masuk"
           }
         },
         "it" : {
@@ -14718,7 +14718,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abrir o Blablabla ao iniciar sessão"
+            "value" : "Abrir o Blablabla no início da sessão"
           }
         },
         "pt-PT" : {
@@ -14730,7 +14730,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deschide Blablabla la autentificare"
+            "value" : "Deschideți Blablabla la login"
           }
         },
         "ru" : {
@@ -14760,7 +14760,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Girişte Blablabla'yı aç"
+            "value" : "Oturum açıldığında Blablabla'yı aç"
           }
         },
         "uk" : {
@@ -14806,7 +14806,7 @@
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Obre Configuració del Sistema"
+            "value" : "Obre la configuració del sistema"
           }
         },
         "cs" : {
@@ -14854,13 +14854,13 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "פתח את הגדרות המערכת"
+            "value" : "פתיחת ״הגדרות המערכת״"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "सिस्टम सेटिंग्ज़ खोलें"
+            "value" : "सिस्टम सेटिंग खोलें"
           }
         },
         "hr" : {
@@ -14938,7 +14938,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deschide Configurări sistem"
+            "value" : "Deschideți Configurări sistem"
           }
         },
         "ru" : {
@@ -14992,7 +14992,7 @@
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "打開系統設定"
+            "value" : "打開「系統設定」"
           }
         }
       }
@@ -15038,7 +15038,7 @@
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ανοίγει το ιστορικό πάνω από την τρέχουσα εφαρμογή: πληκτρολόγησε για αναζήτηση, ↑↓ για επιλογή, το ↩︎ επικολλά την υπαγόρευση εκεί όπου ήταν ο δρομέας."
+            "value" : "Ανοίγει το ιστορικό πάνω από την τρέχουσα εφαρμογή: πληκτρολογήστε για αναζήτηση, ↑↓ για επιλογή, το ↩︎ επικολλά την υπαγόρευση εκεί όπου ήταν ο δρομέας."
           }
         },
         "es" : {
@@ -15062,7 +15062,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "פותח את ההיסטוריה מעל היישום הנוכחי: הקלד כדי לחפש, ↑↓ כדי לבחור, ↩︎ מדביק את ההכתבה במקום שבו היה הסמן."
+            "value" : "פותח את ההיסטוריה מעל היישום הנוכחי: הקלדה לחיפוש, ↑↓ לבחירה, ↩︎ מדביק את ההכתבה במקום שבו היה הסמן."
           }
         },
         "hi" : {
@@ -15080,7 +15080,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Megnyitja az előzményeket az aktuális app fölött: gépelj a kereséshez, ↑↓ a választáshoz, a ↩︎ beilleszti a diktálást oda, ahol a kurzor volt."
+            "value" : "Megnyitja az előzményeket az aktuális app fölött: gépeljen a kereséshez, ↑↓ a választáshoz, a ↩︎ beilleszti a diktálást oda, ahol a kurzor volt."
           }
         },
         "id" : {
@@ -15140,13 +15140,13 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre o histórico sobre a app atual: escreve para procurar, ↑↓ para escolher, ↩︎ cola o ditado onde estava o cursor."
+            "value" : "Abre o histórico sobre a app atual: escreva para procurar, ↑↓ para escolher, ↩︎ cola o ditado onde estava o cursor."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deschide istoricul peste aplicația curentă: scrie pentru a căuta, ↑↓ pentru a alege, ↩︎ lipește dictarea acolo unde era cursorul."
+            "value" : "Deschide istoricul peste aplicația curentă: scrieți pentru a căuta, ↑↓ pentru a alege, ↩︎ lipește dictarea acolo unde era cursorul."
           }
         },
         "ru" : {
@@ -15176,7 +15176,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Geçmişi geçerli uygulamanın üzerinde açar: aramak için yaz, seçmek için ↑↓, ↩︎ dikteyi imlecin olduğu yere yapıştırır."
+            "value" : "Geçmişi geçerli uygulamanın üzerinde açar: aramak için yazın, seçmek için ↑↓, ↩︎ dikteyi imlecin olduğu yere yapıştırır."
           }
         },
         "uk" : {
@@ -15270,13 +15270,13 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "הדבק"
+            "value" : "הדבקה"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "पेस्ट करें"
+            "value" : "पेस्ट"
           }
         },
         "hr" : {
@@ -15354,7 +15354,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lipește"
+            "value" : "Lipiți"
           }
         },
         "ru" : {
@@ -15478,7 +15478,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "הדבק את ההכתבה האחרונה"
+            "value" : "הדבקת ההכתבה האחרונה"
           }
         },
         "hi" : {
@@ -15562,7 +15562,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lipește ultima dictare"
+            "value" : "Lipiți ultima dictare"
           }
         },
         "ru" : {
@@ -15656,7 +15656,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wird vorbereitet …"
+            "value" : "Wird vorbereitet …"
           }
         },
         "el" : {
@@ -15870,7 +15870,7 @@
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Πάτησε μία φορά για υπαγόρευση ή κράτα πατημένα τα πλήκτρα και άφησέ τα για εισαγωγή. ↩︎ εισαγωγή, ⎋ ακύρωση."
+            "value" : "Πατήστε μία φορά για υπαγόρευση ή κρατήστε πατημένα τα πλήκτρα και αφήστε τα για εισαγωγή. ↩︎ εισαγωγή, ⎋ ακύρωση."
           }
         },
         "es" : {
@@ -15894,7 +15894,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "לחץ פעם אחת כדי להכתיב, או החזק את המקשים ושחרר כדי להוסיף. ↩︎ מוסיף, ⎋ מבטל."
+            "value" : "יש ללחוץ פעם אחת כדי להכתיב, או להחזיק את המקשים ולשחרר כדי להוסיף. ↩︎ מוסיף, ⎋ מבטל."
           }
         },
         "hi" : {
@@ -15912,7 +15912,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nyomd meg egyszer a diktáláshoz, vagy tartsd lenyomva a billentyűket, és engedd fel a beszúráshoz. ↩︎ beszúrás, ⎋ mégse."
+            "value" : "Nyomja meg egyszer a diktáláshoz, vagy tartsa lenyomva a billentyűket, és engedje fel a beszúráshoz. ↩︎ beszúrás, ⎋ mégse."
           }
         },
         "id" : {
@@ -15972,13 +15972,13 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Prime uma vez para ditar, ou mantém as teclas premidas e solta para inserir. ↩︎ insere, ⎋ cancela."
+            "value" : "Prima uma vez para ditar, ou mantenha as teclas premidas e solte para inserir. ↩︎ insere, ⎋ cancela."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apasă o dată pentru a dicta sau ține apăsate tastele și eliberează-le pentru a insera. ↩︎ inserează, ⎋ anulează."
+            "value" : "Apăsați o dată pentru a dicta sau țineți apăsate tastele și eliberați-le pentru a insera. ↩︎ inserează, ⎋ anulează."
           }
         },
         "ru" : {
@@ -16008,7 +16008,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dikte etmek için bir kez bas ya da tuşları basılı tut ve eklemek için bırak. ↩︎ ekler, ⎋ iptal eder."
+            "value" : "Dikte etmek için bir kez basın ya da tuşları basılı tutun ve eklemek için bırakın. ↩︎ ekler, ⎋ iptal eder."
           }
         },
         "uk" : {
@@ -16078,7 +16078,7 @@
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Έξοδος από Blablabla"
+            "value" : "Τερματισμός Blablabla"
           }
         },
         "es" : {
@@ -16102,13 +16102,13 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "צא מ-Blablabla"
+            "value" : "סיום Blablabla"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Blablabla छोड़ें"
+            "value" : "Blablabla बंद करें"
           }
         },
         "hr" : {
@@ -16126,7 +16126,7 @@
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keluar dari Blablabla"
+            "value" : "Tutup Blablabla"
           }
         },
         "it" : {
@@ -16186,7 +16186,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ieși din Blablabla"
+            "value" : "Închideți Blablabla"
           }
         },
         "ru" : {
@@ -16222,7 +16222,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Вийти з Blablabla"
+            "value" : "Завершити Blablabla"
           }
         },
         "vi" : {
@@ -16310,7 +16310,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "מוכן: הכל מתבצע ב-Mac הזה."
+            "value" : "מוכן: הכול מתבצע ב-Mac הזה."
           }
         },
         "hi" : {
@@ -16476,7 +16476,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Znovu"
+            "value" : "Opakovat akci"
           }
         },
         "da" : {
@@ -16506,7 +16506,7 @@
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tee uudelleen"
+            "value" : "Tee sittenkin"
           }
         },
         "fr" : {
@@ -16518,13 +16518,13 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "בצע שוב"
+            "value" : "שחזור הפעולה האחרונה"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "फिर से करें"
+            "value" : "फिर करें"
           }
         },
         "hr" : {
@@ -16542,7 +16542,7 @@
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ulangi"
+            "value" : "Ulang"
           }
         },
         "it" : {
@@ -16572,7 +16572,7 @@
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gjør om"
+            "value" : "Utfør likevel"
           }
         },
         "nl" : {
@@ -16584,7 +16584,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Powtórz"
+            "value" : "Przywróć"
           }
         },
         "pt-BR" : {
@@ -16602,7 +16602,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Refă"
+            "value" : "Refaceți"
           }
         },
         "ru" : {
@@ -16614,7 +16614,7 @@
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zopakovať"
+            "value" : "Obnoviť"
           }
         },
         "sv" : {
@@ -16626,7 +16626,7 @@
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ทำซ้ำ"
+            "value" : "ทำกลับมาใหม่"
           }
         },
         "tr" : {
@@ -16726,7 +16726,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "הסר מילה זו"
+            "value" : "הסרת מילה זו"
           }
         },
         "hi" : {
@@ -16810,7 +16810,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elimină acest cuvânt"
+            "value" : "Eliminați acest cuvânt"
           }
         },
         "ru" : {
@@ -16934,7 +16934,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "חפש והדבק"
+            "value" : "חיפוש והדבקה"
           }
         },
         "hi" : {
@@ -17018,7 +17018,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Caută și lipește"
+            "value" : "Căutați și lipiți"
           }
         },
         "ru" : {
@@ -17226,7 +17226,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Caută în dictări"
+            "value" : "Căutați în dictări"
           }
         },
         "ru" : {
@@ -17314,7 +17314,7 @@
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vælg alle"
+            "value" : "Vælg alt"
           }
         },
         "de" : {
@@ -17350,7 +17350,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "בחר הכל"
+            "value" : "בחירת הכול"
           }
         },
         "hi" : {
@@ -17434,7 +17434,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Selectează tot"
+            "value" : "Selectați tot"
           }
         },
         "ru" : {
@@ -17446,7 +17446,7 @@
         "sk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vybrať všetko"
+            "value" : "Označiť všetko"
           }
         },
         "sv" : {
@@ -17476,7 +17476,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chọn tất cả"
+            "value" : "Chọn Tất cả"
           }
         },
         "zh-Hans" : {
@@ -17528,7 +17528,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Einstellungen …"
+            "value" : "Einstellungen …"
           }
         },
         "el" : {
@@ -17564,7 +17564,7 @@
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "सेटिंग्ज़…"
+            "value" : "सेटिंग…"
           }
         },
         "hr" : {
@@ -17796,7 +17796,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abbreviazione"
+            "value" : "Scorciatoia"
           }
         },
         "ja" : {
@@ -17874,7 +17874,7 @@
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "คำสั่งลัด"
+            "value" : "ปุ่มลัด"
           }
         },
         "tr" : {
@@ -17944,13 +17944,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kurzbefehl %@ nicht verfügbar: anderen wählen …"
+            "value" : "Kurzbefehl %@ nicht verfügbar: anderen wählen …"
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Η συντόμευση %@ δεν είναι διαθέσιμη: επίλεξε άλλη…"
+            "value" : "Η συντόμευση %@ δεν είναι διαθέσιμη: επιλέξτε άλλη…"
           }
         },
         "es" : {
@@ -17974,7 +17974,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "קיצור המקשים %@ אינו זמין: בחר קיצור אחר…"
+            "value" : "קיצור המקשים %@ אינו זמין: בחירת קיצור אחר…"
           }
         },
         "hi" : {
@@ -17992,7 +17992,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A(z) %@ billentyűparancs nem érhető el: válassz másikat…"
+            "value" : "A(z) %@ billentyűparancs nem érhető el: válasszon másikat…"
           }
         },
         "id" : {
@@ -18004,7 +18004,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abbreviazione %@ non disponibile: scegline un'altra…"
+            "value" : "Scorciatoia %@ non disponibile: scegline un'altra…"
           }
         },
         "ja" : {
@@ -18052,13 +18052,13 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Atalho %@ indisponível: escolhe outro…"
+            "value" : "Atalho %@ indisponível: escolha outro…"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scurtătura %@ nu e disponibilă: alege alta…"
+            "value" : "Scurtătura %@ nu e disponibilă: alegeți alta…"
           }
         },
         "ru" : {
@@ -18082,13 +18082,13 @@
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ใช้คำสั่งลัด %@ ไม่ได้: เลือกคำสั่งลัดอื่น…"
+            "value" : "ใช้ปุ่มลัด %@ ไม่ได้: เลือกปุ่มลัดอื่น…"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ kestirmesi kullanılamıyor: başka birini seç…"
+            "value" : "%@ kestirmesi kullanılamıyor: başka birini seçin…"
           }
         },
         "uk" : {
@@ -18182,7 +18182,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "הצג את הטקסט ככתובית בזמן ההכתבה"
+            "value" : "הצגת הטקסט ככתובית בזמן ההכתבה"
           }
         },
         "hi" : {
@@ -18266,7 +18266,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Afișează textul ca subtitrare în timpul dictării"
+            "value" : "Afișați textul ca subtitrare în timpul dictării"
           }
         },
         "ru" : {
@@ -18854,7 +18854,7 @@
         "ms" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ruang"
+            "value" : "Space"
           }
         },
         "nb" : {
@@ -18932,7 +18932,7 @@
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Phím cách"
+            "value" : "Dấu cách"
           }
         },
         "zh-Hans" : {
@@ -18990,7 +18990,7 @@
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Το κείμενο αντιγράφηκε: επικόλλησέ το με ⌘V."
+            "value" : "Το κείμενο αντιγράφηκε: επικολλήστε το με ⌘V."
           }
         },
         "es" : {
@@ -19014,7 +19014,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "הטקסט הועתק: הדבק אותו עם ⌘V."
+            "value" : "הטקסט הועתק: ניתן להדביק אותו עם ⌘V."
           }
         },
         "hi" : {
@@ -19032,7 +19032,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Szöveg kimásolva: illeszd be a ⌘V billentyűkkel."
+            "value" : "Szöveg kimásolva: illessze be a ⌘V billentyűkkel."
           }
         },
         "id" : {
@@ -19092,13 +19092,13 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Texto copiado: cola-o com ⌘V."
+            "value" : "Texto copiado: cole-o com ⌘V."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Text copiat: lipește-l cu ⌘V."
+            "value" : "Text copiat: lipiți-l cu ⌘V."
           }
         },
         "ru" : {
@@ -19128,7 +19128,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Metin kopyalandı: ⌘V ile yapıştır."
+            "value" : "Metin kopyalandı: ⌘V ile yapıştırın."
           }
         },
         "uk" : {
@@ -19198,7 +19198,7 @@
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Το κείμενο αντιγράφηκε: επικόλλησέ το με ⌘V. Επίτρεψε το Blablabla στην Προσβασιμότητα για απευθείας εισαγωγή."
+            "value" : "Το κείμενο αντιγράφηκε: επικολλήστε το με ⌘V. Επιτρέψτε το Blablabla στην Προσβασιμότητα για απευθείας εισαγωγή."
           }
         },
         "es" : {
@@ -19222,7 +19222,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "הטקסט הועתק: הדבק אותו עם ⌘V. אפשר את Blablabla ב“נגישות” כדי להוסיף ישירות."
+            "value" : "הטקסט הועתק: ניתן להדביק אותו עם ⌘V. כדי להוסיף ישירות, יש לאשר את Blablabla ב״נגישות״."
           }
         },
         "hi" : {
@@ -19234,13 +19234,13 @@
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tekst je kopiran: zalijepite ga pomoću ⌘V. Dopustite Blablabla u Pristupačnosti za izravno umetanje."
+            "value" : "Tekst je kopiran: zalijepite ga pomoću ⌘V. Dozvolite Blablabla u Pristupačnosti za izravno umetanje."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Szöveg kimásolva: illeszd be a ⌘V billentyűkkel. A közvetlen beszúráshoz engedélyezd a Blablablát a Kisegítő lehetőségekben."
+            "value" : "Szöveg kimásolva: illessze be a ⌘V billentyűkkel. A közvetlen beszúráshoz engedélyezze a Blablablát a Kisegítő lehetőségekben."
           }
         },
         "id" : {
@@ -19300,13 +19300,13 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Texto copiado: cola-o com ⌘V. Permite o Blablabla em Acessibilidade para inserir diretamente."
+            "value" : "Texto copiado: cole-o com ⌘V. Permita o Blablabla em Acessibilidade para inserir diretamente."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Text copiat: lipește-l cu ⌘V. Permite Blablabla în Accesibilitate pentru a insera direct."
+            "value" : "Text copiat: lipiți-l cu ⌘V. Permiteți Blablabla în Accesibilitate pentru a insera direct."
           }
         },
         "ru" : {
@@ -19336,7 +19336,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Metin kopyalandı: ⌘V ile yapıştır. Doğrudan eklemek için Erişilebilirlik'te Blablabla'ya izin ver."
+            "value" : "Metin kopyalandı: ⌘V ile yapıştırın. Doğrudan eklemek için Erişilebilirlik'te Blablabla'ya izin verin."
           }
         },
         "uk" : {
@@ -19354,7 +19354,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "文本已拷贝：使用 ⌘V 粘贴。在“辅助功能”中允许 Blablabla 即可直接插入。"
+            "value" : "文本已拷贝：使用 ⌘V 粘贴。在“无障碍”中允许 Blablabla 即可直接插入。"
           }
         },
         "zh-Hant" : {
@@ -19614,7 +19614,7 @@
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Η συντόμευση %@ χρησιμοποιείται ήδη από άλλη εφαρμογή. Επίλεξε άλλη στις ρυθμίσεις του Blablabla."
+            "value" : "Η συντόμευση %@ χρησιμοποιείται ήδη από άλλη εφαρμογή. Επιλέξτε άλλη στις ρυθμίσεις του Blablabla."
           }
         },
         "es" : {
@@ -19638,13 +19638,13 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "קיצור המקשים %@ כבר תפוס על ידי יישום אחר. בחר קיצור אחר בהגדרות של Blablabla."
+            "value" : "קיצור המקשים %@ כבר תפוס על ידי יישום אחר. יש לבחור קיצור אחר בהגדרות של Blablabla."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "शॉर्टकट %@ पहले से किसी दूसरी ऐप द्वारा इस्तेमाल किया जा रहा है। Blablabla की सेटिंग्ज़ में कोई दूसरा चुनें।"
+            "value" : "शॉर्टकट %@ पहले से किसी दूसरी ऐप द्वारा इस्तेमाल किया जा रहा है। Blablabla की सेटिंग में कोई दूसरा चुनें।"
           }
         },
         "hr" : {
@@ -19656,7 +19656,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A(z) %@ billentyűparancsot már egy másik app használja. Válassz másikat a Blablabla beállításaiban."
+            "value" : "A(z) %@ billentyűparancsot már egy másik app használja. Válasszon másikat a Blablabla beállításaiban."
           }
         },
         "id" : {
@@ -19668,7 +19668,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L'abbreviazione %@ è già usata da un'altra app. Scegline un'altra nelle impostazioni di Blablabla."
+            "value" : "La scorciatoia %@ è già usata da un'altra app. Scegline un'altra nelle impostazioni di Blablabla."
           }
         },
         "ja" : {
@@ -19716,13 +19716,13 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O atalho %@ já é usado por outra app. Escolhe outro nas definições do Blablabla."
+            "value" : "O atalho %@ já é usado por outra app. Escolha outro nas definições do Blablabla."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Scurtătura %@ este deja folosită de altă aplicație. Alege alta în configurările Blablabla."
+            "value" : "Scurtătura %@ este deja folosită de altă aplicație. Alegeți alta în configurările Blablabla."
           }
         },
         "ru" : {
@@ -19746,13 +19746,13 @@
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "คำสั่งลัด %@ ถูกใช้โดยแอปอื่นแล้ว เลือกคำสั่งลัดอื่นในการตั้งค่าของ Blablabla"
+            "value" : "ปุ่มลัด %@ ถูกใช้โดยแอปอื่นแล้ว เลือกปุ่มลัดอื่นในการตั้งค่าของ Blablabla"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ kestirmesi başka bir uygulama tarafından kullanılıyor. Blablabla ayarlarından başka birini seç."
+            "value" : "%@ kestirmesi başka bir uygulama tarafından kullanılıyor. Blablabla ayarlarından başka birini seçin."
           }
         },
         "uk" : {
@@ -20084,7 +20084,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Questa abbreviazione apre già la cronologia."
+            "value" : "Questa scorciatoia apre già la cronologia."
           }
         },
         "ja" : {
@@ -20162,7 +20162,7 @@
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "คำสั่งลัดนี้ใช้เปิดประวัติอยู่แล้ว"
+            "value" : "ปุ่มลัดนี้ใช้เปิดประวัติอยู่แล้ว"
           }
         },
         "tr" : {
@@ -20292,7 +20292,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Questa abbreviazione avvia già una dettatura."
+            "value" : "Questa scorciatoia avvia già una dettatura."
           }
         },
         "ja" : {
@@ -20370,7 +20370,7 @@
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "คำสั่งลัดนี้ใช้เริ่มการป้อนตามคำบอกอยู่แล้ว"
+            "value" : "ปุ่มลัดนี้ใช้เริ่มการป้อนตามคำบอกอยู่แล้ว"
           }
         },
         "tr" : {
@@ -20500,7 +20500,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Questa abbreviazione è già usata da macOS o da un'altra app."
+            "value" : "Questa scorciatoia è già usata da macOS o da un'altra app."
           }
         },
         "ja" : {
@@ -20578,7 +20578,7 @@
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "คำสั่งลัดนี้ถูกใช้โดย macOS หรือแอปอื่นแล้ว"
+            "value" : "ปุ่มลัดนี้ถูกใช้โดย macOS หรือแอปอื่นแล้ว"
           }
         },
         "tr" : {
@@ -20654,7 +20654,7 @@
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Για να ακούει τη φωνή σου, μόνο κατά την υπαγόρευση."
+            "value" : "Για να ακούει τη φωνή σας, μόνο κατά την υπαγόρευση."
           }
         },
         "es" : {
@@ -20696,7 +20696,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hogy halljuk a hangodat, csak diktálás közben."
+            "value" : "Hogy halljuk a hangját, csak diktálás közben."
           }
         },
         "id" : {
@@ -20756,13 +20756,13 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para ouvir a tua voz, apenas durante um ditado."
+            "value" : "Para ouvir a sua voz, apenas durante um ditado."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pentru a-ți auzi vocea, doar în timpul unei dictări."
+            "value" : "Pentru a vă auzi vocea, doar în timpul unei dictări."
           }
         },
         "ru" : {
@@ -20792,7 +20792,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sesini duymak için, yalnızca dikte sırasında."
+            "value" : "Sesinizi duymak için, yalnızca dikte sırasında."
           }
         },
         "uk" : {
@@ -20862,7 +20862,7 @@
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Για επικόλληση του κειμένου στην εφαρμογή όπου γράφεις. Ενεργοποίησε το Blablabla στη λίστα."
+            "value" : "Για επικόλληση του κειμένου στην εφαρμογή όπου γράφετε. Ενεργοποιήστε το Blablabla στη λίστα."
           }
         },
         "es" : {
@@ -20886,7 +20886,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "כדי להדביק את הטקסט ביישום שבו אתה כותב. הפעל את Blablabla ברשימה."
+            "value" : "כדי להדביק את הטקסט ביישום שבו כותבים. יש להפעיל את Blablabla ברשימה."
           }
         },
         "hi" : {
@@ -20904,7 +20904,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hogy a szöveget beilleszthessük abba az appba, amelyben írsz. Kapcsold be a Blablablát a listában."
+            "value" : "Hogy a szöveget beilleszthessük abba az appba, amelyben ír. Kapcsolja be a Blablablát a listában."
           }
         },
         "id" : {
@@ -20964,13 +20964,13 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Para colar o texto na app onde estás a escrever. Ativa o Blablabla na lista."
+            "value" : "Para colar o texto na app onde está a escrever. Ative o Blablabla na lista."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pentru a lipi textul în aplicația în care scrii. Activează Blablabla în listă."
+            "value" : "Pentru a lipi textul în aplicația în care scrieți. Activați Blablabla în listă."
           }
         },
         "ru" : {
@@ -21000,7 +21000,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Metni yazdığın uygulamaya yapıştırmak için. Listede Blablabla'yı aç."
+            "value" : "Metni yazdığınız uygulamaya yapıştırmak için. Listede Blablabla'yı açın."
           }
         },
         "uk" : {
@@ -21040,13 +21040,13 @@
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "إعادة المحاولة"
+            "value" : "المحاولة مرة أخرى"
           }
         },
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Torna-ho a provar"
+            "value" : "Reintenta"
           }
         },
         "cs" : {
@@ -21070,7 +21070,7 @@
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Δοκίμασε ξανά"
+            "value" : "Νέα δοκιμή"
           }
         },
         "es" : {
@@ -21094,13 +21094,13 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "נסה שוב"
+            "value" : "ניסיון נוסף"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "फिर से कोशिश करें"
+            "value" : "फिर कोशिश करें"
           }
         },
         "hr" : {
@@ -21112,7 +21112,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Újra"
+            "value" : "Újrapróbálkozás"
           }
         },
         "id" : {
@@ -21172,13 +21172,13 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tentar novamente"
+            "value" : "Voltar a tentar"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Încearcă din nou"
+            "value" : "Reîncercați"
           }
         },
         "ru" : {
@@ -21278,7 +21278,7 @@
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Δοκίμασε άλλη λέξη."
+            "value" : "Δοκιμάστε άλλη λέξη."
           }
         },
         "es" : {
@@ -21302,7 +21302,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "נסה מילה אחרת."
+            "value" : "כדאי לנסות מילה אחרת."
           }
         },
         "hi" : {
@@ -21320,7 +21320,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Próbálj egy másik szót."
+            "value" : "Próbáljon egy másik szót."
           }
         },
         "id" : {
@@ -21380,13 +21380,13 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Experimenta outra palavra."
+            "value" : "Experimente outra palavra."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Încearcă alt cuvânt."
+            "value" : "Încercați alt cuvânt."
           }
         },
         "ru" : {
@@ -21416,7 +21416,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Başka bir sözcük dene."
+            "value" : "Başka bir sözcük deneyin."
           }
         },
         "uk" : {
@@ -21480,13 +21480,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kurzbefehl drücken …"
+            "value" : "Kurzbefehl drücken …"
           }
         },
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Πληκτρολόγησε τη συντόμευση…"
+            "value" : "Πληκτρολογήστε τη συντόμευση…"
           }
         },
         "es" : {
@@ -21510,7 +21510,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "הקלד את הקיצור…"
+            "value" : "יש להקליד את הקיצור…"
           }
         },
         "hi" : {
@@ -21528,7 +21528,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nyomd le a billentyűparancsot…"
+            "value" : "Nyomja le a billentyűparancsot…"
           }
         },
         "id" : {
@@ -21540,7 +21540,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Digita l'abbreviazione…"
+            "value" : "Digita la scorciatoia…"
           }
         },
         "ja" : {
@@ -21588,13 +21588,13 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escreve o atalho…"
+            "value" : "Escreva o atalho…"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apasă scurtătura…"
+            "value" : "Apăsați scurtătura…"
           }
         },
         "ru" : {
@@ -21618,13 +21618,13 @@
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ป้อนคำสั่งลัด…"
+            "value" : "ป้อนปุ่มลัด…"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kestirmeyi yaz…"
+            "value" : "Kestirmeyi yazın…"
           }
         },
         "uk" : {
@@ -21676,7 +21676,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Odvolat"
+            "value" : "Odvolat akci"
           }
         },
         "da" : {
@@ -21718,7 +21718,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "בטל"
+            "value" : "ביטול הפעולה האחרונה"
           }
         },
         "hi" : {
@@ -21742,7 +21742,7 @@
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kembalikan"
+            "value" : "Urung"
           }
         },
         "it" : {
@@ -21802,7 +21802,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Anulează"
+            "value" : "Infirmați"
           }
         },
         "ru" : {
@@ -21944,7 +21944,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verzió: %@"
+            "value" : "%@ verzió"
           }
         },
         "id" : {
@@ -22384,7 +22384,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "웹 사이트"
+            "value" : "웹사이트"
           }
         },
         "ms" : {
@@ -22408,7 +22408,7 @@
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Strona"
+            "value" : "Witryna"
           }
         },
         "pt-BR" : {
@@ -22526,7 +22526,7 @@
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Καλώς ήρθες στο Blablabla"
+            "value" : "Καλώς ήρθατε στο Blablabla"
           }
         },
         "es" : {
@@ -22628,7 +22628,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Damos-te as boas-vindas ao Blablabla"
+            "value" : "Damos-lhe as boas-vindas ao Blablabla"
           }
         },
         "ro" : {
@@ -22664,7 +22664,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Blablabla'ya hoş geldin"
+            "value" : "Blablabla'ya hoş geldiniz"
           }
         },
         "uk" : {
@@ -22942,7 +22942,7 @@
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Οι υπαγορεύσεις σου θα εμφανίζονται εδώ."
+            "value" : "Οι υπαγορεύσεις σας θα εμφανίζονται εδώ."
           }
         },
         "es" : {
@@ -22984,7 +22984,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A diktálásaid itt jelennek meg."
+            "value" : "A diktálásai itt jelennek meg."
           }
         },
         "id" : {
@@ -23044,13 +23044,13 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os teus ditados vão aparecer aqui."
+            "value" : "Os seus ditados vão aparecer aqui."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dictările tale vor apărea aici."
+            "value" : "Dictările dvs. vor apărea aici."
           }
         },
         "ru" : {
@@ -23080,7 +23080,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diktelerin burada görünecek."
+            "value" : "Dikteleriniz burada görünecek."
           }
         },
         "uk" : {
@@ -23192,7 +23192,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A hangod és a szöveged soha nem hagyja el a Macet."
+            "value" : "A hangja és a szövege soha nem hagyja el a Macet."
           }
         },
         "id" : {
@@ -23252,13 +23252,13 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A tua voz e o teu texto nunca saem do Mac."
+            "value" : "A sua voz e o seu texto nunca saem do Mac."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vocea și textul tău nu părăsesc niciodată Macul."
+            "value" : "Vocea și textul dvs. nu părăsesc niciodată Macul."
           }
         },
         "ru" : {
@@ -23288,7 +23288,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sesin ve metnin Mac'ten asla çıkmaz."
+            "value" : "Sesiniz ve metniniz Mac'ten asla çıkmaz."
           }
         },
         "uk" : {
@@ -23466,7 +23466,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ai economisit circa %@"
+            "value" : "ați economisit circa %@"
           }
         },
         "ru" : {
@@ -23542,7 +23542,7 @@
         "ca" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "no es pot escriure a Aplicacions"
+            "value" : "no es pot escriure a Apps"
           }
         },
         "cs" : {
@@ -23554,7 +23554,7 @@
         "da" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "kan ikke skrive til Programmer"
+            "value" : "kan ikke skrive til Apps"
           }
         },
         "de" : {
@@ -23578,7 +23578,7 @@
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ohjelmat-kansioon ei voi kirjoittaa"
+            "value" : "Apit-kansioon ei voi kirjoittaa"
           }
         },
         "fr" : {
@@ -23590,7 +23590,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "לא ניתן לכתוב בתיקיית “יישומים”"
+            "value" : "לא ניתן לכתוב בתיקיית ״יישומים״"
           }
         },
         "hi" : {
@@ -23644,7 +23644,7 @@
         "nb" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "kan ikke skrive til Programmer"
+            "value" : "kan ikke skrive til Apper"
           }
         },
         "nl" : {
@@ -23692,7 +23692,7 @@
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "kan inte skriva till Program"
+            "value" : "kan inte skriva till Appar"
           }
         },
         "th" : {
@@ -23810,7 +23810,7 @@
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "poništi"
+            "value" : "odustani"
           }
         },
         "hu" : {
@@ -23882,13 +23882,13 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "anulează"
+            "value" : "anulați"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "отмена"
+            "value" : "отменить"
           }
         },
         "sk" : {
@@ -24006,7 +24006,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "נקה"
+            "value" : "ניקוי"
           }
         },
         "hi" : {
@@ -24090,7 +24090,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "golește"
+            "value" : "ștergeți"
           }
         },
         "ru" : {
@@ -24120,7 +24120,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "temizle"
+            "value" : "sil"
           }
         },
         "uk" : {
@@ -24214,7 +24214,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "נקה הכל"
+            "value" : "ניקוי הכול"
           }
         },
         "hi" : {
@@ -24298,7 +24298,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "golește tot"
+            "value" : "ștergeți tot"
           }
         },
         "ru" : {
@@ -24328,7 +24328,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "tümünü temizle"
+            "value" : "tümünü sil"
           }
         },
         "uk" : {
@@ -24422,7 +24422,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "סגור"
+            "value" : "סגירה"
           }
         },
         "hi" : {
@@ -24506,7 +24506,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "închide"
+            "value" : "închideți"
           }
         },
         "ru" : {
@@ -24588,7 +24588,7 @@
         "cs" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "kopírovat"
+            "value" : "zkopírovat"
           }
         },
         "da" : {
@@ -24630,7 +24630,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "העתק"
+            "value" : "העתקה"
           }
         },
         "hi" : {
@@ -24714,7 +24714,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "copiază"
+            "value" : "copiați"
           }
         },
         "ru" : {
@@ -24750,7 +24750,7 @@
         "uk" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "копіювати"
+            "value" : "скопіювати"
           }
         },
         "vi" : {
@@ -24838,7 +24838,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "מחק"
+            "value" : "מחיקה"
           }
         },
         "hi" : {
@@ -24922,7 +24922,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "șterge"
+            "value" : "ștergeți"
           }
         },
         "ru" : {
@@ -25022,7 +25022,7 @@
         "el" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Το macOS κάνει λήψη του μοντέλου υπαγόρευσης (%@, %lld%%). Δοκίμασε ξανά σε λίγο."
+            "value" : "Το macOS κάνει λήψη του μοντέλου υπαγόρευσης (%@, %lld%%). Δοκιμάστε ξανά σε λίγο."
           }
         },
         "es" : {
@@ -25046,7 +25046,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS מוריד את מודל ההכתבה (%@, %lld%%). נסה שוב בעוד רגע."
+            "value" : "macOS מוריד את מודל ההכתבה (%@, %lld%%). יש לנסות שוב בעוד רגע."
           }
         },
         "hi" : {
@@ -25064,7 +25064,7 @@
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A macOS letölti a diktálási modellt (%@, %lld%%). Próbáld újra egy kis idő múlva."
+            "value" : "A macOS letölti a diktálási modellt (%@, %lld%%). Próbálja újra egy kis idő múlva."
           }
         },
         "id" : {
@@ -25124,13 +25124,13 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O macOS está a descarregar o modelo de ditado (%@, %lld%%). Tenta novamente daqui a pouco."
+            "value" : "O macOS está a descarregar o modelo de ditado (%@, %lld%%). Tente novamente daqui a pouco."
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS descarcă modelul de dictare (%@, %lld%%). Încearcă din nou peste câteva momente."
+            "value" : "macOS descarcă modelul de dictare (%@, %lld%%). Încercați din nou peste câteva momente."
           }
         },
         "ru" : {
@@ -25160,7 +25160,7 @@
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "macOS dikte modelini indiriyor (%@, %%%lld). Birazdan yeniden dene."
+            "value" : "macOS dikte modelini indiriyor (%@, %%%lld). Birazdan yeniden deneyin."
           }
         },
         "uk" : {
@@ -25670,7 +25670,7 @@
         "he" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "הדבק"
+            "value" : "הדבקה"
           }
         },
         "hi" : {
@@ -25754,7 +25754,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "lipește"
+            "value" : "lipiți"
           }
         },
         "ru" : {
@@ -25962,7 +25962,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ai economisit circa %@"
+            "value" : "ați economisit circa %@"
           }
         },
         "ru" : {
