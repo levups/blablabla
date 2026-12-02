@@ -130,6 +130,7 @@ final class Dictation {
         // Builds the input unit and allocates its resources without starting
         // capture, so the microphone indicator stays off.
         let clock = ContinuousClock.now
+        Microphone.apply(to: sharedEngine)
         _ = sharedEngine.inputNode.outputFormat(forBus: 0)
         sharedEngine.prepare()
         Log.write("preheat: audio engine ready in \(Int(clock.duration(to: .now) / .milliseconds(1))) ms")
@@ -240,6 +241,7 @@ final class Dictation {
     private func startMic(format: AVAudioFormat, input: AsyncStream<AnalyzerInput>.Continuation,
                           levels: AsyncStream<Float>.Continuation) throws {
         self.format = format
+        Microphone.apply(to: engine)
         let node = engine.inputNode
         let micFormat = node.outputFormat(forBus: 0)
         guard micFormat.sampleRate > 0, micFormat.channelCount > 0 else { throw DictationError.noMicrophone }
@@ -381,22 +383,41 @@ extension AVAudioNode {
     }
 }
 
-/// Runs on the realtime audio thread: converts microphone buffers to the
-/// analyzer's format and measures the voice level for the waveform.
+/// Runs on the realtime audio thread: mixes the microphone's channels down to
+/// one, converts it to the analyzer's format and measures the voice level for
+/// the waveform.
 nonisolated final class Feeder: @unchecked Sendable {
     /// Level readings per tap buffer, so the waveform moves every 25 ms.
     private static let slices = 4
+    /// Below about -80 dBFS a channel carries no sound: an audio interface's
+    /// empty inputs, left out of the mix so they don't make the voice quieter.
+    private static let silence: Float = 1e-4
 
+    /// Mono at the microphone's rate, when it has several channels.
+    private let mono: AVAudioFormat?
     private let converter: AVAudioConverter?
     private let target: AVAudioFormat
     private let input: AsyncStream<AnalyzerInput>.Continuation
     private let levels: AsyncStream<Float>.Continuation
+    private let reported = Atomic<Bool>(false)
     let buffers = Atomic<Int>(0)
 
     init(from source: AVAudioFormat, to target: AVAudioFormat,
          into input: AsyncStream<AnalyzerInput>.Continuation,
          levels: AsyncStream<Float>.Continuation) {
+        // An interface with 4 inputs (2 microphones and a loopback, say) has no
+        // standard layout: AVAudioConverter can't take it down to the analyzer's
+        // mono, and dictations came out empty. Mixed here instead.
+        var source = source
+        if source.channelCount > 1, !source.isInterleaved, source.commonFormat == .pcmFormatFloat32 {
+            mono = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: source.sampleRate,
+                                 channels: 1, interleaved: false)
+            source = mono ?? source
+        } else {
+            mono = nil
+        }
         converter = source == target ? nil : AVAudioConverter(from: source, to: target)
+        if source != target, converter == nil { Task { @MainActor [source] in Log.write("audio: no converter from \(source) to \(target)") } }
         self.target = target
         self.input = input
         self.levels = levels
@@ -405,9 +426,34 @@ nonisolated final class Feeder: @unchecked Sendable {
     var tap: AVAudioNodeTapBlock {
         { [self] buffer, _ in
             self.buffers.add(1, ordering: .relaxed)
+            let buffer = self.mixed(buffer)
             self.measure(buffer)
             self.feed(buffer)
         }
+    }
+
+    /// The average of the channels that carry sound (the first one if none does).
+    private func mixed(_ buffer: AVAudioPCMBuffer) -> AVAudioPCMBuffer {
+        guard let mono, let channels = buffer.floatChannelData,
+              let out = AVAudioPCMBuffer(pcmFormat: mono, frameCapacity: buffer.frameLength),
+              let mix = out.floatChannelData?[0] else { return buffer }
+        let count = Int(buffer.frameLength)
+        out.frameLength = buffer.frameLength
+        var live: [UnsafeMutablePointer<Float>] = []
+        for c in 0..<Int(buffer.format.channelCount) {
+            let samples = channels[c]
+            var sum: Float = 0
+            for i in 0..<count { sum += samples[i] * samples[i] }
+            if count > 0, (sum / Float(count)).squareRoot() > Self.silence { live.append(samples) }
+        }
+        if live.isEmpty { live = [channels[0]] }
+        let scale = 1 / Float(live.count)
+        for i in 0..<count {
+            var value: Float = 0
+            for samples in live { value += samples[i] }
+            mix[i] = value * scale
+        }
+        return out
     }
 
     /// RMS per slice, mapped from dBFS (-50…-10) to 0…1: room noise stays
@@ -448,7 +494,10 @@ nonisolated final class Feeder: @unchecked Sendable {
             status.pointee = .haveData
             return buffer
         }
-        if error == nil, out.frameLength > 0 {
+        if let error {
+            // Once per dictation: the text would come out empty with no clue why.
+            if !reported.exchange(true, ordering: .relaxed) { Task { @MainActor in Log.write("audio: conversion failed: \(error)") } }
+        } else if out.frameLength > 0 {
             input.yield(AnalyzerInput(buffer: out))
         }
     }

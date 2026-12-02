@@ -236,6 +236,23 @@ final class SettingsModel {
         }
     }
 
+    /// The picked microphone's UID; "" follows the system default.
+    var microphone = Microphone.selected ?? "" {
+        didSet {
+            guard microphone != oldValue else { return }
+            Microphone.selected = microphone.isEmpty ? nil : microphone
+            Microphone.selectedName = microphones.first { $0.id == microphone }?.name
+        }
+    }
+    var microphones: [Microphone.Device] = []
+    var defaultMicrophone: String?
+
+    /// Read again each time Settings opens: a microphone may have been plugged in since.
+    func loadMicrophones() {
+        microphones = Microphone.inputs()
+        defaultMicrophone = Microphone.defaultName
+    }
+
     var openAtLogin = LoginItem.enabled {
         didSet {
             guard openAtLogin != LoginItem.enabled else { return }
@@ -266,6 +283,21 @@ private struct SettingsView: View {
                         Text(Language.name(locale)).tag(locale.identifier)
                     }
                 }
+                Picker("Microphone", selection: $model.microphone) {
+                    if let name = model.defaultMicrophone {
+                        Text("System Default (\(name))").tag("")
+                    } else {
+                        Text("System Default").tag("")
+                    }
+                    Divider()
+                    ForEach(model.microphones) { device in
+                        Text(device.name).tag(device.id)
+                    }
+                    if !model.microphone.isEmpty, !model.microphones.contains(where: { $0.id == model.microphone }) {
+                        Text("\(Microphone.selectedName ?? model.microphone) (not connected)").tag(model.microphone)
+                    }
+                }
+                .onAppear { model.loadMicrophones() }
                 Toggle("Show the text as a subtitle while dictating", isOn: $model.showText)
                 Toggle("Soft sounds at the start and on insert", isOn: $model.sounds)
             }
