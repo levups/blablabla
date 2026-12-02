@@ -6410,9 +6410,27 @@
           }
         },
         "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Effacer les %lld dictées de ce Mac ?"
+          "variations" : {
+            "plural" : {
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Effacer les %lld dictées de ce Mac ?"
+                }
+              },
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Effacer la dictée de ce Mac ?"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Effacer les %lld dictées de ce Mac ?"
+                }
+              }
+            }
           }
         },
         "he" : {
