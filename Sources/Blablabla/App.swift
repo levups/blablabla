@@ -348,8 +348,10 @@ final class Controller {
             // so far, then finish as usual.
             await starting?.value
             // The custom words: the engine ignores them, so they apply here.
-            let text = TextPolish.apply(await dictation.finish(), rules: TextPolish.rules(from: Vocabulary.load()),
-                                        isWord: TextPolish.isWord)
+            let polished = TextPolish.apply(await dictation.finish(), rules: TextPolish.rules(from: Vocabulary.load()),
+                                            isWord: TextPolish.isWord)
+            let text = TextPolish.breakingLines(
+                polished, language: Language.current.language.languageCode?.identifier ?? "")
             let finalised = pressed.duration(to: .now)
             overlay?.hide()
             overlay = nil

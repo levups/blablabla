@@ -40,6 +40,64 @@ enum TextPolish {
         return correctingTerms(text, terms: rules.terms, isWord: isWord)
     }
 
+    /// Spoken line breaks, in the dictation language: « à la ligne » and
+    /// « nouveau paragraphe » in French, "new line" and "new paragraph" in
+    /// English. The engine writes them as words, often with punctuation of
+    /// its own around them: a comma before and any punctuation after go with
+    /// the command, a full stop or a colon before stays, and the next line
+    /// starts with a capital.
+    ///
+    /// The same words also occur in ordinary sentences, which must stay
+    /// whole: after an article or a determiner they are a noun (« la
+    /// nouvelle ligne », "for a new line", « la pêche à la ligne »), and
+    /// followed by a number, « de », « suivante »… they name a line (« à la
+    /// ligne 12 », « à la ligne trois », « passe à la ligne suivante »).
+    nonisolated static let spokenBreaks: [String: [(said: String, written: String)]] = [
+        "fr": [("nouveau paragraphe", "\n\n"), ("retour à la ligne", "\n"), ("à la ligne", "\n"),
+               ("nouvelle ligne", "\n")],
+        "en": [("new paragraph", "\n\n"), ("new line", "\n")],
+    ]
+
+    private nonisolated static let notAfter = [
+        "la", "le", "l'", "l’", "un", "une", "ce", "cet", "cette", "du", "au", "ma", "ta", "sa", "mon", "ton", "son",
+        "notre", "votre", "leur", "chaque", "pêche", "retour", "the", "a", "an", "this", "that", "each", "every", "my", "your",
+        "our", "their", "his", "her", "its", "one",
+    ]
+
+    private nonisolated static let notBefore = ["\\p{N}", "d'", "d’"] + [
+        "de", "du", "des", "suivante", "précédente", "près", "un", "deux", "trois", "quatre", "cinq", "six", "sept",
+        "huit", "neuf", "dix", "onze", "douze", "treize", "quatorze", "quinze", "seize", "vingt", "trente",
+        "quarante", "cinquante", "soixante", "cent", "mille", "of", "for", "is", "was", "in", "at",
+    ].map { $0 + "(?![\\p{L}\\p{N}])" }
+
+    nonisolated static func breakingLines(_ text: String, language: String) -> String {
+        let space = "[\\p{Zs}\\t]"
+        var text = text
+        for (said, written) in spokenBreaks[language] ?? [] {
+            let pattern = space + "*[,;]?" + space + "*(?<![\\p{L}\\p{N}])"
+                + "(?<!(?<![\\p{L}\\p{N}])(?:" + notAfter.joined(separator: "|") + ")" + space + ")"
+                + "(?<!(?<![\\p{L}\\p{N}])(?:l'|l’))"
+                + said + "(?![\\p{L}\\p{N}'’])"
+                + "(?!" + space + "+(?-i:" + notBefore.joined(separator: "|") + "))"
+                + space + "*[.,;:!?…]*" + space + "*"
+            guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else { continue }
+            for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
+                guard let range = Range(match.range, in: text) else { continue }
+                text = String(text[..<range.lowerBound]) + written + capitalizingFirstWord(text[range.upperBound...])
+            }
+        }
+        return text
+    }
+
+    /// "comment" becomes "Comment", but "iPhone" and "ßtraße" stay as they are.
+    private nonisolated static func capitalizingFirstWord(_ text: Substring) -> Substring {
+        guard let first = text.first, first.isLowercase else { return text }
+        let second = text.dropFirst().first
+        let upper = first.uppercased()
+        guard second?.isUppercase != true, upper.count == 1 else { return text }
+        return Substring(upper) + text.dropFirst()
+    }
+
     /// Case-insensitive, whole words only.
     nonisolated static func replacing(_ heard: String, with written: String, in text: String) -> String {
         let pattern = "(?<![\\p{L}\\p{N}])" + NSRegularExpression.escapedPattern(for: heard) + "(?![\\p{L}\\p{N}])"

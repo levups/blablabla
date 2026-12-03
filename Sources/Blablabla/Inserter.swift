@@ -47,7 +47,7 @@ enum Inserter {
         let lastVisible = before.last { !$0.isWhitespace }
         let startsSentence = before.last.map(\.isNewline) == true || lastVisible.map { ".!?…".contains($0) } ?? true
         if !startsSentence { text = lowercasingCommonFirstWord(text) }
-        return needsSpace(after: before.last) ? " " + text : text
+        return needsSpace(after: before.last) && text.first?.isNewline != true ? " " + text : text
     }
 
     nonisolated static let commonFirstWords: Set<String> = [
