@@ -46,6 +46,46 @@ struct TextPolishTests {
     }
 }
 
+/// Line breaks said aloud.
+struct SpokenBreakTests {
+    @Test(arguments: [
+        ("Bonjour. À la ligne. Comment ça va ?", "Bonjour.\nComment ça va ?"),
+        ("bonjour, à la ligne, comment ça va", "bonjour\nComment ça va"),
+        ("Première idée à la ligne deuxième idée", "Première idée\nDeuxième idée"),
+        ("Bonjour. À la ligne... Suite", "Bonjour.\nSuite"),
+        ("Courses\u{202F}: à la ligne\u{202F}: lait", "Courses\u{202F}:\nLait"),
+        ("Note à la ligne iPhone", "Note\niPhone"),
+        ("Il a la ligne directe du patron.", "Il a la ligne directe du patron."),
+        ("Passe à la ligne suivante.", "Passe à la ligne suivante."),
+        ("Le code est à la ligne trois.", "Le code est à la ligne trois."),
+        ("J'aime la pêche à la ligne.", "J'aime la pêche à la ligne."),
+        ("La nouvelle ligne est ouverte.", "La nouvelle ligne est ouverte."),
+        ("Le retour à la ligne ne marche pas.", "Le retour à la ligne ne marche pas."),
+        ("J'ai ajouté un nouveau paragraphe sur les prix.", "J'ai ajouté un nouveau paragraphe sur les prix."),
+        ("Bonjour à la ligne De plus il pleut", "Bonjour\nDe plus il pleut"),
+        ("Merci. Nouveau paragraphe. Clément", "Merci.\n\nClément"),
+        ("Liste, retour à la ligne, pain", "Liste\nPain"),
+        ("Fin. À la ligne.", "Fin.\n"),
+        ("Courses : à la ligne : lait", "Courses :\nLait"),
+        ("L'erreur est à la ligne 12", "L'erreur est à la ligne 12"),
+        ("Ils sont à la ligne de départ", "Ils sont à la ligne de départ"),
+        ("Rien à signaler", "Rien à signaler"),
+    ])
+    func breaksFrenchLines(said: String, expected: String) {
+        #expect(TextPolish.breakingLines(said, language: "fr") == expected)
+    }
+
+    @Test func breaksEnglishLinesOnlyInEnglish() {
+        #expect(TextPolish.breakingLines("Hi. New line. Thanks", language: "en") == "Hi.\nThanks")
+        #expect(TextPolish.breakingLines("Hi. New paragraph. Thanks", language: "en") == "Hi.\n\nThanks")
+        #expect(TextPolish.breakingLines("Bonjour, à la ligne", language: "en") == "Bonjour, à la ligne")
+        for sentence in ["a new line of code", "We added a new line for each item.", "Press enter for a new line.",
+                         "The new line's color is red."] {
+            #expect(TextPolish.breakingLines(sentence, language: "en") == sentence)
+        }
+    }
+}
+
 /// The dictated text fitted to what precedes the caret.
 struct AdaptTests {
     @Test(arguments: [
@@ -58,6 +98,7 @@ struct AdaptTests {
         ("le ", "GitHub est en panne", "GitHub est en panne"), // never lowercases a name
         ("x\n", "Il faut", "Il faut"),                     // new line: a new sentence
         ("(", "Il faut", "il faut"),                       // opening bracket: no space
+        ("mot", "\nIl faut", "\nIl faut"),                // a spoken line break first: no space
     ] as [(String?, String, String)])
     func fitsTheContext(before: String?, text: String, expected: String) {
         #expect(Inserter.adapt(text, after: before) == expected)

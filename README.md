@@ -11,7 +11,8 @@ leaves the machine.
    submitting anything. **⎋** cancels.
 3. Holding the shortcut down and releasing it inserts too (walkie-talkie mode).
 
-Dictated right after a word, the text comes in with the missing space. Dictation defaults to
+Say « à la ligne » or « nouveau paragraphe » ("new line", "new paragraph" in English) to break
+the line. Dictated right after a word, the text comes in with the missing space. Dictation defaults to
 the Mac's language, and you can pick another in Settings, along with the soft sounds at the
 start and the end.
 

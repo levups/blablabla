@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.0 — 3 December 2026
+
+- **Line breaks by voice**: say « à la ligne » or « nouveau paragraphe » when dictating in French, "new line" or "new paragraph" in English. The next line starts with a capital. « À la ligne 12 » or « à la ligne de départ » stay as they are.
+
 ## 1.4.4 — 2 December 2026
 
 - **Dictation works with multi-input audio interfaces**: with an interface such as a Lewitt CONNECT 2 (4 input channels), the waveform moved but the text always came out empty. Blablabla now mixes the channels that carry sound into one.
