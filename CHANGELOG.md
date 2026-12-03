@@ -1,8 +1,12 @@
 # Changelog
 
+## 1.5.1 — 3 December 2026
+
+- **Line breaks by voice only after a pause**: « à la ligne », « nouveau paragraphe », "new line" or "new paragraph" now count only at the start of a dictation or right after punctuation, which the transcription adds when you pause. In 1.5.0, a sentence that merely used the words (« il n’y a pas de nouvelle ligne ici », "remove the trailing new line") was cut and lost a word. After a pause too, « à la ligne 12 », « à la ligne numéro 3 » or « à la ligne ci-dessous » stay as they are.
+
 ## 1.5.0 — 3 December 2026
 
-- **Line breaks by voice**: say « à la ligne » or « nouveau paragraphe » when dictating in French, "new line" or "new paragraph" in English, after a short pause (the transcription then puts punctuation before it). The next line starts with a capital. The same words inside a sentence (« il n’y a pas de nouvelle ligne », « à la ligne 12 ») stay as they are.
+- **Line breaks by voice**: say « à la ligne » or « nouveau paragraphe » when dictating in French, "new line" or "new paragraph" in English. The next line starts with a capital. « À la ligne 12 » or « à la ligne de départ » stay as they are.
 
 ## 1.4.4 — 2 December 2026
 
