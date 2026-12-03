@@ -48,45 +48,56 @@ enum TextPolish {
     /// starts with a capital.
     ///
     /// The same words also occur in ordinary sentences, which must stay
-    /// whole: after an article or a determiner they are a noun (« la
-    /// nouvelle ligne », "for a new line", « la pêche à la ligne »), and
-    /// followed by a number, « de », « suivante »… they name a line (« à la
-    /// ligne 12 », « à la ligne trois », « passe à la ligne suivante »).
+    /// whole (« il n'y a pas de nouvelle ligne », « la pêche à la ligne »,
+    /// "remove the trailing new line"). So a command counts only where a
+    /// pause puts it: at the start of the dictation or of a line, or right
+    /// after punctuation. Even there, followed by a number, « de »,
+    /// « suivante »… it names a line (« À la ligne 12, il manque… »).
     nonisolated static let spokenBreaks: [String: [(said: String, written: String)]] = [
         "fr": [("nouveau paragraphe", "\n\n"), ("retour à la ligne", "\n"), ("à la ligne", "\n"),
                ("nouvelle ligne", "\n")],
         "en": [("new paragraph", "\n\n"), ("new line", "\n")],
     ]
 
-    private nonisolated static let notAfter = [
-        "la", "le", "l'", "l’", "un", "une", "ce", "cet", "cette", "du", "au", "ma", "ta", "sa", "mon", "ton", "son",
-        "notre", "votre", "leur", "chaque", "pêche", "retour", "the", "a", "an", "this", "that", "each", "every", "my", "your",
-        "our", "their", "his", "her", "its", "one",
-    ]
-
     private nonisolated static let notBefore = ["\\p{N}", "d'", "d’"] + [
-        "de", "du", "des", "suivante", "précédente", "près", "un", "deux", "trois", "quatre", "cinq", "six", "sept",
-        "huit", "neuf", "dix", "onze", "douze", "treize", "quatorze", "quinze", "seize", "vingt", "trente",
-        "quarante", "cinquante", "soixante", "cent", "mille", "of", "for", "is", "was", "in", "at",
+        "de", "du", "des", "au", "en", "qui", "suivante", "précédente", "près", "zéro", "un", "deux", "trois",
+        "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "onze", "douze", "treize", "quatorze", "quinze",
+        "seize", "vingt", "trente", "quarante", "cinquante", "soixante", "cent", "mille", "numéro", "où", "après",
+        "avant", "ci", "juste", "que", "dont", "sur", "avec", "pour", "automatique",
+        "of", "for", "is", "was", "in", "at", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
+        "ten", "handling", "characters?", "items?", "endings?", "breaks?",
     ].map { $0 + "(?![\\p{L}\\p{N}])" }
 
     nonisolated static func breakingLines(_ text: String, language: String) -> String {
         let space = "[\\p{Zs}\\t]"
-        var text = text
-        for (said, written) in spokenBreaks[language] ?? [] {
-            let pattern = space + "*[,;]?" + space + "*(?<![\\p{L}\\p{N}])"
-                + "(?<!(?<![\\p{L}\\p{N}])(?:" + notAfter.joined(separator: "|") + ")" + space + ")"
-                + "(?<!(?<![\\p{L}\\p{N}])(?:l'|l’))"
-                + said + "(?![\\p{L}\\p{N}'’])"
-                + "(?!" + space + "+(?-i:" + notBefore.joined(separator: "|") + "))"
-                + space + "*[.,;:!?…]*" + space + "*"
-            guard let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else { continue }
-            for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
-                guard let range = Range(match.range, in: text) else { continue }
-                text = String(text[..<range.lowerBound]) + written + capitalizingFirstWord(text[range.upperBound...])
-            }
+        // After a pause: the start of a line, a full stop, a colon… (kept),
+        // or a comma or a semicolon (dropped).
+        let pause = "(?:(?:^|(?<=[.!?…:]))" + space + "*|" + space + "*[,;]" + space + "*)"
+        let regexes = (spokenBreaks[language] ?? []).compactMap { said, written in
+            (try? NSRegularExpression(
+                pattern: pause + said.replacingOccurrences(of: " ", with: space + "+") + "(?![\\p{L}\\p{N}'’\\-‑])"
+                    + "(?!" + space + "+(?-i:" + notBefore.joined(separator: "|") + "))"
+                    + space + "*[.,;:!?…]*" + space + "*",
+                options: [.caseInsensitive, .anchorsMatchLines])).map { ($0, written) }
         }
-        return text
+        // Composed accents for the match, but a dictation without a command
+        // comes back exactly as it was.
+        let original = text
+        var text = text.precomposedStringWithCanonicalMapping
+        // Again until nothing changes: a break starts a line, where the next
+        // command can follow ("à la ligne, à la ligne").
+        for _ in 0..<10 {
+            let before = text
+            for (regex, written) in regexes {
+                for match in regex.matches(in: text, range: NSRange(text.startIndex..., in: text)).reversed() {
+                    guard let range = Range(match.range, in: text) else { continue }
+                    text = String(text[..<range.lowerBound]) + written
+                        + capitalizingFirstWord(text[range.upperBound...])
+                }
+            }
+            if text == before { break }
+        }
+        return text == original.precomposedStringWithCanonicalMapping ? original : text
     }
 
     /// "comment" becomes "Comment", but "iPhone" and "ßtraße" stay as they are.

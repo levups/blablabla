@@ -51,10 +51,25 @@ struct SpokenBreakTests {
     @Test(arguments: [
         ("Bonjour. À la ligne. Comment ça va ?", "Bonjour.\nComment ça va ?"),
         ("bonjour, à la ligne, comment ça va", "bonjour\nComment ça va"),
-        ("Première idée à la ligne deuxième idée", "Première idée\nDeuxième idée"),
+        ("Première idée, à la ligne deuxième idée", "Première idée\nDeuxième idée"),
+        ("À la ligne, suite", "\nSuite"),
+        ("Fin, à la ligne, à la ligne, nouveau paragraphe, suite", "Fin\n\n\n\nSuite"),
         ("Bonjour. À la ligne... Suite", "Bonjour.\nSuite"),
         ("Courses\u{202F}: à la ligne\u{202F}: lait", "Courses\u{202F}:\nLait"),
-        ("Note à la ligne iPhone", "Note\niPhone"),
+        ("Note, à la ligne iPhone", "Note\niPhone"),
+        ("Bonjour, a\u{300} la ligne, merci", "Bonjour\nMerci"),
+        ("Il n'y a pas de nouvelle ligne ici.", "Il n'y a pas de nouvelle ligne ici."),
+        ("Ajoute des retours à la ligne entre les paragraphes.", "Ajoute des retours à la ligne entre les paragraphes."),
+        ("Ne touche pas à la ligne rouge.", "Ne touche pas à la ligne rouge."),
+        ("Cours jusqu'à la ligne blanche.", "Cours jusqu'à la ligne blanche."),
+        ("On va pêcher à la ligne ce week-end.", "On va pêcher à la ligne ce week-end."),
+        ("À la ligne zéro il y a un bug.", "À la ligne zéro il y a un bug."),
+        ("Merci. À la ligne 12, il manque un point.", "Merci. À la ligne 12, il manque un point."),
+        ("Merci. À la ligne numéro 12, rien.", "Merci. À la ligne numéro 12, rien."),
+        ("Regarde. À la ligne ci-dessous, le total.", "Regarde. À la ligne ci-dessous, le total."),
+        ("Paramètres : retour à la ligne automatique désactivé.", "Paramètres : retour à la ligne automatique désactivé."),
+        ("Bonjour, à\u{A0}la ligne, merci", "Bonjour\nMerci"),
+        ("Rien\u{FA10} à signaler", "Rien\u{FA10} à signaler"),
         ("Il a la ligne directe du patron.", "Il a la ligne directe du patron."),
         ("Passe à la ligne suivante.", "Passe à la ligne suivante."),
         ("Le code est à la ligne trois.", "Le code est à la ligne trois."),
@@ -62,7 +77,7 @@ struct SpokenBreakTests {
         ("La nouvelle ligne est ouverte.", "La nouvelle ligne est ouverte."),
         ("Le retour à la ligne ne marche pas.", "Le retour à la ligne ne marche pas."),
         ("J'ai ajouté un nouveau paragraphe sur les prix.", "J'ai ajouté un nouveau paragraphe sur les prix."),
-        ("Bonjour à la ligne De plus il pleut", "Bonjour\nDe plus il pleut"),
+        ("Bonjour, à la ligne De plus il pleut", "Bonjour\nDe plus il pleut"),
         ("Merci. Nouveau paragraphe. Clément", "Merci.\n\nClément"),
         ("Liste, retour à la ligne, pain", "Liste\nPain"),
         ("Fin. À la ligne.", "Fin.\n"),
@@ -80,7 +95,9 @@ struct SpokenBreakTests {
         #expect(TextPolish.breakingLines("Hi. New paragraph. Thanks", language: "en") == "Hi.\n\nThanks")
         #expect(TextPolish.breakingLines("Bonjour, à la ligne", language: "en") == "Bonjour, à la ligne")
         for sentence in ["a new line of code", "We added a new line for each item.", "Press enter for a new line.",
-                         "The new line's color is red."] {
+                         "The new line's color is red.", "Remove the trailing new line.", "Use new line characters.",
+                         "Put it on new line.", "Fix: new line handling on Windows.", "Hi. New line one is wrong.",
+                         "Big news. New line-up for the festival."] {
             #expect(TextPolish.breakingLines(sentence, language: "en") == sentence)
         }
     }
