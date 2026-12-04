@@ -335,7 +335,9 @@ private struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 460)
+        // Wide enough for the longest shortcut row on one line in every
+        // language: "Default", "None" and ⌃⌥⇧⌘ + a long name for Space.
+        .frame(width: 540)
         .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -367,6 +369,10 @@ private struct SettingsView: View {
                 }
                 .buttonStyle(.glass)
             }
+            // Never squeezed nor wrapped: the row keeps its layout when the
+            // shortcut changes or is being recorded.
+            .lineLimit(1)
+            .fixedSize()
         }
         if let problem = model.problem, problem.kind == kind {
             Text(problem.message).font(.callout).foregroundStyle(.orange)
