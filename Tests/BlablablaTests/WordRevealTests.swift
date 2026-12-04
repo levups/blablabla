@@ -100,7 +100,12 @@ struct WordRevealTests {
         let live = LiveText()
         live.receive("Bonjour", isFinal: false)
         #expect(live.animating)
-        try await Task.sleep(for: .milliseconds(400))
+        // It settles about 200 ms later; a loaded test machine may run the
+        // settling task late, so wait for it rather than for a fixed time.
+        let deadline = ContinuousClock.now + .seconds(2)
+        while live.animating, ContinuousClock.now < deadline {
+            try await Task.sleep(for: .milliseconds(20))
+        }
         #expect(!live.animating)
     }
 }
