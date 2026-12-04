@@ -175,7 +175,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 }
 
-/// The dictation flow: shortcut → record with live waveform → ↩︎ inserts, ⎋ cancels.
+/// The dictation flow: shortcut → record with live bars → ↩︎ inserts, ⎋ cancels.
 /// Holding the shortcut past `holdThreshold` makes its release insert too.
 final class Controller {
     enum State { case idle, recording, finishing }

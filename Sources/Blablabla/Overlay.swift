@@ -1,9 +1,10 @@
 import AppKit
 import SwiftUI
 
-/// Floating Liquid Glass pill at the bottom of the screen: a waveform
-/// following the voice, filling the pill. Optionally, the live text as a
-/// one-line subtitle just above it. Never takes focus; with `controls`, the
+/// Floating Liquid Glass pill at the bottom of the screen: a few soft bars
+/// bouncing in place with the voice, over a light drifting inside the glass.
+/// Optionally, the live text as a one-line subtitle just above it. Never
+/// takes focus; with `controls`, the
 /// pointer over the pill shows cancel, pause and insert buttons, and only
 /// then does the pill take the mouse (clicks elsewhere go through).
 ///
@@ -28,6 +29,7 @@ final class Overlay {
     private let subtitle: NSView?
     private let controls: Controls?
     private let pointer: Pointer
+    private let bars: VoiceBars
     private var tracking: Task<Void, Never>?
 
     /// Room around the pill for the aura's glow.
@@ -45,7 +47,7 @@ final class Overlay {
     /// the text of `live.final`.
     init(live: LiveText, showText: Bool, waveform: Bool = true, symbol: String = "doc.on.clipboard",
          controls: Controls? = nil) {
-        let controls = waveform ? controls : nil, pointer = Pointer()
+        let controls = waveform ? controls : nil, pointer = Pointer(), bars = VoiceBars(reduced: Motion.reduced)
         size = waveform ? NSSize(width: 280, height: 64) : NSSize(width: 640, height: 80)
         let margin = Self.margin
         let withSubtitle = waveform && showText
@@ -70,12 +72,13 @@ final class Overlay {
         // and whatever lies behind: readable on a white page as on a dark one.
         panel.appearance = NSAppearance(named: .darkAqua)
 
-        let aura = NSHostingView(rootView: Aura(live: live, size: size, animated: waveform))
+        let aura = NSHostingView(rootView: Aura(bars: bars, size: size, animated: waveform))
         aura.sizingOptions = []
         aura.frame = pill.insetBy(dx: -margin, dy: -margin)
 
         let host = FirstClickHostingView(rootView: OverlayView(
-            live: live, waveform: waveform, symbol: symbol, size: size, controls: controls, pointer: pointer))
+            live: live, waveform: waveform, symbol: symbol, size: size, controls: controls, pointer: pointer,
+            bars: bars))
         host.sizingOptions = []
         host.frame = NSRect(origin: .zero, size: size)
         host.wantsLayer = true
@@ -110,6 +113,7 @@ final class Overlay {
         self.pill = pill
         self.controls = controls
         self.pointer = pointer
+        self.bars = bars
     }
 
     /// The pill's place in the panel.
@@ -195,6 +199,7 @@ final class Overlay {
         tracking?.cancel()
         tracking = nil
         panel.ignoresMouseEvents = true
+        bars.closing = true
         let (panel, glass, host, aura, dot, subtitle) = (self.panel, self.glass, self.host, self.aura, self.dot, self.subtitle)
         Task {
             await NSAnimationContext.runAnimationGroup { context in
@@ -219,17 +224,15 @@ private struct OverlayView: View {
     let size: NSSize
     let controls: Overlay.Controls?
     let pointer: Overlay.Pointer
+    let bars: VoiceBars
 
     var body: some View {
         Group {
             if waveform {
                 ZStack {
-                    // The waveform is the pill: it fills its height. It dims
-                    // while paused, and behind the buttons.
-                    Waveform(live: live)
-                        .padding(.horizontal, 22)
-                        .padding(.vertical, 8)
-                        .opacity(live.paused ? 0.35 : pointer.over && controls != nil ? 0.5 : 1)
+                    // The bars and their light fill the pill. They settle
+                    // and dim while paused, and dim behind the buttons.
+                    LivingBars(live: live, bars: bars, veiled: pointer.over && controls != nil)
                     if let controls, pointer.over {
                         PillControls(controls: controls, paused: live.paused)
                             .transition(.opacity)
@@ -241,7 +244,7 @@ private struct OverlayView: View {
                 HStack(spacing: 16) {
                     Image(systemName: symbol)
                         .font(.system(size: 18, weight: .medium))
-                        .foregroundStyle(Waveform.gradient)
+                        .foregroundStyle(Palette.gradient)
                     Text(live.final)
                         .font(.system(size: 15, weight: .medium))
                         .lineLimit(2)
@@ -255,7 +258,7 @@ private struct OverlayView: View {
     }
 }
 
-/// Over the waveform while the pointer is on the pill: cancel on the left,
+/// Over the bars while the pointer is on the pill: cancel on the left,
 /// pause or resume in the middle, insert on the right.
 private struct PillControls: View {
     let controls: Overlay.Controls
@@ -320,7 +323,7 @@ private final class FirstClickHostingView<Content: View>: NSHostingView<Content>
 /// plate, written out word by word at the right edge while older words
 /// slide out to the left through a fade. It shows while words come and
 /// fades away a few seconds after the last one, so a pause leaves only the
-/// waveform.
+/// bars.
 private struct Subtitle: View {
     @Observable final class Visibility { var shown = false }
 
@@ -447,9 +450,10 @@ private struct TickerRenderer: TextRenderer {
 
 /// The colour beneath the glass: a soft periwinkle-to-rose glow, slowly
 /// turning, brighter when the voice is louder. The glass refracts it, which
-/// gives the pill its colour and depth on any background.
+/// gives the pill its colour and depth on any background. It follows the
+/// bars' glow: dimmer while paused.
 private struct Aura: View {
-    let live: LiveText
+    let bars: VoiceBars
     let size: NSSize
     let animated: Bool
 
@@ -457,10 +461,10 @@ private struct Aura: View {
         // Reduce Motion stops the turning, not the breathing with the voice.
         TimelineView(.animation(minimumInterval: Motion.decorationInterval, paused: !animated)) { timeline in
             let t = Motion.reduced ? 0 : timeline.date.timeIntervalSinceReferenceDate
-            // Only the waveform plays the levels out; the aura follows it.
-            let loudness = animated ? Double(live.levels.history.suffix(10).max() ?? 0) : 0.3
+            // Only the bars play the levels out; the aura follows their glow.
+            let loudness = animated ? bars.glow : 0.3
             Capsule()
-                .fill(AngularGradient(colors: Waveform.colors + [Waveform.colors[0]], center: .center,
+                .fill(AngularGradient(colors: Palette.colors + [Palette.colors[0]], center: .center,
                                       angle: .degrees(t * 30)))
                 .frame(width: size.width - 12, height: size.height - 8)
                 .blur(radius: 20)
@@ -469,69 +473,6 @@ private struct Aura: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .allowsHitTesting(false)
-    }
-}
-
-/// Mirrored rounded bars scrolling right to left, in the app's soft palette,
-/// fading at the edges. Drawn every frame from `LiveText.levels` (played out
-/// at a steady 40 Hz) and slid by the time since the last step, so the motion
-/// is continuous even though the microphone delivers audio in 100 ms chunks.
-/// Silence keeps a slow ripple so the pill never looks frozen; a pause lays
-/// it flat.
-struct Waveform: View {
-    let live: LiveText
-
-    /// Periwinkle, lavender, dusty rose: the app icon's hues, softened.
-    static let colors = [Color(red: 0.47, green: 0.49, blue: 0.93), Color(red: 0.62, green: 0.53, blue: 0.90),
-                         Color(red: 0.86, green: 0.58, blue: 0.78)]
-
-    static let gradient = LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing)
-
-    var body: some View {
-        TimelineView(.animation(minimumInterval: Motion.waveformInterval)) { timeline in
-            let now = timeline.date
-            let (levels, slide) = live.levels.frame(at: now)
-            let paused = live.paused
-            Canvas { context, size in
-                Self.draw(in: &context, size: size, levels: levels, slide: slide,
-                          time: now.timeIntervalSinceReferenceDate, paused: paused)
-            }
-        }
-        .mask {
-            LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.18),
-                                   .init(color: .black, location: 0.9), .init(color: .clear, location: 1)],
-                           startPoint: .leading, endPoint: .trailing)
-        }
-    }
-
-    /// One frame: `levels` slid left by `slide` (0…1) of a step.
-    static func draw(in context: inout GraphicsContext, size: CGSize, levels: [Float], slide: Double,
-                     time t: Double, paused: Bool) {
-        let count = levels.count
-        let step = size.width / CGFloat(count - 1)
-        let barWidth = max(2, step * 0.55)
-        let slide = CGFloat(slide) * step
-        var bars = Path()
-        for i in 0..<count {
-            let x = CGFloat(i) * step - slide + step
-            guard x > -barWidth, x < size.width + barWidth else { continue }
-            // Paused: flat, a row of dots.
-            let ripple = paused ? 0 : 0.06 + 0.04 * sin(t * 3 + Double(i) * 0.45)
-            let level = max(CGFloat(levels[i]), CGFloat(ripple))
-            let height = max(barWidth, level * size.height)
-            bars.addRoundedRect(
-                in: CGRect(x: x - barWidth / 2, y: (size.height - height) / 2, width: barWidth, height: height),
-                cornerSize: CGSize(width: barWidth / 2, height: barWidth / 2))
-        }
-        let shading = GraphicsContext.Shading.linearGradient(
-            Gradient(colors: colors), startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0))
-        // A soft halo under the bars that brightens with the voice.
-        let loudness = Double(levels.suffix(12).max() ?? 0)
-        var glow = context
-        glow.addFilter(.blur(radius: 7))
-        glow.opacity = 0.25 + 0.55 * loudness
-        glow.fill(bars, with: shading)
-        context.fill(bars, with: shading)
     }
 }
 
@@ -544,8 +485,8 @@ enum Motion {
     /// Power Mode.
     static var textInterval: Double? { ProcessInfo.processInfo.isLowPowerModeEnabled ? 1.0 / 30 : nil }
 
-    /// The waveform too.
-    static var waveformInterval: Double? { textInterval }
+    /// The bars too; 30 fps under Reduce Motion, where they only fade.
+    static var barsInterval: Double? { reduced ? 1.0 / 30 : textInterval }
 
     /// The slowly turning aura and rim look the same at 30 fps.
     static let decorationInterval: Double? = 1.0 / 30

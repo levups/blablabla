@@ -5,7 +5,7 @@ Apple's speech recognition engine (SpeechAnalyzer). Neither your voice nor your 
 leaves the machine.
 
 1. **⌃⇧Space** (configurable): a Liquid Glass pill appears at the bottom of the screen, its
-   waveform following your voice. Above it, the text writes itself as a subtitle while you
+   soft bars bouncing with your voice. Above it, the text writes itself as a subtitle while you
    speak (can be turned off in Settings).
 2. **↩︎** inserts the text into the app you were writing in, without ever sending or
    submitting anything. **⎋** cancels.
