@@ -8,8 +8,8 @@ import Synchronization
 /// is the engine's current guess for the audio after it).
 @Observable
 final class LiveText {
-    var final = "" { didSet { retarget() } }
-    var volatile = "" { didSet { retarget() } }
+    private(set) var final = ""
+    private(set) var volatile = ""
     /// Not observed: the waveform reads it on every frame anyway, and 40
     /// changes a second would re-render every other view that reads it.
     let levels = Levels()
@@ -17,66 +17,41 @@ final class LiveText {
     /// Listening suspended from the overlay: the waveform goes flat and dims.
     var paused = false { didSet { if paused { levels.clear() } } }
 
-    /// The text being typed out on screen (`text` as of its last change).
-    private(set) var target = ""
-    /// Whether the cursor is still moving: the overlay redraws the text
-    /// every frame only then, and rests between the engine's blocks.
-    private(set) var typing = false
+    /// The text on screen (`text` as of its last change), and when each of
+    /// its words appears.
+    private(set) var shown = ""
+    private(set) var words: [WordReveal.Word] = []
+    /// Where the guess starts in `shown`, in UTF-16 units: its words are
+    /// drawn dimmer, so a rewritten guess doesn't read as a jump.
+    private(set) var guessStart = 0
+    /// Whether words are still fading in: the overlay redraws the text every
+    /// frame only then, and rests between the engine's blocks.
+    private(set) var animating = false
     @ObservationIgnored private var settling: Task<Void, Never>?
 
-    /// Characters over which a typed character fades in.
-    static let fadeSpan = 2.0
-    /// Stiffness of the typing cursor's spring (per second): a new block is
-    /// about 90 % typed after 4 / `stiffness` seconds (0.4 s).
-    static let stiffness = 10.0
-
-    // The typing cursor, in UTF-16 units like the text layout's character
-    // indices, follows a critically damped spring towards the end of
-    // `target`: it speeds up, then settles, like a window opening. Each
-    // segment is a closed form in time, so the overlay can draw it at the
-    // display's full frame rate; a new block starts a new segment from the
-    // current position and speed, so the motion never jerks.
-    @ObservationIgnored private var segmentStart = Date.now
-    @ObservationIgnored private var segmentFrom = 0.0
-    @ObservationIgnored private var segmentSpeed = 0.0
-    @ObservationIgnored private var segmentTo = 0.0
-
-    private func cursor(at date: Date) -> (position: Double, speed: Double) {
-        let ω = Self.stiffness
-        let τ = max(0, date.timeIntervalSince(segmentStart))
-        let c1 = segmentFrom - segmentTo
-        let c2 = segmentSpeed + ω * c1
-        let decay = exp(-ω * τ)
-        return (segmentTo + (c1 + c2 * τ) * decay, (c2 - ω * (c1 + c2 * τ)) * decay)
-    }
-
-    /// The typing cursor at `date`. It aims `fadeSpan` past the end, so the
-    /// last characters always finish fading in and end up sharp.
-    func revealed(at date: Date) -> Double {
-        min(segmentTo, max(0, cursor(at: date).position))
-    }
-
-    /// The engine sends text in blocks about once a second. A revised guess
-    /// keeps the characters that did not change; characters already sharp
-    /// never step back into their fade.
-    private func retarget() {
+    /// The engine's latest result. A final one is appended and clears the
+    /// guess in one step, so the words it confirms keep their place on
+    /// screen instead of fading in again.
+    func receive(_ result: String, isFinal: Bool) {
+        if isFinal {
+            final += result
+            volatile = ""
+        } else {
+            volatile = result
+        }
+        guessStart = final.utf16.count
         let new = text
-        guard new != target else { return }
+        guard new != shown else { return }
         let now = Date.now
-        let current = cursor(at: now)
-        let kept = Double(new.commonPrefix(with: target).utf16.count) + Self.fadeSpan
-        let position = min(revealed(at: now), kept)
-        segmentStart = now
-        segmentFrom = position
-        segmentSpeed = position < current.position ? 0 : max(0, current.speed)
-        segmentTo = Double(new.utf16.count) + Self.fadeSpan
-        target = new
-        typing = true
+        words = WordReveal.schedule(new, after: shown, words: words, at: now)
+        shown = new
+        let end = (words.last?.start ?? now) + WordReveal.fade
         settling?.cancel()
-        // The spring is within a hundredth of a character after ~1 s.
+        guard end > now else { animating = false; return }
+        animating = true
         settling = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(1.2))
-            if !Task.isCancelled { self?.typing = false }
+            try? await Task.sleep(for: .seconds(end.timeIntervalSince(now) + 0.05))
+            if !Task.isCancelled { self?.animating = false }
         }
     }
 }
@@ -123,6 +98,78 @@ final class Levels {
         }
         played = max(played, due)
         return (history, min(1, max(0, position - Double(played))))
+    }
+}
+
+/// The live text appears word by word, as soon as the engine sends it: the
+/// engine sends a block of words at a time, and each word fades in on its
+/// own, a few tens of milliseconds after the one before, so a block reads as
+/// words being spoken yet is fully shown within `budget`. (Typing characters
+/// out at a steady pace always ran behind the engine, then caught up in
+/// bursts.)
+enum WordReveal {
+    struct Word: Equatable {
+        /// Its place in the text, in UTF-16 units like the text layout's
+        /// character indices.
+        var range: Range<Int>
+        /// When it starts fading in.
+        var start: Date
+        /// It takes the place of a word of a rewritten guess: it fades in
+        /// where it stands, without the line gliding back and forth for it.
+        var inPlace = false
+    }
+
+    /// How long a word takes to fade in.
+    static let fade: TimeInterval = 0.09
+    /// The gap between two words of the same block.
+    static let stagger: TimeInterval = 0.04
+    /// Every word of a block is fully shown this long after the block came.
+    static let budget: TimeInterval = 0.15
+
+    /// The words of `text`: runs of non-whitespace, punctuation included.
+    static func ranges(in text: String) -> [Range<Int>] {
+        var ranges: [Range<Int>] = []
+        var start: Int?
+        var offset = 0
+        for scalar in text.unicodeScalars {
+            if scalar.properties.isWhitespace {
+                if let start { ranges.append(start..<offset) }
+                start = nil
+            } else if start == nil {
+                start = offset
+            }
+            offset += scalar.utf16.count
+        }
+        if let start { ranges.append(start..<offset) }
+        return ranges
+    }
+
+    /// The words of `new`, each with when it appears. The leading words
+    /// unchanged since `old` keep their times, so a rewritten guess only
+    /// fades in from the first word that changed; the words after it follow
+    /// `stagger` apart, closer when there are many, never behind `budget`.
+    static func schedule(_ new: String, after old: String, words: [Word], at now: Date) -> [Word] {
+        let ranges = ranges(in: new)
+        let (before, after) = (Array(old.utf16), Array(new.utf16))
+        var kept = 0
+        while kept < min(words.count, ranges.count), words[kept].range == ranges[kept],
+              ranges[kept].upperBound <= before.count,
+              before[ranges[kept]] == after[ranges[kept]] {
+            kept += 1
+        }
+        let added = ranges.count - kept
+        let latest = now + (budget - fade)
+        // In reading order, even when the previous block is still fading in.
+        let first = kept > 0 ? min(latest, max(now, words[kept - 1].start + stagger)) : now
+        let step = added > 1 ? min(stagger, latest.timeIntervalSince(first) / Double(added - 1)) : 0
+        return Array(words.prefix(kept)) + ranges[kept...].enumerated().map { index, range in
+            Word(range: range, start: first + Double(index) * step, inPlace: kept + index < words.count)
+        }
+    }
+
+    /// How far `word` has faded in at `date`, from 0 to 1.
+    static func progress(of word: Word, at date: Date) -> Double {
+        min(1, max(0, date.timeIntervalSince(word.start) / fade))
     }
 }
 
@@ -260,13 +307,7 @@ final class Dictation {
         results = Task {
             do {
                 for try await result in transcriber.results {
-                    let text = String(result.text.characters)
-                    if result.isFinal {
-                        live.final += text
-                        live.volatile = ""
-                    } else {
-                        live.volatile = text
-                    }
+                    live.receive(String(result.text.characters), isFinal: result.isFinal)
                 }
             } catch {
                 Log.write("results ended: \(error)")
