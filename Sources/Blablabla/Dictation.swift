@@ -8,18 +8,14 @@ import Synchronization
 /// is the engine's current guess for the audio after it).
 @Observable
 final class LiveText {
-    static let levelCount = 48
-    /// Levels arrive four at a time every 100 ms; they are played out one per
-    /// step so the waveform scrolls at a steady pace.
-    static let stepInterval: TimeInterval = 0.025
-
     var final = "" { didSet { retarget() } }
     var volatile = "" { didSet { retarget() } }
-    var levels = [Float](repeating: 0, count: LiveText.levelCount)
-    var lastStep = Date.now
+    /// Not observed: the waveform reads it on every frame anyway, and 40
+    /// changes a second would re-render every other view that reads it.
+    let levels = Levels()
     var text: String { final + volatile }
     /// Listening suspended from the overlay: the waveform goes flat and dims.
-    var paused = false { didSet { if paused { queue.removeAll() } } }
+    var paused = false { didSet { if paused { levels.clear() } } }
 
     /// The text being typed out on screen (`text` as of its last change).
     private(set) var target = ""
@@ -83,8 +79,24 @@ final class LiveText {
             if !Task.isCancelled { self?.typing = false }
         }
     }
+}
 
-    @ObservationIgnored private var queue: [Float] = []
+/// The voice level history behind the waveform. Levels arrive four at a time
+/// every 100 ms; they are played out one per `stepInterval`, on the clock of
+/// the frame being drawn rather than a timer's: a timer fires late (every
+/// ~29 ms instead of 25 on the main actor), and the bars stood still until
+/// it did, a hitch every step.
+final class Levels {
+    static let count = 48
+    static let stepInterval: TimeInterval = 0.025
+
+    private(set) var history = [Float](repeating: 0, count: Levels.count)
+    private var queue: [Float] = []
+    /// When step 0 was due, and how many steps have been played since.
+    private let origin: Date
+    private var played = 0
+
+    init(origin: Date = .now) { self.origin = origin }
 
     func push(_ level: Float) {
         queue.append(level)
@@ -92,11 +104,25 @@ final class LiveText {
         if queue.count > 5 { queue.removeFirst(queue.count - 5) }
     }
 
-    /// Advances the waveform by one step (silence when nothing is queued).
-    func step() {
-        levels.removeFirst()
-        levels.append(queue.isEmpty ? 0 : queue.removeFirst())
-        lastStep = .now
+    func clear() { queue.removeAll() }
+
+    /// The levels to draw at `date`, and how far (0…1) they have slid
+    /// towards the next step. Plays every step due by then (silence when
+    /// nothing is queued); an earlier date than the last one changes nothing.
+    func frame(at date: Date) -> (levels: [Float], slide: Double) {
+        let position = max(0, date.timeIntervalSince(origin) / Self.stepInterval)
+        let due = Int(position)
+        if due - played >= Self.count {
+            history = [Float](repeating: 0, count: Self.count)
+            queue.removeAll()
+        } else {
+            for _ in played..<max(played, due) {
+                history.removeFirst()
+                history.append(queue.isEmpty ? 0 : queue.removeFirst())
+            }
+        }
+        played = max(played, due)
+        return (history, min(1, max(0, position - Double(played))))
     }
 }
 
@@ -213,13 +239,7 @@ final class Dictation {
         levels = levelContinuation
         let live = self.live
         tasks.append(Task {
-            for await level in levelStream { live.push(level) }
-        })
-        tasks.append(Task {
-            while !Task.isCancelled {
-                live.step()
-                try? await Task.sleep(for: .seconds(LiveText.stepInterval))
-            }
+            for await level in levelStream { live.levels.push(level) }
         })
         try startMic(format: format, input: continuation, levels: levelContinuation)
         step("mic open")

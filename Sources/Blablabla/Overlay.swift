@@ -431,9 +431,11 @@ private struct Aura: View {
     let animated: Bool
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: Motion.decorationInterval, paused: !animated || Motion.reduced)) { timeline in
-            let t = timeline.date.timeIntervalSinceReferenceDate
-            let loudness = animated ? Double(live.levels.suffix(10).max() ?? 0) : 0.3
+        // Reduce Motion stops the turning, not the breathing with the voice.
+        TimelineView(.animation(minimumInterval: Motion.decorationInterval, paused: !animated)) { timeline in
+            let t = Motion.reduced ? 0 : timeline.date.timeIntervalSinceReferenceDate
+            // Only the waveform plays the levels out; the aura follows it.
+            let loudness = animated ? Double(live.levels.history.suffix(10).max() ?? 0) : 0.3
             Capsule()
                 .fill(AngularGradient(colors: Waveform.colors + [Waveform.colors[0]], center: .center,
                                       angle: .degrees(t * 30)))
@@ -447,11 +449,12 @@ private struct Aura: View {
     }
 }
 
-/// Mirrored rounded bars scrolling right to left, in the app's soft palette, fading at the edges. Drawn every frame from `LiveText.levels`
-/// (refilled at a steady 40 Hz) and slid by the time since the last step,
-/// so the motion is continuous even though the microphone delivers audio in
-/// 100 ms chunks. Silence keeps a slow ripple so the pill never looks frozen;
-/// a pause lays it flat.
+/// Mirrored rounded bars scrolling right to left, in the app's soft palette,
+/// fading at the edges. Drawn every frame from `LiveText.levels` (played out
+/// at a steady 40 Hz) and slid by the time since the last step, so the motion
+/// is continuous even though the microphone delivers audio in 100 ms chunks.
+/// Silence keeps a slow ripple so the pill never looks frozen; a pause lays
+/// it flat.
 struct Waveform: View {
     let live: LiveText
 
@@ -462,38 +465,13 @@ struct Waveform: View {
     static let gradient = LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing)
 
     var body: some View {
-        TimelineView(.animation) { timeline in
+        TimelineView(.animation(minimumInterval: Motion.waveformInterval)) { timeline in
             let now = timeline.date
+            let (levels, slide) = live.levels.frame(at: now)
+            let paused = live.paused
             Canvas { context, size in
-                let levels = live.levels
-                let paused = live.paused
-                let count = levels.count
-                let step = size.width / CGFloat(count - 1)
-                let barWidth = max(2, step * 0.55)
-                let elapsed = now.timeIntervalSince(live.lastStep)
-                let slide = CGFloat(min(1, elapsed / LiveText.stepInterval)) * step
-                let t = now.timeIntervalSinceReferenceDate
-                var bars = Path()
-                for i in 0..<count {
-                    let x = CGFloat(i) * step - slide + step
-                    guard x > -barWidth, x < size.width + barWidth else { continue }
-                    // Paused: flat, a row of dots.
-                    let ripple = paused ? 0 : 0.06 + 0.04 * sin(t * 3 + Double(i) * 0.45)
-                    let level = max(CGFloat(levels[i]), CGFloat(ripple))
-                    let height = max(barWidth, level * size.height)
-                    bars.addRoundedRect(
-                        in: CGRect(x: x - barWidth / 2, y: (size.height - height) / 2, width: barWidth, height: height),
-                        cornerSize: CGSize(width: barWidth / 2, height: barWidth / 2))
-                }
-                let shading = GraphicsContext.Shading.linearGradient(
-                    Gradient(colors: Self.colors), startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0))
-                // A soft halo under the bars that brightens with the voice.
-                let loudness = Double(levels.suffix(12).max() ?? 0)
-                var glow = context
-                glow.addFilter(.blur(radius: 7))
-                glow.opacity = 0.25 + 0.55 * loudness
-                glow.fill(bars, with: shading)
-                context.fill(bars, with: shading)
+                Self.draw(in: &context, size: size, levels: levels, slide: slide,
+                          time: now.timeIntervalSinceReferenceDate, paused: paused)
             }
         }
         .mask {
@@ -501,6 +479,36 @@ struct Waveform: View {
                                    .init(color: .black, location: 0.9), .init(color: .clear, location: 1)],
                            startPoint: .leading, endPoint: .trailing)
         }
+    }
+
+    /// One frame: `levels` slid left by `slide` (0…1) of a step.
+    static func draw(in context: inout GraphicsContext, size: CGSize, levels: [Float], slide: Double,
+                     time t: Double, paused: Bool) {
+        let count = levels.count
+        let step = size.width / CGFloat(count - 1)
+        let barWidth = max(2, step * 0.55)
+        let slide = CGFloat(slide) * step
+        var bars = Path()
+        for i in 0..<count {
+            let x = CGFloat(i) * step - slide + step
+            guard x > -barWidth, x < size.width + barWidth else { continue }
+            // Paused: flat, a row of dots.
+            let ripple = paused ? 0 : 0.06 + 0.04 * sin(t * 3 + Double(i) * 0.45)
+            let level = max(CGFloat(levels[i]), CGFloat(ripple))
+            let height = max(barWidth, level * size.height)
+            bars.addRoundedRect(
+                in: CGRect(x: x - barWidth / 2, y: (size.height - height) / 2, width: barWidth, height: height),
+                cornerSize: CGSize(width: barWidth / 2, height: barWidth / 2))
+        }
+        let shading = GraphicsContext.Shading.linearGradient(
+            Gradient(colors: colors), startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0))
+        // A soft halo under the bars that brightens with the voice.
+        let loudness = Double(levels.suffix(12).max() ?? 0)
+        var glow = context
+        glow.addFilter(.blur(radius: 7))
+        glow.opacity = 0.25 + 0.55 * loudness
+        glow.fill(bars, with: shading)
+        context.fill(bars, with: shading)
     }
 }
 
@@ -512,6 +520,9 @@ enum Motion {
     /// The text follows the display (120 Hz on ProMotion), 30 fps in Low
     /// Power Mode.
     static var textInterval: Double? { ProcessInfo.processInfo.isLowPowerModeEnabled ? 1.0 / 30 : nil }
+
+    /// The waveform too.
+    static var waveformInterval: Double? { textInterval }
 
     /// The slowly turning aura and rim look the same at 30 fps.
     static let decorationInterval: Double? = 1.0 / 30
