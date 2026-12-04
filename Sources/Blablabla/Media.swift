@@ -52,11 +52,16 @@ nonisolated final class MusicPause: @unchecked Sendable {
 
     private let queue = DispatchQueue(label: "fr.levups.blablabla.music", qos: .userInitiated)
     private let players: @Sendable () -> [any MediaPlayer]
+    /// Where "music: paused …" lines go: the app's log, or nowhere in the
+    /// tests, whose fake players must not land in the real log.
+    private let write: @Sendable (String) -> Void
     /// Paused by us and not played again yet. Only touched on `queue`.
     private var paused: [any MediaPlayer] = []
 
-    init(players: @escaping @Sendable () -> [any MediaPlayer] = AppleEventPlayer.running) {
+    init(players: @escaping @Sendable () -> [any MediaPlayer] = AppleEventPlayer.running,
+         log write: @escaping @Sendable (String) -> Void = { line in Task { @MainActor in Log.write(line) } }) {
         self.players = players
+        self.write = write
     }
 
     func pause() {
@@ -90,7 +95,7 @@ nonisolated final class MusicPause: @unchecked Sendable {
     private func log(_ what: String, _ players: [any MediaPlayer]) {
         guard !players.isEmpty else { return }
         let names = players.map(\.name).joined(separator: ", ")
-        Task { @MainActor in Log.write("music: \(what) \(names)") }
+        write("music: \(what) \(names)")
     }
 }
 

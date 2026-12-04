@@ -62,7 +62,7 @@ struct MediaTests {
 
     @Test func musicPausedBeforeStaysPaused() {
         let music = FakePlayer("Music", .paused)
-        let coordinator = MusicPause(players: { [music] })
+        let coordinator = MusicPause(players: { [music] }, log: { _ in })
         coordinator.pause()
         coordinator.resume()
         coordinator.wait()
@@ -72,7 +72,7 @@ struct MediaTests {
 
     @Test func resumeRightAfterPauseComesAfterIt() {
         let music = FakePlayer("Music", .playing)
-        let coordinator = MusicPause(players: { [music] })
+        let coordinator = MusicPause(players: { [music] }, log: { _ in })
         // ⎋ at once: the resume is asked before the pause has run.
         coordinator.pause()
         coordinator.resume()
@@ -83,7 +83,7 @@ struct MediaTests {
 
     @Test func backToBackDictations() {
         let music = FakePlayer("Music", .playing)
-        let coordinator = MusicPause(players: { [music] })
+        let coordinator = MusicPause(players: { [music] }, log: { _ in })
         coordinator.pause()
         coordinator.resume()
         coordinator.pause()
@@ -97,7 +97,7 @@ struct MediaTests {
 
     @Test func resumeWithNothingPausedDoesNothing() {
         let music = FakePlayer("Music", .playing)
-        let coordinator = MusicPause(players: { [music] })
+        let coordinator = MusicPause(players: { [music] }, log: { _ in })
         coordinator.resume()
         coordinator.resumeNow()
         #expect(music.log.isEmpty)
