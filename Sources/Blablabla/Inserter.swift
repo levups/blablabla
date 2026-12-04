@@ -159,7 +159,7 @@ private final class Paste: NSObject, @MainActor NSPasteboardItemDataProvider {
 
     private func postCommandV() {
         let source = CGEventSource(stateID: .combinedSessionState)
-        // Ignore modifiers still physically held (the shortcut's ⌃⌥⇧).
+        // Ignore modifiers still physically held (the shortcut's ⌃⇧).
         source?.setLocalEventsFilterDuringSuppressionState(
             [.permitLocalMouseEvents, .permitSystemDefinedEvents], state: .eventSuppressionStateSuppressionInterval)
         let v: CGKeyCode = 9
