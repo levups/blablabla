@@ -61,6 +61,8 @@
 	<string>27.0</string>
 	<key>LSUIElement</key>
 	<true/>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Blablabla pauses Music and Spotify during a dictation, then plays them again.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Blablabla listens to the microphone during a dictation, and only then.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

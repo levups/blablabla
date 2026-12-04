@@ -119,6 +119,9 @@ final class SettingsWindow {
         model.showText = Preferences.showText
         model.openAtLogin = LoginItem.enabled
         model.sounds = Preferences.sounds
+        model.pauseMusic = Preferences.pauseMusic
+        // A player that wasn't running when the option was turned on is asked now.
+        if model.pauseMusic { model.checkMusicPermission() }
         model.loadLanguages()
         if window == nil {
             let view = SettingsView(model: model, updater: .shared, record: { [weak self] in self?.record($0) },
@@ -224,6 +227,22 @@ final class SettingsModel {
     var sounds = Preferences.sounds {
         didSet { Preferences.sounds = sounds }
     }
+    var pauseMusic = Preferences.pauseMusic {
+        didSet {
+            guard pauseMusic != oldValue else { return }
+            Preferences.pauseMusic = pauseMusic
+            if pauseMusic { checkMusicPermission() } else { musicDenied = false }
+        }
+    }
+    /// macOS refused Blablabla control of a running player (Automation).
+    var musicDenied = false
+
+    /// Asks macOS for the running players never asked yet (its own dialog),
+    /// and notes a refusal. A dictation never asks: the dialog would take the
+    /// focus from the app the text goes to.
+    func checkMusicPermission() {
+        Task { musicDenied = await AppleEventPlayer.anyDenied(ask: true) }
+    }
     /// The languages macOS can transcribe on this Mac, by name.
     var languages: [Locale] = []
     var language = Language.current.identifier {
@@ -315,6 +334,23 @@ private struct SettingsView: View {
                 .onAppear { model.loadMicrophones() }
                 Toggle("Show the text as a subtitle while dictating", isOn: $model.showText)
                 Toggle("Soft sounds at the start and on insert", isOn: $model.sounds)
+                Toggle(isOn: $model.pauseMusic) {
+                    Text("Pause music while dictating")
+                    Text("Music and Spotify play again when the dictation ends.")
+                }
+                if model.pauseMusic, model.musicDenied {
+                    HStack {
+                        Text("macOS doesn't let Blablabla control Music or Spotify. Allow Blablabla in Privacy & Security › Automation.")
+                            .font(.callout).foregroundStyle(.orange)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer()
+                        Button("Open System Settings") {
+                            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation") {
+                                NSWorkspace.shared.open(url)
+                            }
+                        }
+                    }
+                }
             }
             Section("History") {
                 shortcutRow("Search and Paste", .history, current: model.historyShortcut, standard: .standardHistory)

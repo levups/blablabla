@@ -25,6 +25,12 @@ enum Preferences {
         get { UserDefaults.standard.bool(forKey: "showText") }
         set { UserDefaults.standard.set(newValue, forKey: "showText") }
     }
+
+    /// Music and Spotify paused while dictating (off by default).
+    static var pauseMusic: Bool {
+        get { UserDefaults.standard.bool(forKey: "pauseMusic") }
+        set { UserDefaults.standard.set(newValue, forKey: "pauseMusic") }
+    }
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
@@ -41,6 +47,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         controller.onState = { [weak self] state in self?.show(state) }
         show(.idle)
         controller.setUp()
+    }
+
+    /// Quitting mid-dictation ends it too: the music plays again.
+    func applicationWillTerminate(_: Notification) {
+        MusicPause.shared.resumeNow()
     }
 
     private func show(_ state: Controller.State) {
@@ -167,7 +178,16 @@ final class Controller {
     private var locale: Locale { Language.current }
     private let holdThreshold: Duration = .milliseconds(350)
 
-    private var state = State.idle { didSet { onState?(state) } }
+    private var state = State.idle {
+        didSet {
+            onState?(state)
+            // Every way a dictation ends (insert, nothing said, ⎋, a failed
+            // start) goes back to idle; the pill's pause doesn't, so the music
+            // stays paused through it.
+            if oldValue == .idle, state == .recording, Preferences.pauseMusic { MusicPause.shared.pause() }
+            if oldValue != .idle, state == .idle { MusicPause.shared.resume() }
+        }
+    }
     private var dictation: Dictation?
     private var overlay: Overlay?
     private var pressedAt: ContinuousClock.Instant?

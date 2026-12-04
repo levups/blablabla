@@ -1,6 +1,214 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "NSAppleEventsUsageDescription" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla pauses Music and Spotify during a dictation, then plays them again."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يوقف Blablabla الموسيقى وSpotify مؤقتًا أثناء الإملاء، ثم يستأنف تشغيلهما."
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El Blablabla posa en pausa Música i Spotify durant un dictat, i després els torna a reproduir."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla během diktování pozastaví Hudbu a Spotify a pak je znovu spustí."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla sætter Musik og Spotify på pause under et diktat og afspiller dem derefter igen."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla pausiert Musik und Spotify während eines Diktats und setzt die Wiedergabe danach fort."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το Blablabla θέτει σε παύση τη Μουσική και το Spotify κατά την υπαγόρευση και μετά συνεχίζει την αναπαραγωγή."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla pausa Música y Spotify durante un dictado y luego los vuelve a reproducir."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla keskeyttää Musiikin ja Spotifyn sanelun ajaksi ja jatkaa sitten toistoa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla met Musique et Spotify en pause pendant une dictée, puis relance la lecture."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla משהה את ״מוזיקה״ ואת Spotify בזמן הכתבה, ולאחר מכן ממשיך את הניגון."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla डिक्टेशन के दौरान संगीत और Spotify को पॉज़ करता है, फिर उन्हें दोबारा चलाता है।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla pauzira Glazbu i Spotify tijekom diktiranja, a zatim ih ponovno pokreće."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Blablabla diktálás közben szünetelteti a Zenét és a Spotifyt, majd folytatja a lejátszást."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla menjeda Musik dan Spotify selama dikte, lalu memutarnya lagi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla mette in pausa Musica e Spotify durante una dettatura, poi riprende la riproduzione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablablaは音声入力中にミュージックとSpotifyを一時停止し、終了後に再生を再開します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla는 받아쓰는 동안 음악과 Spotify를 일시 정지하고, 끝나면 다시 재생합니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla menjeda Muzik dan Spotify semasa imlak, kemudian memainkannya semula."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla setter Musikk og Spotify på pause under diktering, og spiller dem av igjen etterpå."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla pauzeert Muziek en Spotify tijdens het dicteren en speelt ze daarna weer af."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla wstrzymuje Muzykę i Spotify podczas dyktowania, a potem wznawia odtwarzanie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Blablabla pausa o Música e o Spotify durante um ditado e depois volta a reproduzi-los."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Blablabla coloca a Música e o Spotify em pausa durante um ditado e depois retoma a reprodução."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla pune pe pauză Muzică și Spotify în timpul dictării, apoi reia redarea."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla ставит Музыку и Spotify на паузу во время диктовки, а затем снова включает их."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla počas diktovania pozastaví Hudbu a Spotify a potom ich znova spustí."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla pausar Musik och Spotify under en diktering och spelar sedan upp dem igen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla จะหยุดเพลงและ Spotify ชั่วคราวระหว่างการป้อนตามคำบอก แล้วเล่นต่อหลังจากนั้น"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla, dikte sırasında Müzik'i ve Spotify'ı duraklatır, ardından yeniden çalar."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla призупиняє Музику і Spotify під час диктування, а потім знову вмикає їх."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla tạm dừng Nhạc và Spotify trong khi đọc chính tả, sau đó phát lại."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla 会在听写时暂停“音乐”和 Spotify，结束后继续播放。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla 會在聽寫時暫停「音樂」和 Spotify，結束後繼續播放。"
+          }
+        }
+      }
+    },
     "NSMicrophoneUsageDescription" : {
       "localizations" : {
         "en" : {
