@@ -16,8 +16,9 @@ enum Microphone {
     private static let nameKey = "microphoneName"
 
     /// The UID of the microphone picked in Settings; nil follows the system default.
+    /// A CoreAudio-made aggregate picked before they were hidden counts as none.
     static var selected: String? {
-        get { UserDefaults.standard.string(forKey: key) }
+        get { UserDefaults.standard.string(forKey: key).flatMap { isSystemAggregate($0) ? nil : $0 } }
         set { UserDefaults.standard.set(newValue, forKey: key) }
     }
 
@@ -27,7 +28,7 @@ enum Microphone {
         set { UserDefaults.standard.set(newValue, forKey: nameKey) }
     }
 
-    /// Every device with at least one input channel, in CoreAudio's order.
+    /// Every device with at least one input channel a person can pick, in CoreAudio's order.
     static func inputs() -> [Device] {
         var address = AudioObjectPropertyAddress(
             mSelector: kAudioHardwarePropertyDevices, mScope: kAudioObjectPropertyScopeGlobal,
@@ -39,9 +40,23 @@ enum Microphone {
         guard AudioObjectGetPropertyData(system, &address, 0, nil, &size, &ids) == noErr else { return [] }
         return ids.compactMap { id in
             guard inputChannels(id) > 0, let uid = string(id, kAudioDevicePropertyDeviceUID),
+                  isOffered(uid: uid, hidden: uint32(id, kAudioDevicePropertyIsHidden) == 1,
+                            privateAggregate: isPrivateAggregate(id)),
                   let name = string(id, kAudioObjectPropertyName) else { return nil }
             return Device(id: uid, name: name, audioID: id)
         }
+    }
+
+    /// Whether a device belongs in the menu. CoreAudio makes private aggregates on the fly
+    /// (AVAudioEngine does, in this very process): they are not microphones and vanish
+    /// with their owner. Aggregates made in Audio MIDI Setup are public and stay.
+    nonisolated static func isOffered(uid: String, hidden: Bool, privateAggregate: Bool) -> Bool {
+        !hidden && !privateAggregate && !isSystemAggregate(uid)
+    }
+
+    /// CoreAudio's default-device aggregates (`CADefaultDeviceAggregate-<pid>-<n>`).
+    nonisolated static func isSystemAggregate(_ uid: String) -> Bool {
+        uid.hasPrefix("CADefaultDeviceAggregate")
     }
 
     /// The input macOS uses (System Settings › Sound › Input).
@@ -88,6 +103,28 @@ enum Microphone {
         guard AudioObjectGetPropertyData(id, &address, 0, nil, &size, raw) == noErr else { return 0 }
         let list = UnsafeMutableAudioBufferListPointer(raw.assumingMemoryBound(to: AudioBufferList.self))
         return list.reduce(0) { $0 + Int($1.mNumberChannels) }
+    }
+
+    /// An aggregate whose composition says private: made by a process for itself.
+    private static func isPrivateAggregate(_ id: AudioDeviceID) -> Bool {
+        guard uint32(id, kAudioDevicePropertyTransportType) == kAudioDeviceTransportTypeAggregate else { return false }
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioAggregateDevicePropertyComposition, mScope: kAudioObjectPropertyScopeGlobal,
+            mElement: kAudioObjectPropertyElementMain)
+        var value: Unmanaged<CFDictionary>?
+        var size = UInt32(MemoryLayout<Unmanaged<CFDictionary>?>.size)
+        guard AudioObjectGetPropertyData(id, &address, 0, nil, &size, &value) == noErr,
+              let composition = value?.takeRetainedValue() as? [String: Any] else { return false }
+        return (composition[kAudioAggregateDeviceIsPrivateKey] as? NSNumber)?.boolValue ?? false
+    }
+
+    private static func uint32(_ id: AudioObjectID, _ selector: AudioObjectPropertySelector) -> UInt32? {
+        var address = AudioObjectPropertyAddress(
+            mSelector: selector, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        var value: UInt32 = 0
+        var size = UInt32(MemoryLayout<UInt32>.size)
+        guard AudioObjectGetPropertyData(id, &address, 0, nil, &size, &value) == noErr else { return nil }
+        return value
     }
 
     private static func string(_ id: AudioObjectID, _ selector: AudioObjectPropertySelector) -> String? {
