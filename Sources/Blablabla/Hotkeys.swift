@@ -1,3 +1,4 @@
+import AppKit
 import Carbon.HIToolbox
 
 /// Global hotkeys through Carbon's RegisterEventHotKey. It is still the only
@@ -70,4 +71,104 @@ private nonisolated func hotkeyCallback(
     let id = hotKeyID.id
     MainActor.assumeIsolated { Hotkeys.shared.dispatch(id: id, phase: phase) }
     return noErr
+}
+
+/// Spots, while a shortcut is being recorded, a key press that never reaches
+/// the app: another app's event tap or hotkey took it (Raycast's dictation
+/// takes ⌃Space this way). macOS still lets us register the same shortcut,
+/// which would then never fire. The keyboard's own state still shows the key
+/// down, so poll it and compare with the key presses that arrived.
+final class SwallowedKeys {
+    enum Verdict: Equatable { case wait, reached, swallowed }
+
+    /// How long a key seen down may take to arrive, and how much earlier
+    /// than the poll that saw it down it may already have arrived.
+    static let grace: TimeInterval = 0.25
+    static let lead: TimeInterval = 0.3
+
+    /// What became of a key the keyboard showed down at `seenDown`, given
+    /// when it last reached the app (nil: never).
+    static func verdict(seenDown: TimeInterval, reached: TimeInterval?, now: TimeInterval) -> Verdict {
+        if let reached, reached >= seenDown - lead { return .reached }
+        return now - seenDown < grace ? .wait : .swallowed
+    }
+
+    private static let modifierKeys: Set<Int> = [
+        kVK_Command, kVK_RightCommand, kVK_Shift, kVK_RightShift, kVK_Option, kVK_RightOption,
+        kVK_Control, kVK_RightControl, kVK_CapsLock, kVK_Function,
+    ]
+
+    private struct Press {
+        let since: TimeInterval
+        let flags: NSEvent.ModifierFlags
+        var settled: Bool
+    }
+
+    private var timer: Timer?
+    private var presses: [UInt16: Press] = [:]
+    private var reached: [UInt16: TimeInterval] = [:]
+    private var onSwallowed: ((NSEvent) -> Void)?
+
+    /// Starts watching; `swallowed` gets the key press rebuilt as an event.
+    func start(_ swallowed: @escaping (NSEvent) -> Void) {
+        stop()
+        onSwallowed = swallowed
+        // Keys already down (the Space that clicked the button) are not new presses.
+        for code in Self.keyCodes where CGEventSource.keyState(.hidSystemState, key: code) {
+            presses[code] = Press(since: 0, flags: [], settled: true)
+        }
+        let timer = Timer(timeInterval: 0.02, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.poll() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+    }
+
+    /// A key press reached the app.
+    func arrived(_ event: NSEvent) {
+        reached[event.keyCode] = ProcessInfo.processInfo.systemUptime
+    }
+
+    func stop() {
+        timer?.invalidate()
+        timer = nil
+        presses = [:]
+        reached = [:]
+        onSwallowed = nil
+    }
+
+    private static let keyCodes = (0..<128).filter { !modifierKeys.contains($0) }.map(UInt16.init)
+
+    private func poll() {
+        let now = ProcessInfo.processInfo.systemUptime
+        let flags = NSEvent.ModifierFlags(rawValue: UInt(CGEventSource.flagsState(.hidSystemState).rawValue))
+        var down: Set<UInt16> = []
+        for code in Self.keyCodes where CGEventSource.keyState(.hidSystemState, key: code) {
+            down.insert(code)
+            // Typed in another app, it was never ours. Checked now, not later:
+            // the app that takes a shortcut often comes to the front.
+            if presses[code] == nil { presses[code] = Press(since: now, flags: flags, settled: !NSApp.isActive) }
+        }
+        for (code, press) in presses {
+            if press.settled {
+                if !down.contains(code) { presses[code] = nil }
+                continue
+            }
+            let verdict = Self.verdict(seenDown: press.since, reached: reached[code], now: now)
+            guard verdict != .wait else { continue }
+            presses[code]?.settled = true
+            if !down.contains(code) { presses[code] = nil }
+            if verdict == .swallowed, let event = Self.event(code, press.flags) {
+                onSwallowed?(event)
+                return // the handler may have stopped the watch
+            }
+        }
+    }
+
+    /// The key press as the app would have received it.
+    private static func event(_ code: UInt16, _ flags: NSEvent.ModifierFlags) -> NSEvent? {
+        guard let cgEvent = CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: true) else { return nil }
+        cgEvent.flags = CGEventFlags(rawValue: UInt64(flags.rawValue))
+        return NSEvent(cgEvent: cgEvent)
+    }
 }
