@@ -1,6 +1,12 @@
 # Changelog
 
-## 1.6.0 — 4 December 2026
+## 1.7.0 — 4 December 2026
+
+- **Pause the music while dictating**: a new option in Settings › Dictation, off by default. Music and Spotify pause when a dictation starts and play again when it ends, only if Blablabla paused them. macOS asks once for permission when you turn it on.
+- **The subtitle keeps up with your voice**: words now appear one by one as soon as they are recognised, instead of being typed out behind. Pressing ↩︎ mid-sentence no longer shows a subtitle lagging behind the pasted text.
+- **A smoother waveform**: it now scrolls continuously at your display's rate, without the small hitches it had, and respects Low Power Mode.
+- **Settings comes to the front, even over a terminal**: with some apps in front (Ghostty, for example), Settings could still open behind them.
+- **Test builds are easy to tell apart**: Blablabla Dev, the build for testing changes, has its own icon, an orange dot in the menu bar and a "Dev" badge, and says that it never updates.
 
 - **Cancel, pause and insert from the pill**: hover the waveform while dictating to show three buttons. × cancels (as ⎋), the middle one pauses listening and resumes it in the same dictation, ✓ inserts (as ↩︎). The app you dictate into keeps the focus.
 - **Dictation starts again after a microphone change**: switching between AirPods and another input could make every dictation fail with "com.apple.coreaudio.avfaudio error -10868". Blablabla now listens at the format of the microphone actually in use.
