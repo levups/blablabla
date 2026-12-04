@@ -13975,6 +13975,214 @@
         }
       }
     },
+    "Music and Spotify play again when the dictation ends." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Music and Spotify play again when the dictation ends."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يعود تطبيقا الموسيقى وSpotify إلى التشغيل عند انتهاء الإملاء."
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Música i Spotify tornen a sonar quan acaba el dictat."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hudba a Spotify začnou znovu hrát, když diktování skončí."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Musik og Spotify spiller igen, når diktatet slutter."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Musik und Spotify spielen weiter, wenn das Diktat endet."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Η Μουσική και το Spotify συνεχίζουν την αναπαραγωγή όταν τελειώσει η υπαγόρευση."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Música y Spotify vuelven a sonar al terminar el dictado."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Musiikki ja Spotify jatkavat soittoa, kun sanelu päättyy."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Musique et Spotify reprennent à la fin de la dictée."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "״מוזיקה״ ו-Spotify ממשיכים לנגן בסיום ההכתבה."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "डिक्टेशन खत्म होने पर संगीत और Spotify फिर से चलने लगते हैं।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glazba i Spotify nastavljaju svirati kad diktiranje završi."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Zene és a Spotify a diktálás végén folytatja a lejátszást."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Musik dan Spotify diputar lagi saat dikte selesai."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Musica e Spotify riprendono quando la dettatura finisce."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力が終わると、ミュージックとSpotifyの再生が再開されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "받아쓰기가 끝나면 음악과 Spotify가 다시 재생됩니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muzik dan Spotify dimainkan semula apabila imlak tamat."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Musikk og Spotify spiller videre når diktatet er ferdig."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muziek en Spotify spelen verder als het dicteren klaar is."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muzyka i Spotify wznowią odtwarzanie po zakończeniu dyktowania."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Música e o Spotify voltam a tocar quando o ditado termina."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Música e o Spotify voltam a tocar quando o ditado termina."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muzică și Spotify reiau redarea când se termină dictarea."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Музыка и Spotify продолжат играть, когда диктовка закончится."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hudba a Spotify znova začnú hrať, keď diktovanie skončí."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Musik och Spotify fortsätter spela när dikteringen är klar."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพลงและ Spotify จะเล่นต่อเมื่อการป้อนตามคำบอกสิ้นสุด"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Müzik ve Spotify, dikte bittiğinde çalmaya devam eder."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Музика і Spotify знову гратимуть, коли диктування завершиться."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhạc và Spotify phát tiếp khi kết thúc đọc chính tả."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "听写结束后，“音乐”和 Spotify 会继续播放。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聽寫結束後，「音樂」和 Spotify 會繼續播放。"
+          }
+        }
+      }
+    },
     "Names, jargon, acronyms: a misheard word that looks like one of them is corrected. For a word that is always misheard, add “heard => written”, for example “pool request => pull request”." : {
       "localizations" : {
         "en" : {
@@ -16467,6 +16675,214 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "暫停聆聽"
+          }
+        }
+      }
+    },
+    "Pause music while dictating" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause music while dictating"
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "إيقاف الموسيقى مؤقتًا أثناء الإملاء"
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posa en pausa la música mentre dictes"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Při diktování pozastavit hudbu"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sæt musikken på pause under diktering"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Musik beim Diktieren pausieren"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Παύση της μουσικής κατά την υπαγόρευση"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausar la música al dictar"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keskeytä musiikki sanelun ajaksi"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mettre la musique en pause pendant la dictée"
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "השהיית המוזיקה בזמן ההכתבה"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "डिक्टेट करते समय संगीत पॉज़ करें"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pauziraj glazbu tijekom diktiranja"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zene szüneteltetése diktálás közben"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeda musik saat dikte"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Metti in pausa la musica durante la dettatura"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力中は音楽を一時停止"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "받아쓰는 동안 음악 일시 정지"
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeda muzik semasa imlak"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sett musikken på pause mens du dikterer"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pauzeer muziek tijdens het dicteren"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wstrzymuj muzykę podczas dyktowania"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausar a música ao ditar"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausar a música durante o ditado"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puneți muzica pe pauză în timpul dictării"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ставить музыку на паузу во время диктовки"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Počas diktovania pozastaviť hudbu"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausa musiken medan du dikterar"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "หยุดเพลงชั่วคราวขณะป้อนตามคำบอก"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dikte sırasında müziği duraklat"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Призупиняти музику під час диктування"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tạm dừng nhạc khi đọc chính tả"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "听写时暂停音乐"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聽寫時暫停音樂"
           }
         }
       }
@@ -26659,6 +27075,214 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "刪除"
+          }
+        }
+      }
+    },
+    "macOS doesn't let Blablabla control Music or Spotify. Allow Blablabla in Privacy & Security › Automation." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS doesn't let Blablabla control Music or Spotify. Allow Blablabla in Privacy & Security › Automation."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "لا يسمح macOS لـ Blablabla بالتحكم في الموسيقى أو Spotify. اسمح لـ Blablabla في الخصوصية والأمن › التحكم التلقائي."
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El macOS no permet al Blablabla controlar Música ni Spotify. Permet el Blablabla a Privacitat i seguretat › Automatització."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS nedovoluje Blablabla ovládat Hudbu ani Spotify. Povolte Blablabla v Soukromí a zabezpečení › Automatizace."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS lader ikke Blablabla styre Musik eller Spotify. Tillad Blablabla under Anonymitet & sikkerhed › Automatisering."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS erlaubt Blablabla nicht, Musik oder Spotify zu steuern. Erlaube Blablabla unter „Datenschutz & Sicherheit“ › „Automation“."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το macOS δεν επιτρέπει στο Blablabla να ελέγχει τη Μουσική ή το Spotify. Επιτρέψτε το Blablabla στο Απόρρητο και ασφάλεια › Αυτοματοποίηση."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS no permite que Blablabla controle Música ni Spotify. Permite Blablabla en Privacidad y seguridad › Automatización."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS ei salli Blablablan ohjata Musiikkia tai Spotifyta. Salli Blablabla kohdassa Tietosuoja ja suojaus › Automaatio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS n'autorise pas Blablabla à contrôler Musique ou Spotify. Autorise Blablabla dans Confidentialité et sécurité › Automatisation."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS לא מאפשר ל-Blablabla לשלוט ב״מוזיקה״ או ב-Spotify. יש לאשר את Blablabla ב״פרטיות ואבטחה״ › ״פעולות אוטומטיות״."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS, Blablabla को संगीत या Spotify नियंत्रित करने की अनुमति नहीं देता। गोपनीयता और सुरक्षा › ऑटोमेशन में Blablabla को अनुमति दें।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS ne dopušta da Blablabla upravlja Glazbom ili Spotifyjem. Dozvolite Blablabla u Privatnost i sigurnost › Automatizacija."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A macOS nem engedi, hogy a Blablabla vezérelje a Zenét vagy a Spotifyt. Engedélyezze a Blablablát az Adatvédelem és biztonság › Automatizálás részben."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS tidak mengizinkan Blablabla mengontrol Musik atau Spotify. Izinkan Blablabla di Privasi & Keamanan › Automasi."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS non consente a Blablabla di controllare Musica o Spotify. Autorizza Blablabla in Privacy e sicurezza › Automazione."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOSでBlablablaによるミュージックまたはSpotifyの操作が許可されていません。「プライバシーとセキュリティ」›「オートメーション」でBlablablaを許可してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS에서 Blablabla가 음악 또는 Spotify를 제어하도록 허용되지 않았습니다. 개인정보 보호 및 보안 › 자동화에서 Blablabla를 허용하세요."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS tidak membenarkan Blablabla mengawal Muzik atau Spotify. Benarkan Blablabla dalam Privasi & Keselamatan › Automasi."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS lar ikke Blablabla styre Musikk eller Spotify. Tillat Blablabla under Personvern og sikkerhet › Automatisering."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS staat Blablabla niet toe Muziek of Spotify te bedienen. Sta Blablabla toe bij Privacy en beveiliging › Automatisering."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS nie pozwala Blablabla sterować aplikacją Muzyka ani Spotify. Zezwól Blablabla w sekcji Prywatność i ochrona › Automatyzacja."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O macOS não permite que o Blablabla controle o Música ou o Spotify. Permita o Blablabla em Privacidade e Segurança › Automação."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O macOS não permite que o Blablabla controle a Música ou o Spotify. Permita o Blablabla em Privacidade e segurança › Automatização."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS nu permite ca Blablabla să controleze Muzică sau Spotify. Permiteți Blablabla în Intimitate și securitate › Automatizare."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS не разрешает Blablabla управлять Музыкой или Spotify. Разрешите Blablabla в разделе «Конфиденциальность и безопасность» › «Автоматизация»."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS nedovoľuje Blablabla ovládať Hudbu ani Spotify. Povoľte Blablabla v časti Súkromie a bezpečnosť › Automatizácia."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS låter inte Blablabla styra Musik eller Spotify. Tillåt Blablabla under Integritet och säkerhet › Automatisering."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS ไม่อนุญาตให้ Blablabla ควบคุมเพลงหรือ Spotify อนุญาต Blablabla ในความเป็นส่วนตัวและความปลอดภัย › การทำงานอัตโนมัติ"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS, Blablabla'nın Müzik'i veya Spotify'ı denetlemesine izin vermiyor. Gizlilik ve Güvenlik › Otomasyon'da Blablabla'ya izin verin."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS не дозволяє Blablabla керувати Музикою чи Spotify. Дозвольте Blablabla в розділі «Приватність і безпека» › «Автоматизація»."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS không cho phép Blablabla điều khiển Nhạc hoặc Spotify. Cho phép Blablabla trong Quyền riêng tư & Bảo mật › Tự động hóa."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 不允许 Blablabla 控制“音乐”或 Spotify。请在“隐私与安全” › “自动化”中允许 Blablabla。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 不允許 Blablabla 控制「音樂」或 Spotify。請在「隱私權與安全性」›「自動化」中允許 Blablabla。"
           }
         }
       }
