@@ -4,7 +4,19 @@ import Foundation
 /// `fr.levups.blablabla.swift.dev`: its own history, words and log, and no self-update.
 enum Build {
     static let isDev = Bundle.main.bundleIdentifier == "fr.levups.blablabla.swift.dev"
-    static let folderName = isDev ? "Blablabla Dev" : "Blablabla"
+    static let name = isDev ? "Blablabla Dev" : "Blablabla"
+    static let folderName = name
+    /// The commit a Dev build was made from (bundle.sh writes it into Info.plist).
+    static let commit = Bundle.main.object(forInfoDictionaryKey: "BlablablaCommit") as? String
+
+    /// "1.6.0", or "1.6.0 (Dev, 1a2b3c4)": a Dev build shows it was built from the
+    /// sources, not released, since its number is the release it started from.
+    static func version(_ version: String = Updater.currentVersion, dev: Bool = isDev,
+                        commit: String? = commit) -> String {
+        guard dev else { return version }
+        // "Dev" is part of the app's name, Blablabla Dev: never translated.
+        return commit.map { "\(version) (Dev, \($0))" } ?? "\(version) (Dev)"
+    }
 }
 
 /// Text-only dictation history, one JSON object per line. No audio is kept.
