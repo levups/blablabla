@@ -3,18 +3,32 @@ import SwiftUI
 
 /// Floating Liquid Glass pill at the bottom of the screen: a waveform
 /// following the voice, filling the pill. Optionally, the live text as a
-/// one-line subtitle just above it. Never takes focus or the mouse.
+/// one-line subtitle just above it. Never takes focus; with `controls`, the
+/// pointer over the pill shows cancel, pause and insert buttons, and only
+/// then does the pill take the mouse (clicks elsewhere go through).
 ///
 /// Three layers: a coloured aura that breathes with the voice, the system's
 /// clear Liquid Glass over it (so the glass refracts colour, not just a
 /// blurred desktop), and the content with a specular edge on top.
 final class Overlay {
+    /// What the pill's buttons do: the same as ⎋, a pause, and ↩︎.
+    struct Controls {
+        let cancel: () -> Void
+        let togglePause: () -> Void
+        let confirm: () -> Void
+    }
+
+    @Observable final class Pointer { var over = false }
+
     private let panel: NSPanel
     private let size: NSSize
     private let glass: NSGlassEffectView
     private let host: NSView
     private let aura: NSView
     private let subtitle: NSView?
+    private let controls: Controls?
+    private let pointer: Pointer
+    private var tracking: Task<Void, Never>?
 
     /// Room around the pill for the aura's glow.
     private static let margin: CGFloat = 32
@@ -27,8 +41,11 @@ final class Overlay {
     static let tint = NSColor(white: 0.06, alpha: 0.8)
 
     /// `waveform`: a dictation, with the live text as a subtitle if
-    /// `showText`. Otherwise a notice: a symbol and the text of `live.final`.
-    init(live: LiveText, showText: Bool, waveform: Bool = true, symbol: String = "doc.on.clipboard") {
+    /// `showText`, and `controls` on hover. Otherwise a notice: a symbol and
+    /// the text of `live.final`.
+    init(live: LiveText, showText: Bool, waveform: Bool = true, symbol: String = "doc.on.clipboard",
+         controls: Controls? = nil) {
+        let controls = waveform ? controls : nil, pointer = Pointer()
         size = waveform ? NSSize(width: 280, height: 64) : NSSize(width: 640, height: 80)
         let margin = Self.margin
         let withSubtitle = waveform && showText
@@ -46,6 +63,8 @@ final class Overlay {
         panel.hasShadow = false
         panel.ignoresMouseEvents = true
         panel.hidesOnDeactivate = false
+        // The buttons' tooltips: Blablabla is never the active app meanwhile.
+        panel.allowsToolTipsWhenApplicationIsInactive = controls != nil
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
         // Always dark glass and white text, whatever the system appearance
         // and whatever lies behind: readable on a white page as on a dark one.
@@ -55,7 +74,8 @@ final class Overlay {
         aura.sizingOptions = []
         aura.frame = pill.insetBy(dx: -margin, dy: -margin)
 
-        let host = NSHostingView(rootView: OverlayView(live: live, waveform: waveform, symbol: symbol, size: size))
+        let host = FirstClickHostingView(rootView: OverlayView(
+            live: live, waveform: waveform, symbol: symbol, size: size, controls: controls, pointer: pointer))
         host.sizingOptions = []
         host.frame = NSRect(origin: .zero, size: size)
         host.wantsLayer = true
@@ -88,6 +108,8 @@ final class Overlay {
         self.host = host
         self.aura = aura
         self.pill = pill
+        self.controls = controls
+        self.pointer = pointer
     }
 
     /// The pill's place in the panel.
@@ -132,6 +154,28 @@ final class Overlay {
                 subtitle?.animator().alphaValue = 1
             }
         }
+        if controls != nil { trackPointer() }
+    }
+
+    /// A click-through window gets no hover events, so the pointer's place is
+    /// read 30 times a second instead. Over the pill, the panel takes the
+    /// mouse so its buttons can be clicked; anywhere else it lets it through.
+    /// The panel never becomes key and never activates the app: the focus
+    /// stays in the app being dictated to.
+    private func trackPointer() {
+        tracking = Task { [weak self] in
+            while !Task.isCancelled {
+                self?.followPointer()
+                try? await Task.sleep(for: .seconds(1.0 / 30))
+            }
+        }
+    }
+
+    private func followPointer() {
+        let over = pill.offsetBy(dx: panel.frame.minX, dy: panel.frame.minY).contains(NSEvent.mouseLocation)
+        guard pointer.over != over else { return }
+        pointer.over = over
+        panel.ignoresMouseEvents = !over
     }
 
     /// A short message in the same place, gone after a few seconds.
@@ -148,6 +192,9 @@ final class Overlay {
 
     /// Folds back into a circle and fades away.
     func hide() {
+        tracking?.cancel()
+        tracking = nil
+        panel.ignoresMouseEvents = true
         let (panel, glass, host, aura, dot, subtitle) = (self.panel, self.glass, self.host, self.aura, self.dot, self.subtitle)
         Task {
             await NSAnimationContext.runAnimationGroup { context in
@@ -170,14 +217,26 @@ private struct OverlayView: View {
     let waveform: Bool
     let symbol: String
     let size: NSSize
+    let controls: Overlay.Controls?
+    let pointer: Overlay.Pointer
 
     var body: some View {
         Group {
             if waveform {
-                // The waveform is the pill: it fills its height.
-                Waveform(live: live)
-                    .padding(.horizontal, 22)
-                    .padding(.vertical, 8)
+                ZStack {
+                    // The waveform is the pill: it fills its height. It dims
+                    // while paused, and behind the buttons.
+                    Waveform(live: live)
+                        .padding(.horizontal, 22)
+                        .padding(.vertical, 8)
+                        .opacity(live.paused ? 0.35 : pointer.over && controls != nil ? 0.5 : 1)
+                    if let controls, pointer.over {
+                        PillControls(controls: controls, paused: live.paused)
+                            .transition(.opacity)
+                    }
+                }
+                .animation(.easeOut(duration: 0.15), value: pointer.over)
+                .animation(.easeOut(duration: 0.2), value: live.paused)
             } else {
                 HStack(spacing: 16) {
                     Image(systemName: symbol)
@@ -194,6 +253,67 @@ private struct OverlayView: View {
         }
         .frame(width: size.width, height: size.height)
     }
+}
+
+/// Over the waveform while the pointer is on the pill: cancel on the left,
+/// pause or resume in the middle, insert on the right.
+private struct PillControls: View {
+    let controls: Overlay.Controls
+    let paused: Bool
+
+    var body: some View {
+        HStack {
+            PillButton(symbol: "xmark", label: String(localized: "Cancel"),
+                       help: String(localized: "Cancel without inserting (⎋)"), action: controls.cancel)
+            Spacer()
+            PillButton(symbol: paused ? "play.fill" : "pause.fill",
+                       label: paused ? String(localized: "Resume") : String(localized: "Pause"),
+                       help: paused ? String(localized: "Resume listening") : String(localized: "Pause listening"),
+                       action: controls.togglePause)
+            Spacer()
+            PillButton(symbol: "checkmark", label: String(localized: "Insert"),
+                       help: String(localized: "Insert the text (↩︎)"), action: controls.confirm)
+        }
+        .padding(.horizontal, 12)
+    }
+}
+
+private struct PillButton: View {
+    let symbol: String
+    let label: String
+    let help: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 15, weight: .semibold))
+                .contentTransition(.symbolEffect(.replace))
+                .frame(width: 40, height: 40)
+                .contentShape(Circle())
+        }
+        .buttonStyle(Style())
+        .accessibilityLabel(label)
+        .help(help)
+    }
+
+    /// A soft disc of light on the dark glass, brighter while pressed.
+    struct Style: ButtonStyle {
+        func makeBody(configuration: Configuration) -> some View {
+            configuration.label
+                .foregroundStyle(.white)
+                .background(Circle().fill(.white.opacity(configuration.isPressed ? 0.3 : 0.16)))
+                .overlay(Circle().strokeBorder(.white.opacity(0.18), lineWidth: 0.5))
+                .scaleEffect(configuration.isPressed ? 0.92 : 1)
+                .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
+        }
+    }
+}
+
+/// Takes the first click without the window being key: the overlay never
+/// becomes key, so without this the buttons would need two clicks.
+private final class FirstClickHostingView<Content: View>: NSHostingView<Content> {
+    override func acceptsFirstMouse(for _: NSEvent?) -> Bool { true }
 }
 
 /// The live text as a subtitle above the pill: one line, white on a dark
@@ -330,7 +450,8 @@ private struct Aura: View {
 /// Mirrored rounded bars scrolling right to left, in the app's soft palette, fading at the edges. Drawn every frame from `LiveText.levels`
 /// (refilled at a steady 40 Hz) and slid by the time since the last step,
 /// so the motion is continuous even though the microphone delivers audio in
-/// 100 ms chunks. Silence keeps a slow ripple so the pill never looks frozen.
+/// 100 ms chunks. Silence keeps a slow ripple so the pill never looks frozen;
+/// a pause lays it flat.
 struct Waveform: View {
     let live: LiveText
 
@@ -345,6 +466,7 @@ struct Waveform: View {
             let now = timeline.date
             Canvas { context, size in
                 let levels = live.levels
+                let paused = live.paused
                 let count = levels.count
                 let step = size.width / CGFloat(count - 1)
                 let barWidth = max(2, step * 0.55)
@@ -355,7 +477,8 @@ struct Waveform: View {
                 for i in 0..<count {
                     let x = CGFloat(i) * step - slide + step
                     guard x > -barWidth, x < size.width + barWidth else { continue }
-                    let ripple = 0.06 + 0.04 * sin(t * 3 + Double(i) * 0.45)
+                    // Paused: flat, a row of dots.
+                    let ripple = paused ? 0 : 0.06 + 0.04 * sin(t * 3 + Double(i) * 0.45)
                     let level = max(CGFloat(levels[i]), CGFloat(ripple))
                     let height = max(barWidth, level * size.height)
                     bars.addRoundedRect(
