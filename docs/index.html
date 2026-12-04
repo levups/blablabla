@@ -151,6 +151,20 @@
   pre { margin: 10px 0 0; padding: 12px 14px; border-radius: 12px; background: rgba(0,0,0,.06); overflow-x: auto; font-size: 14px; }
   @media (prefers-color-scheme: dark) { pre { background: rgba(255,255,255,.07); } }
   code { font: 14px ui-monospace, "SF Mono", Menlo, monospace; }
+  /* The install command, with a button to copy it in one click. */
+  .command { position: relative; }
+  .command pre { padding-right: 52px; }
+  .copy {
+    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+    display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 9px;
+    background: transparent; color: var(--muted); cursor: pointer;
+  }
+  .copy:hover { background: rgba(0,0,0,.08); color: inherit; }
+  @media (prefers-color-scheme: dark) { .copy:hover { background: rgba(255,255,255,.12); } }
+  .copy:focus-visible { outline: 2px solid #9e88e6; outline-offset: 1px; }
+  .copy svg { width: 18px; height: 18px; }
+  .copy .done, .copy.copied .idle { display: none; }
+  .copy.copied .done { display: block; color: #34c759; }
 
   footer { text-align: center; color: var(--muted); font-size: 14px; margin-top: 96px; }
   footer a { color: inherit; }
@@ -223,7 +237,7 @@
     <h2 id="install">Install it</h2>
     <p class="sub">You need an Apple silicon Mac running macOS 27. One command in Terminal:</p>
     <ol class="steps">
-      <li class="glass">Open Terminal and paste:<pre><code>curl -fsSL https://raw.githubusercontent.com/levups/blablabla/main/scripts/install.sh | sh</code></pre>The script checks the archive and its signature, installs Blablabla in Applications and opens it. Run it again to update.</li>
+      <li class="glass">Open Terminal and paste:<div class="command"><pre><code id="install-command">curl -fsSL https://raw.githubusercontent.com/levups/blablabla/main/scripts/install.sh | sh</code></pre><button class="copy" type="button" aria-label="Copy the command" title="Copy the command"><svg class="idle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/></svg><svg class="done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button></div>The script checks the archive and its signature, installs Blablabla in Applications and opens it. Run it again to update.</li>
       <li class="glass">On first launch, allow the microphone and Accessibility: the app guides you to the right settings. macOS also downloads the dictation model for your language if it doesn't have it yet.</li>
       <li class="glass">Dictate with <kbd>⌃⌥⇧ Space</kbd>, insert with <kbd>↩︎</kbd>.</li>
     </ol>
@@ -236,6 +250,29 @@
 </main>
 
 <script>
+  // Copies the install command; the icon turns into a check for a moment.
+  document.querySelectorAll(".copy").forEach(button => {
+    button.addEventListener("click", async () => {
+      const text = document.getElementById("install-command").textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        // No clipboard access: select the command so ⌘C works.
+        getSelection().selectAllChildren(document.getElementById("install-command"));
+        return;
+      }
+      button.classList.add("copied");
+      button.setAttribute("aria-label", "Copied");
+      button.title = "Copied";
+      clearTimeout(button.timer);
+      button.timer = setTimeout(() => {
+        button.classList.remove("copied");
+        button.setAttribute("aria-label", "Copy the command");
+        button.title = "Copy the command";
+      }, 1600);
+    });
+  });
+
   // The pill's waveform: mirrored bars scrolling right to left, voice-like bursts.
   const canvas = document.getElementById("wave");
   const ctx = canvas.getContext("2d");
