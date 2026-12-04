@@ -118,4 +118,48 @@ struct MediaTests {
         #expect(property.descriptorType == fourCharCode("obj "))
         #expect(property.forKeyword(fourCharCode("seld"))?.typeCodeValue == fourCharCode("pPlS"))
     }
+
+    // MARK: On by default, and when to ask macOS
+
+    @Test func onUnlessTurnedOff() throws {
+        let defaults = try #require(UserDefaults(suiteName: "MediaTests-\(UUID())"))
+        #expect(Preferences.pauseMusic(in: defaults)) // new, or never touched while it was off by default
+        defaults.set(false, forKey: "pauseMusic")
+        #expect(!Preferences.pauseMusic(in: defaults)) // turned off: stays off
+        defaults.set(true, forKey: "pauseMusic")
+        #expect(Preferences.pauseMusic(in: defaults))
+    }
+
+    @Test func asksAboutRunningPlayersNeverAsked() {
+        let both = ["com.spotify.client", "com.apple.Music"]
+        #expect(MusicConsent.toAsk(running: both, asked: [], pauseMusic: true, busy: false) == both.sorted())
+        #expect(MusicConsent.toAsk(running: both, asked: ["com.apple.Music"], pauseMusic: true, busy: false)
+            == ["com.spotify.client"])
+        #expect(MusicConsent.toAsk(running: [], asked: [], pauseMusic: true, busy: false).isEmpty)
+    }
+
+    @Test func neverAsksWithTheOptionOffOrWhileBusy() {
+        let music = ["com.apple.Music"]
+        #expect(MusicConsent.toAsk(running: music, asked: [], pauseMusic: false, busy: false).isEmpty)
+        // A dictation, the welcome window or a dialog still open.
+        #expect(MusicConsent.toAsk(running: music, asked: [], pauseMusic: true, busy: true).isEmpty)
+    }
+
+    @Test func remembersEachPlayerOnce() throws {
+        let defaults = try #require(UserDefaults(suiteName: "MediaTests-\(UUID())"))
+        MusicConsent.remember("com.apple.Music", defaults)
+        MusicConsent.remember("com.apple.Music", defaults)
+        MusicConsent.remember("com.spotify.client", defaults)
+        #expect(MusicConsent.asked(defaults) == ["com.apple.Music", "com.spotify.client"])
+    }
+
+    @Test func welcomeStatusOfThePlayersTogether() {
+        let allowed = noErr, refused = OSStatus(errAEEventNotPermitted)
+        let unasked = OSStatus(errAEEventWouldRequireUserConsent)
+        #expect(PermissionsModel.music([]) == nil)
+        #expect(PermissionsModel.music([OSStatus(procNotFound)]) == nil)
+        #expect(PermissionsModel.music([allowed]) == .granted)
+        #expect(PermissionsModel.music([allowed, unasked]) == .notAsked)
+        #expect(PermissionsModel.music([unasked, refused]) == .denied)
+    }
 }

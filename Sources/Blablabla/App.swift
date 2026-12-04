@@ -26,10 +26,15 @@ enum Preferences {
         set { UserDefaults.standard.set(newValue, forKey: "showText") }
     }
 
-    /// Music and Spotify paused while dictating (off by default).
+    /// Music and Spotify paused while dictating: on unless turned off. It
+    /// was off by default at first: never set means never chosen, so on.
     static var pauseMusic: Bool {
-        get { UserDefaults.standard.bool(forKey: "pauseMusic") }
+        get { pauseMusic(in: .standard) }
         set { UserDefaults.standard.set(newValue, forKey: "pauseMusic") }
+    }
+
+    static func pauseMusic(in defaults: UserDefaults) -> Bool {
+        defaults.object(forKey: "pauseMusic") as? Bool ?? true
     }
 }
 
@@ -233,6 +238,35 @@ final class Controller {
         // trigger the system prompt behind the onboarding's back.
         if PermissionsModel.micGranted { warmUp() }
         Updater.shared.startAutomaticChecks()
+        askMusicConsent()
+        // A player skipped in the welcome window, or opened while it was up.
+        Onboarding.shared.onClosed = { [weak self] in self?.askMusicConsent() }
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: .main
+        ) { [weak self] note in
+            let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            guard let bundle = app?.bundleIdentifier, AppleEventPlayer.known[bundle] != nil else { return }
+            MainActor.assumeIsolated { self?.askMusicConsent() }
+        }
+    }
+
+    private var askingMusicConsent = false
+
+    /// Asks macOS once per player to let Blablabla pause it (Automation), at
+    /// launch and when Music or Spotify opens: macOS can only ask about a
+    /// running app. Never during a dictation, whose text the dialog would
+    /// take the focus from, nor over the welcome window, which asks itself.
+    private func askMusicConsent() {
+        let players = AppleEventPlayer.runningPlayers()
+        let bundles = MusicConsent.toAsk(
+            running: players.map(\.bundle), asked: MusicConsent.asked(), pauseMusic: Preferences.pauseMusic,
+            busy: state != .idle || askingMusicConsent || Onboarding.shared.isShown)
+        guard !bundles.isEmpty else { return }
+        askingMusicConsent = true
+        Task {
+            await AppleEventPlayer.ask(players.filter { bundles.contains($0.bundle) })
+            askingMusicConsent = false
+        }
     }
 
     private var shortcutID: UInt32?
