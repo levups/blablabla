@@ -4,7 +4,7 @@ Fast, lightweight voice dictation for the Mac: the transcription happens on your
 Apple's speech recognition engine (SpeechAnalyzer). Neither your voice nor your text ever
 leaves the machine.
 
-1. **⌃⌥⇧Space** (configurable): a Liquid Glass pill appears at the bottom of the screen, its
+1. **⌃⇧Space** (configurable): a Liquid Glass pill appears at the bottom of the screen, its
    waveform following your voice. Above it, the text writes itself as a subtitle while you
    speak (can be turned off in Settings).
 2. **↩︎** inserts the text into the app you were writing in, without ever sending or
@@ -16,7 +16,7 @@ the line. Dictated right after a word, the text comes in with the missing space.
 the Mac's language, and you can pick another in Settings, along with the soft sounds at the
 start and the end.
 
-Blablabla keeps a history of your dictations (text only, never audio). ⌃⌥⇧H opens it from
+Blablabla keeps a history of your dictations (text only, never audio). ⌃⌥⇧Space opens it from
 the keyboard, and so does "History…" in the menu bar: search for a dictation, and ↩︎ pastes it
 where the cursor is. "Custom Words…" in the menu bar takes names, jargon and acronyms for the
 dictation to get right.

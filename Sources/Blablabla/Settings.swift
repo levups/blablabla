@@ -12,10 +12,41 @@ struct Shortcut: Codable, Equatable {
     var label: String
 
     static let standard = Shortcut(
-        code: UInt32(kVK_Space), modifiers: UInt32(controlKey | optionKey | shiftKey),
-        label: "⌃⌥⇧" + String(localized: "Space"))
+        code: UInt32(kVK_Space), modifiers: UInt32(controlKey | shiftKey),
+        label: "⌃⇧" + String(localized: "Space"))
 
     var key: Hotkeys.Key { .init(code: code, modifiers: modifiers) }
+
+    /// The defaults up to 1.7: ⌃⌥⇧Space dictated, ⌃⌥⇧H opened the history.
+    static let earlierStandard = Shortcut(
+        code: UInt32(kVK_Space), modifiers: UInt32(controlKey | optionKey | shiftKey),
+        label: "⌃⌥⇧" + String(localized: "Space"))
+    static let earlierStandardHistory = Shortcut(
+        code: UInt32(kVK_ANSI_H), modifiers: UInt32(controlKey | optionKey | shiftKey), label: "⌃⌥⇧H")
+
+    /// Moves to the new defaults, once, whoever was on the earlier ones; a
+    /// shortcut someone chose stays. Only choices are stored, but "Default"
+    /// stores the shortcut too, so a stored earlier default counts as the
+    /// default. A history already on ⌃⇧Space keeps it, and the dictation
+    /// then keeps ⌃⌥⇧Space. Done once: someone who picks ⌃⌥⇧Space later
+    /// keeps it. Touches only the two shortcut keys (`historyShortcutOff`
+    /// tells `Language.usedBefore` about an earlier version).
+    static func adoptNewDefaults(_ defaults: UserDefaults = .standard) {
+        guard !defaults.bool(forKey: "newDefaultShortcuts") else { return }
+        defaults.set(true, forKey: "newDefaultShortcuts")
+        func stored(_ name: String) -> Shortcut? {
+            defaults.data(forKey: name).flatMap { try? JSONDecoder().decode(Shortcut.self, from: $0) }
+        }
+        let dictation = stored("shortcut")
+        let history = defaults.bool(forKey: "historyShortcutOff") ? nil : stored("historyShortcut")
+        if history?.key == earlierStandardHistory.key { defaults.removeObject(forKey: "historyShortcut") }
+        guard dictation == nil || dictation?.key == earlierStandard.key else { return }
+        if history?.key == standard.key {
+            defaults.set(try? JSONEncoder().encode(earlierStandard), forKey: "shortcut")
+        } else {
+            defaults.removeObject(forKey: "shortcut")
+        }
+    }
 
     static var current: Shortcut {
         get {
@@ -26,8 +57,10 @@ struct Shortcut: Codable, Equatable {
         set { UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: "shortcut") }
     }
 
+    /// The dictation's shortcut with ⌥: the two sit under the same fingers.
     static let standardHistory = Shortcut(
-        code: UInt32(kVK_ANSI_H), modifiers: UInt32(controlKey | optionKey | shiftKey), label: "⌃⌥⇧H")
+        code: UInt32(kVK_Space), modifiers: UInt32(controlKey | optionKey | shiftKey),
+        label: "⌃⌥⇧" + String(localized: "Space"))
 
     /// The shortcut that opens the history picker; nil once turned off.
     static var history: Shortcut? {
@@ -171,12 +204,7 @@ final class SettingsWindow {
         }
         switch Shortcut.from(event) {
         case .success(let shortcut):
-            let other = Shortcut.stored(kind == .dictation ? .history : .dictation)
-            if other?.key == shortcut.key {
-                model.problem = (kind, kind == .dictation ? String(localized: "This shortcut already opens the history.")
-                                                          : String(localized: "This shortcut already starts a dictation."))
-                return
-            }
+            if taken(shortcut, by: kind) { return }
             guard arrived else {
                 // macOS would register it, but it would never fire. Stop
                 // here: the other app may answer with keys of its own (⌘V).
@@ -193,8 +221,20 @@ final class SettingsWindow {
         }
     }
 
+    /// Whether the other shortcut already has these keys (then says so).
+    private func taken(_ shortcut: Shortcut?, by kind: Shortcut.Kind) -> Bool {
+        let other = Shortcut.stored(kind == .dictation ? .history : .dictation)
+        guard let shortcut, other?.key == shortcut.key else { return false }
+        model.problem = (kind, kind == .dictation ? String(localized: "This shortcut already opens the history.")
+                                                  : String(localized: "This shortcut already starts a dictation."))
+        return true
+    }
+
     /// Registers `shortcut` (nil turns it off) and keeps it if macOS takes it.
+    /// "Default" comes here too: both defaults use Space, so one may be the
+    /// other's chosen shortcut.
     private func use(_ shortcut: Shortcut?, for kind: Shortcut.Kind) {
+        if taken(shortcut, by: kind) { return }
         if apply?(shortcut, kind) == true {
             Shortcut.store(shortcut, as: kind)
             model.problem = nil
@@ -406,7 +446,7 @@ private struct SettingsView: View {
         LabeledContent(title) {
             HStack(spacing: 8) {
                 // The keys, not the label: a label saved in another language
-                // ("⌃⌥⇧Espace") is still the default shortcut.
+                // ("⌃⇧Espace") is still the default shortcut.
                 if !recording, current?.key != standard.key {
                     Button("Default") { set(standard, kind) }
                         .buttonStyle(.borderless)
