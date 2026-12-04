@@ -5210,7 +5210,7 @@
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kumoa"
+            "value" : "Peru"
           }
         },
         "fr" : {
@@ -5418,7 +5418,7 @@
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kumoa lisäämättä (⎋)"
+            "value" : "Peru lisäämättä (⎋)"
           }
         },
         "fr" : {
@@ -16406,13 +16406,13 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pausar a audição"
+            "value" : "Pausar a escuta"
           }
         },
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Puneți ascultarea pe pauză"
+            "value" : "Întrerupeți ascultarea"
           }
         },
         "ru" : {
@@ -18070,7 +18070,7 @@
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Retomar a audição"
+            "value" : "Retomar a escuta"
           }
         },
         "ro" : {
