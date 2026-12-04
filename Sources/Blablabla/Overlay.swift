@@ -181,7 +181,7 @@ final class Overlay {
     /// A short message in the same place, gone after a few seconds.
     static func notice(_ message: String, symbol: String = "doc.on.clipboard", for duration: Duration = .seconds(5)) {
         let live = LiveText()
-        live.final = message
+        live.receive(message, isFinal: true)
         let overlay = Overlay(live: live, showText: true, waveform: false, symbol: symbol)
         overlay.show()
         Task {
@@ -317,10 +317,10 @@ private final class FirstClickHostingView<Content: View>: NSHostingView<Content>
 }
 
 /// The live text as a subtitle above the pill: one line, white on a dark
-/// plate, written out character by character at the right edge while
-/// older words slide out to the left through a fade. It shows while words
-/// come and fades away a few seconds after the last one, so a pause leaves
-/// only the waveform.
+/// plate, written out word by word at the right edge while older words
+/// slide out to the left through a fade. It shows while words come and
+/// fades away a few seconds after the last one, so a pause leaves only the
+/// waveform.
 private struct Subtitle: View {
     @Observable final class Visibility { var shown = false }
 
@@ -336,14 +336,15 @@ private struct Subtitle: View {
 
     var body: some View {
         let width = size.width - 2 * Self.padding
-        TimelineView(.animation(minimumInterval: Motion.textInterval, paused: !live.typing)) { timeline in
-            Text(live.target.replacing("\n", with: " "))
+        TimelineView(.animation(minimumInterval: Motion.textInterval, paused: !live.animating)) { timeline in
+            Text(live.shown.replacing("\n", with: " "))
                 .font(Self.font)
                 .foregroundStyle(.white)
                 .lineLimit(1)
                 .fixedSize()
-                .textRenderer(TickerRenderer(revealed: live.revealed(at: timeline.date), width: width,
-                                             plain: Motion.reduced))
+                // At rest, every word is shown, whatever the paused timeline's date.
+                .textRenderer(TickerRenderer(words: live.words, date: live.animating ? timeline.date : .distantFuture,
+                                             guessStart: live.guessStart, width: width, plain: Motion.reduced))
                 .frame(width: width, alignment: .leading)
         }
         .frame(width: size.width, height: size.height)
@@ -360,65 +361,87 @@ private struct Subtitle: View {
         }
         .opacity(visibility.shown ? 1 : 0)
         .animation(.easeOut(duration: 0.25), value: visibility.shown)
-        .task(id: live.target) {
-            visibility.shown = !live.target.isEmpty
+        .task(id: live.shown) {
+            visibility.shown = !live.shown.isEmpty
             try? await Task.sleep(for: Self.linger)
             if !Task.isCancelled { visibility.shown = false }
         }
     }
 }
 
-/// Draws one line of text up to `revealed` (a position in the text, in the
-/// same UTF-16 units as the layout's character indices), shifted left so
-/// the cursor stays at the right edge of `width`: the text glides left as
-/// it is typed, never jumps. The last characters fade and rise in from a
-/// blur; those not reached yet, and those far off to the left, are not
-/// drawn.
+/// Draws one line of text word by word, shifted left so the newest word
+/// ends at the right edge of `width`. Each word fades and rises in from a
+/// blur while the line glides left by its width, so the text never jumps;
+/// words not reached yet, and those far off to the left, are not drawn.
 private struct TickerRenderer: TextRenderer {
-    var revealed: Double
+    var words: [WordReveal.Word]
+    var date: Date
+    /// Where the engine's guess starts, in UTF-16 units: its words are dimmer.
+    var guessStart: Int
     var width: CGFloat
-    /// Reduce Motion: characters only fade in, without rising or blurring.
+    /// Reduce Motion: words only fade in, without rising, blurring or gliding.
     var plain = false
 
-    func draw(layout: Text.Layout, in context: inout GraphicsContext) {
-        guard let origin = layout.first?.first?.characterIndices.first else { return }
-        var slices: [(at: Double, slice: Text.Layout.RunSlice)] = []
-        for line in layout {
-            for run in line {
-                for slice in run {
-                    if let index = slice.characterIndices.first {
-                        slices.append((Double(origin.distance(to: index)), slice))
-                    }
-                }
-            }
-        }
+    static let guessOpacity = 0.7
 
-        // The cursor: the right edge of the glyph being typed, partway
-        // through it, so the line slides smoothly.
-        var cursor: CGFloat = 0
-        for (at, slice) in slices where at < revealed {
+    func draw(layout: Text.Layout, in context: inout GraphicsContext) {
+        // Slices come in visual order: in right-to-left text the first one
+        // is the last character, so the text starts at the smallest index.
+        let slices = layout.flatMap { line in line.flatMap { run in run.map { $0 } } }
+            .compactMap { slice in slice.characterIndices.first.map { (index: $0, slice: slice) } }
+        guard let origin = slices.map(\.index).reduce(nil, { lowest, index in
+            lowest.map { $0.distance(to: index) < 0 ? index : $0 } ?? index
+        }) else { return }
+        // Each glyph with its word (by its own character index, in UTF-16
+        // units); spaces belong to no word and draw nothing.
+        var glyphs: [(word: Int, slice: Text.Layout.RunSlice)] = []
+        var extents = [ClosedRange<CGFloat>?](repeating: nil, count: words.count)
+        for (index, slice) in slices {
+            guard let word = word(at: origin.distance(to: index)) else { continue }
+            glyphs.append((word, slice))
             let bounds = slice.typographicBounds.rect
-            cursor = max(cursor, bounds.minX + bounds.width * min(1, revealed - at))
+            extents[word] = extents[word].map { min($0.lowerBound, bounds.minX)...max($0.upperBound, bounds.maxX) }
+                ?? bounds.minX...bounds.maxX
+        }
+        let progress = words.map { WordReveal.progress(of: $0, at: date) }
+        let eased = progress.map { 1 - pow(1 - $0, 3) }
+
+        // The right edge of the text so far: it glides from one word's end
+        // to the next's as the word fades in. Words rewritten in place hold
+        // the line where it was.
+        var cursor: CGFloat = 0
+        for (word, extent) in extents.enumerated() where progress[word] > 0 || words[word].inPlace {
+            guard let extent else { continue }
+            cursor += (extent.upperBound - cursor) * (plain || words[word].inPlace ? 1 : eased[word])
         }
         let shift = min(0, width - cursor)
         context.translateBy(x: shift, y: 0)
 
-        for (at, slice) in slices {
-            let progress = min(1, max(0, (revealed - at) / LiveText.fadeSpan))
-            guard progress > 0 else { continue }
+        for (word, slice) in glyphs where progress[word] > 0 {
             if slice.typographicBounds.rect.maxX + shift < -Subtitle.padding { continue }
-            if progress >= 1 {
+            let guess = words[word].range.lowerBound >= guessStart
+            if progress[word] >= 1, !guess {
                 context.draw(slice)
                 continue
             }
-            let eased = 1 - pow(1 - progress, 3)
             var glyph = context
-            glyph.opacity = eased
-            if plain { glyph.draw(slice); continue }
-            glyph.translateBy(x: 0, y: (1 - eased) * 7)
-            glyph.addFilter(.blur(radius: (1 - eased) * 5))
+            glyph.opacity = eased[word] * (guess ? Self.guessOpacity : 1)
+            if !plain, progress[word] < 1 {
+                glyph.translateBy(x: 0, y: (1 - eased[word]) * 6)
+                glyph.addFilter(.blur(radius: (1 - eased[word]) * 3))
+            }
             glyph.draw(slice)
         }
+    }
+
+    /// The word at a UTF-16 offset, if any (words are in order).
+    private func word(at offset: Int) -> Int? {
+        var (low, high) = (0, words.count)
+        while low < high {
+            let middle = (low + high) / 2
+            if words[middle].range.upperBound <= offset { low = middle + 1 } else { high = middle }
+        }
+        return low < words.count && words[low].range.contains(offset) ? low : nil
     }
 }
 
