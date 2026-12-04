@@ -241,17 +241,16 @@ final class Dictation {
     private func startMic(format: AVAudioFormat, input: AsyncStream<AnalyzerInput>.Continuation,
                           levels: AsyncStream<Float>.Continuation) throws {
         self.format = format
-        Microphone.apply(to: engine)
-        let node = engine.inputNode
-        let micFormat = node.outputFormat(forBus: 0)
-        guard micFormat.sampleRate > 0, micFormat.channelCount > 0 else { throw DictationError.noMicrophone }
-        earlierBuffers = deliveredBuffers
-        let feeder = Feeder(from: micFormat, to: format, into: input, levels: levels)
-        self.feeder = feeder
-        let bufferSize = AVAudioFrameCount(micFormat.sampleRate / 10) // 100 ms, the new tap's minimum
-        try node.installThrowingTap(onBus: 0, bufferSize: bufferSize, format: micFormat, block: feeder.tap)
-        engine.prepare()
-        try engine.start()
+        do {
+            try openMic(format: format, input: input, levels: levels)
+        } catch let error as NSError where error.code == Int(kAudioUnitErr_FormatNotSupported) {
+            // -10868: the hardware's rate moved between reading it and
+            // starting (Bluetooth renegotiating, say). Once more, read afresh.
+            Log.write("microphone format changed while opening: retrying")
+            engine.inputNode.removeTap(onBus: 0)
+            engine.stop()
+            try openMic(format: format, input: input, levels: levels)
+        }
         // AirPods connecting, a USB mic unplugged: the engine stops itself.
         // Reopen on whatever input macOS now uses, in the same stream.
         if deviceObserver == nil {
@@ -261,6 +260,40 @@ final class Dictation {
                 MainActor.assumeIsolated { self?.reopenMic() }
             }
         }
+    }
+
+    private func openMic(format: AVAudioFormat, input: AsyncStream<AnalyzerInput>.Continuation,
+                         levels: AsyncStream<Float>.Continuation) throws {
+        Microphone.apply(to: engine)
+        let node = engine.inputNode
+        let micFormat = Self.tapFormat(of: node)
+        guard micFormat.sampleRate > 0, micFormat.channelCount > 0 else { throw DictationError.noMicrophone }
+        earlierBuffers = deliveredBuffers
+        let feeder = Feeder(from: micFormat, to: format, into: input, levels: levels)
+        self.feeder = feeder
+        let bufferSize = AVAudioFrameCount(micFormat.sampleRate / 10) // 100 ms, the new tap's minimum
+        try node.installThrowingTap(onBus: 0, bufferSize: bufferSize, format: micFormat, block: feeder.tap)
+        engine.prepare()
+        try engine.start()
+    }
+
+    /// The input node's output side keeps the format of the device the engine
+    /// first saw: switching `CurrentDevice` (Microphone.apply) doesn't update
+    /// it, even on a new engine, so AirPods at 24 kHz and an interface at
+    /// 44.1 kHz don't match. A tap must run at the hardware's rate, so the
+    /// hardware side, which does follow the switch, decides.
+    private static func tapFormat(of node: AVAudioInputNode) -> AVAudioFormat {
+        let configured = node.outputFormat(forBus: 0)
+        let hardware = node.inputFormat(forBus: 0)
+        guard hardware.sampleRate > 0, hardware.channelCount > 0,
+              hardware.sampleRate != configured.sampleRate || hardware.channelCount != configured.channelCount
+        else { return configured }
+        Log.write("microphone format: \(Int(configured.sampleRate)) Hz × \(configured.channelCount) → "
+                  + "\(Int(hardware.sampleRate)) Hz × \(hardware.channelCount)")
+        // Past 2 channels there is no standard format without a layout; the
+        // hardware side is already Float32, deinterleaved there.
+        return AVAudioFormat(standardFormatWithSampleRate: hardware.sampleRate,
+                             channels: hardware.channelCount) ?? hardware
     }
 
     private func reopenMic() {
