@@ -37,6 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let menu = NSMenu()
         menu.delegate = self
         statusItem.menu = menu
+        if let button = statusItem.button { DevDot.add(to: button) }
         NSApp.mainMenu = mainMenu()
         controller.onState = { [weak self] state in self?.show(state) }
         show(.idle)
@@ -49,7 +50,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case .recording: "waveform.circle.fill"
         case .finishing: "text.bubble.fill"
         }
-        let image = NSImage(systemSymbolName: name, accessibilityDescription: "Blablabla")
+        let image = NSImage(systemSymbolName: name, accessibilityDescription: Build.name)
         image?.isTemplate = true
         statusItem.button?.image = image
     }

@@ -47,6 +47,7 @@ final class Onboarding {
             window.setContentSize(size)
             window.standardWindowButton(.miniaturizeButton)?.isHidden = true
             window.standardWindowButton(.zoomButton)?.isHidden = true
+            window.markDev()
             window.center()
             self.window = window
             // Back from System Settings: check again right away.

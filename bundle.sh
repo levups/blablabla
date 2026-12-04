@@ -19,20 +19,9 @@ cp .build/release/Blablabla "$app/Contents/MacOS/"
 # release still names its own functions in a crash report.
 strip -S -x "$app/Contents/MacOS/Blablabla"
 cp Support/Info.plist "$app/Contents/"
-cp Support/AppIcon.icns "$app/Contents/Resources/"
-# UI strings (English source, with their translations) → <language>.lproj.
-# Our own compiler, since xcstringstool comes with Xcode only; CI checks they agree.
-for catalog in Resources/Localizable.xcstrings Resources/InfoPlist.xcstrings; do
-  swift scripts/xcstrings.swift "$catalog" "$app/Contents/Resources"
-done
 
 identity="${BLABLABLA_SIGN_IDENTITY:-Blablabla Dev}"
 keychain="${BLABLABLA_SIGN_KEYCHAIN:-}"
-if [ -n "$keychain" ]; then
-  identities=$(security find-identity -p codesigning "$keychain")
-else
-  identities=$(security find-identity -p codesigning)
-fi
 # Any build not signed "Blablabla Release" (Dev or ad hoc) gets its own identifier
 # and name, and so its own permissions, preferences, history and log. macOS keys
 # permissions by identifier: with the release's, granting Accessibility to a test
@@ -41,6 +30,30 @@ if [ "$identity" != "Blablabla Release" ]; then
   plutil -replace CFBundleIdentifier -string fr.levups.blablabla.swift.dev "$app/Contents/Info.plist"
   plutil -replace CFBundleName -string "Blablabla Dev" "$app/Contents/Info.plist"
   plutil -replace CFBundleDisplayName -string "Blablabla Dev" "$app/Contents/Info.plist"
+  # The commit it was built from, shown in Settings next to the version.
+  commit=$(git rev-parse --short HEAD 2>/dev/null || true)
+  if [ -n "$commit" ]; then
+    plutil -replace BlablablaCommit -string "$commit" "$app/Contents/Info.plist"
+  fi
+  # Its own icon too, with a "DEV" band, so it's never taken for the installed app.
+  iconset="$(mktemp -d)/AppIcon.iconset"
+  iconutil -c iconset -o "$iconset" Support/AppIcon.icns
+  swift scripts/dev-icon.swift "$iconset"
+  iconutil -c icns -o "$app/Contents/Resources/AppIcon.icns" "$iconset"
+  rm -rf "$(dirname "$iconset")"
+else
+  cp Support/AppIcon.icns "$app/Contents/Resources/"
+fi
+# UI strings (English source, with their translations) → <language>.lproj.
+# Our own compiler, since xcstringstool comes with Xcode only; CI checks they agree.
+for catalog in Resources/Localizable.xcstrings Resources/InfoPlist.xcstrings; do
+  swift scripts/xcstrings.swift "$catalog" "$app/Contents/Resources"
+done
+
+if [ -n "$keychain" ]; then
+  identities=$(security find-identity -p codesigning "$keychain")
+else
+  identities=$(security find-identity -p codesigning)
 fi
 if printf '%s\n' "$identities" | grep -q "\"$identity\""; then
   if [ -n "$keychain" ]; then

@@ -128,6 +128,7 @@ final class SettingsWindow {
             window.styleMask = [.titled, .closable]
             window.title = String(localized: "Blablabla Settings")
             window.isReleasedWhenClosed = false
+            window.markDev()
             window.center()
             NotificationCenter.default.addObserver(
                 forName: NSWindow.willCloseNotification, object: window, queue: .main
@@ -282,6 +283,9 @@ private struct SettingsView: View {
     @Bindable var updater: Updater
     let record: (Shortcut.Kind) -> Void
     let set: (Shortcut?, Shortcut.Kind) -> Void
+    /// Blablabla Dev never updates (see `Updater`): no update controls that would do nothing.
+    var dev = Build.isDev
+    var version = Build.version()
 
     var body: some View {
         Form {
@@ -324,17 +328,18 @@ private struct SettingsView: View {
             }
             Section("General") {
                 Toggle("Open Blablabla at login", isOn: $model.openAtLogin)
-                Toggle("Check for updates automatically", isOn: $updater.automatic)
+                Toggle("Check for updates automatically", isOn: dev ? .constant(false) : $updater.automatic)
+                    .disabled(dev)
                 LabeledContent {
-                    if let version = updater.available {
+                    if let version = updater.available, !dev {
                         Button("Install \(version)…") { updater.offerInstall(version) }
                             .buttonStyle(.glassProminent)
                     } else {
                         Button("Check Now") { Task { await updater.check() } }
-                            .disabled(updater.state == .checking)
+                            .disabled(dev || updater.state == .checking)
                     }
                 } label: {
-                    Text("Version \(Updater.currentVersion)")
+                    Text("Version \(version)")
                     Text(status).foregroundStyle(.secondary)
                 }
             }
@@ -395,7 +400,8 @@ private struct SettingsView: View {
     }
 
     private var status: String {
-        switch updater.state {
+        if dev { return String(localized: "Updates are off in Blablabla Dev.") }
+        return switch updater.state {
         case .idle: String(localized: "Your voice and text never leave the Mac.")
         case .checking: String(localized: "Checking…")
         case .upToDate: String(localized: "Blablabla is up to date.")

@@ -19,6 +19,7 @@ final class VocabularyWindow {
             window.title = String(localized: "Custom Words")
             window.isReleasedWhenClosed = false
             window.contentView = NSHostingView(rootView: VocabularyView(model: model))
+            window.markDev()
             window.center()
             self.window = window
         }
