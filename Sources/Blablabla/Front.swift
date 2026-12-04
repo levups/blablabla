@@ -36,9 +36,40 @@ enum Front {
         // activate an app while a menu still tracks.
         DispatchQueue.main.async {
             NSApp.activate()
-            window.makeKeyAndOrderFront(nil)
+            DispatchQueue.main.async { settle(window) }
         }
     }
+
+    /// Makes the window key once Blablabla is active. While macOS still
+    /// refuses (some apps, such as a terminal, keep the focus), it stays above
+    /// the app in front without taking the keyboard: `makeKeyAndOrderFront`
+    /// from an inactive app would put it back behind that app's windows. It
+    /// becomes key as soon as Blablabla is activated, by a click on it or by
+    /// macOS.
+    private static func settle(_ window: NSWindow) {
+        if NSApp.isActive {
+            window.makeKeyAndOrderFront(nil)
+            return
+        }
+        window.orderFrontRegardless()
+        pending = window
+        guard activation == nil else { return }
+        activation = NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { _ in
+            MainActor.assumeIsolated {
+                if let activation { NotificationCenter.default.removeObserver(activation) }
+                activation = nil
+                if let window = pending, window.isVisible { window.makeKeyAndOrderFront(nil) }
+                pending = nil
+            }
+        }
+    }
+
+    /// The window waiting for Blablabla to become active, and the observer
+    /// that waits for it.
+    private static weak var pending: NSWindow?
+    private static var activation: NSObjectProtocol?
 
     /// `alert.runModal()`, as a regular app so macOS lets it come forward.
     @discardableResult
