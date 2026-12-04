@@ -148,12 +148,20 @@ final class SettingsWindow {
         model.problem = nil
         pause?(kind, true)
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            MainActor.assumeIsolated { self?.handle(event) }
+            MainActor.assumeIsolated {
+                self?.swallowedKeys.arrived(event)
+                self?.handle(event)
+            }
             return nil // the key never reaches the window
         }
+        // A shortcut another app takes never arrives here: say so instead of waiting.
+        swallowedKeys.start { [weak self] in self?.handle($0, arrived: false) }
     }
 
-    private func handle(_ event: NSEvent) {
+    private let swallowedKeys = SwallowedKeys()
+
+    /// `arrived` is false for a key press another app took before it reached us.
+    private func handle(_ event: NSEvent, arrived: Bool = true) {
         guard let kind = model.recording else { return }
         if event.keyCode == UInt16(kVK_Escape), event.modifierFlags.isDisjoint(with: [.command, .control, .option, .shift]) {
             return stopRecording()
@@ -164,6 +172,13 @@ final class SettingsWindow {
             if other?.key == shortcut.key {
                 model.problem = (kind, kind == .dictation ? String(localized: "This shortcut already opens the history.")
                                                           : String(localized: "This shortcut already starts a dictation."))
+                return
+            }
+            guard arrived else {
+                // macOS would register it, but it would never fire. Stop
+                // here: the other app may answer with keys of its own (⌘V).
+                stopRecording()
+                model.problem = (kind, String(localized: "This shortcut is already taken by macOS or another app."))
                 return
             }
             stopRecording(resume: false)
@@ -191,6 +206,7 @@ final class SettingsWindow {
     private func stopRecording(resume: Bool = true) {
         if let monitor { NSEvent.removeMonitor(monitor) }
         monitor = nil
+        swallowedKeys.stop()
         if let kind = model.recording, resume { pause?(kind, false) }
         model.recording = nil
     }
