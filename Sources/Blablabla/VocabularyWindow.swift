@@ -22,8 +22,7 @@ final class VocabularyWindow {
             window.center()
             self.window = window
         }
-        NSApp.activate()
-        window?.makeKeyAndOrderFront(nil)
+        if let window { Front.show(window) }
     }
 }
 

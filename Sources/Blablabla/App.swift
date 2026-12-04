@@ -94,8 +94,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         quit.image = NSImage(systemSymbolName: "power", accessibilityDescription: nil)
     }
 
-    /// Shown only during setup (the welcome window gives the app a Dock icon),
-    /// but it routes the usual keys in our windows: ⌘W and ⌘Q close the window
+    /// Shown only while one of our windows is open (see `Front`), but it routes the usual keys in our windows: ⌘W and ⌘Q close the window
     /// (Blablabla stays in the menu bar), and the Edit commands work in text fields.
     private func mainMenu() -> NSMenu {
         let app = NSMenu()
