@@ -136,8 +136,7 @@ final class SettingsWindow {
             }
             self.window = window
         }
-        NSApp.activate()
-        window?.makeKeyAndOrderFront(nil)
+        if let window { Front.show(window) }
     }
 
     private func record(_ kind: Shortcut.Kind) {

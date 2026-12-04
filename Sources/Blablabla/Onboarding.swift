@@ -55,22 +55,14 @@ final class Onboarding {
             ) { [weak self] _ in
                 MainActor.assumeIsolated { self?.check() }
             }
-            // The Dock icon goes with the window: Blablabla is a menu bar app again.
-            NotificationCenter.default.addObserver(
-                forName: NSWindow.willCloseNotification, object: window, queue: .main
-            ) { _ in
-                MainActor.assumeIsolated { _ = NSApp.setActivationPolicy(.accessory) }
-            }
         }
-        // While setting up, a Dock icon (and ⌘Tab) brings the window back from System Settings.
-        NSApp.setActivationPolicy(.regular)
+        // While setting up, the Dock icon (and ⌘Tab) brings the window back from System Settings.
         bringToFront()
         startPolling()
     }
 
     private func bringToFront() {
-        NSApp.activate()
-        window?.makeKeyAndOrderFront(nil)
+        if let window { Front.show(window) }
     }
 
     private func close() {

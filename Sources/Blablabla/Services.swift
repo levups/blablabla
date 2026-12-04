@@ -127,8 +127,7 @@ final class Updater {
         alert.addButton(withTitle: String(localized: "Install"))
         alert.addButton(withTitle: String(localized: "Later"))
         alert.addButton(withTitle: String(localized: "What's New"))
-        NSApp.activate()
-        switch alert.runModal() {
+        switch Front.runModal(alert) {
         case .alertFirstButtonReturn:
             Task { await install(version) }
         case .alertThirdButtonReturn:
@@ -197,8 +196,7 @@ final class Updater {
             let reason = error.localizedDescription.prefix(1).uppercased() + error.localizedDescription.dropFirst()
             alert.messageText = String(localized: "The update couldn't be installed")
             alert.informativeText = String(localized: "\(reason). Nothing was changed.")
-            NSApp.activate()
-            alert.runModal()
+            Front.runModal(alert)
         }
     }
 
