@@ -4,12 +4,15 @@ import SwiftUI
 
 /// First-launch window: explains the two permissions Blablabla needs, shows
 /// whether each is granted, and opens the right System Settings pane. It
-/// polls while open, so granting a permission updates it live.
+/// polls while open, so granting a permission updates it live. An optional
+/// third one, Music and Spotify, comes along when one of them is open.
 final class Onboarding {
     static let shared = Onboarding()
 
     /// Called once the microphone is authorized (to warm up the engine).
     var onMicrophoneGranted: (() -> Void)?
+    /// Called once the window is closed (to ask what it didn't).
+    var onClosed: (() -> Void)?
 
     private let model = PermissionsModel()
     private var window: NSWindow?
@@ -19,7 +22,14 @@ final class Onboarding {
 
     static var needed: Bool { !PermissionsModel.micGranted || !Inserter.trusted(prompt: false) }
 
+    var isShown: Bool { window?.isVisible == true }
+
     func show() {
+        if window == nil {
+            // macOS can only ask about a running player; decided once, so the
+            // window keeps its size. Otherwise asked when a player opens.
+            model.showsMusic = Preferences.pauseMusic && !AppleEventPlayer.runningPlayers().isEmpty
+        }
         model.refresh()
         if window == nil {
             let window = NSWindow(
@@ -55,6 +65,12 @@ final class Onboarding {
                 forName: NSWindow.didBecomeKeyNotification, object: window, queue: .main
             ) { [weak self] _ in
                 MainActor.assumeIsolated { self?.check() }
+            }
+            // Once it is gone (the next turn: it is still visible while closing).
+            NotificationCenter.default.addObserver(
+                forName: NSWindow.willCloseNotification, object: window, queue: .main
+            ) { [weak self] _ in
+                DispatchQueue.main.async { self?.onClosed?() }
             }
         }
         // While setting up, the Dock icon (and ⌘Tab) brings the window back from System Settings.
@@ -114,6 +130,32 @@ final class PermissionsModel {
         default: .denied
         }
         accessibility = Inserter.trusted(prompt: false) ? .granted : .denied
+        if showsMusic {
+            Task {
+                // A player that quit can't tell: its last status stays.
+                if let status = Self.music(await AppleEventPlayer.permissions()) { music = status }
+            }
+        }
+    }
+
+    /// Music and Spotify (Automation): optional, not part of `ready`.
+    var showsMusic = false
+    var music = Status.notAsked
+
+    /// The status of the running players together: one refused, one never
+    /// asked, or all allowed; nil when none is running.
+    nonisolated static func music(_ permissions: [OSStatus]) -> Status? {
+        if permissions.contains(OSStatus(errAEEventNotPermitted)) { return .denied }
+        if permissions.contains(OSStatus(errAEEventWouldRequireUserConsent)) { return .notAsked }
+        return permissions.contains(noErr) ? .granted : nil
+    }
+
+    func askMusic() {
+        if music == .denied { return open("Privacy_Automation") }
+        Task {
+            await AppleEventPlayer.ask(AppleEventPlayer.runningPlayers())
+            refresh()
+        }
     }
 
     func askMicrophone() {
@@ -180,6 +222,14 @@ private struct OnboardingView: View {
                     action: "Open System Settings",
                     perform: model.askAccessibility)
                 ModelRow(speech: speech, micGranted: model.mic == .granted, retry: retry)
+                if model.showsMusic {
+                    PermissionRow(
+                        symbol: "music.note", title: "Music and Spotify",
+                        detail: "Optional: to pause them while you dictate, then play them again.",
+                        status: model.music,
+                        action: model.music == .denied ? "Open System Settings" : "Allow",
+                        perform: model.askMusic)
+                }
             }
 
             Spacer(minLength: 0)

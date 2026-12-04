@@ -42,8 +42,31 @@ nonisolated enum MediaPause {
     }
 }
 
+/// When to ask macOS for the Automation permission without being asked to:
+/// no system calls, so the tests can drive it.
+nonisolated enum MusicConsent {
+    /// The running players (bundle identifiers) to ask about now: only with
+    /// the option on, never while `busy` (a dictation, the welcome window,
+    /// an earlier dialog still open), and once per player, even if the
+    /// permission is reset later: a refusal is respected.
+    static func toAsk(running: [String], asked: [String], pauseMusic: Bool, busy: Bool) -> [String] {
+        guard pauseMusic, !busy else { return [] }
+        return Set(running).subtracting(asked).sorted()
+    }
+
+    /// The players macOS was asked about, in `musicAsked`.
+    static func asked(_ defaults: UserDefaults = .standard) -> [String] {
+        defaults.stringArray(forKey: "musicAsked") ?? []
+    }
+
+    static func remember(_ bundle: String, _ defaults: UserDefaults = .standard) {
+        let asked = asked(defaults)
+        if !asked.contains(bundle) { defaults.set(asked + [bundle], forKey: "musicAsked") }
+    }
+}
+
 /// Pauses the music while you dictate and plays it again after (Settings ›
-/// Dictation, off by default). Apple Events wait for each app's answer, so
+/// Dictation, on by default). Apple Events wait for each app's answer, so
 /// they go through a serial queue: the microphone opens without waiting for
 /// them, and a resume asked for before the pause is done (⎋ at once) still
 /// comes after it.
@@ -114,6 +137,7 @@ nonisolated struct AppleEventPlayer: MediaPlayer {
     ]
 
     let name: String
+    let bundle: String
     let pid: pid_t
     let suite: AEEventClass
 
@@ -121,7 +145,8 @@ nonisolated struct AppleEventPlayer: MediaPlayer {
 
     /// The known players that are running and that Blablabla may control.
     /// Never asks: a consent dialog in the middle of a dictation would take
-    /// the focus from the app the text goes to. Settings asks instead.
+    /// the focus from the app the text goes to. The welcome window, Settings
+    /// and `Controller` (at launch, or when a player opens) ask instead.
     @Sendable static func running() -> [any MediaPlayer] {
         runningPlayers().filter { $0.permission(ask: false) == noErr }
     }
@@ -130,7 +155,8 @@ nonisolated struct AppleEventPlayer: MediaPlayer {
         // `runningApplications` may be read from any thread.
         NSWorkspace.shared.runningApplications.compactMap { app in
             guard let bundle = app.bundleIdentifier, let suite = known[bundle] else { return nil }
-            return AppleEventPlayer(name: app.localizedName ?? bundle, pid: app.processIdentifier, suite: suite)
+            return AppleEventPlayer(name: app.localizedName ?? bundle, bundle: bundle, pid: app.processIdentifier,
+                                    suite: suite)
         }
     }
 
@@ -191,10 +217,34 @@ nonisolated struct AppleEventPlayer: MediaPlayer {
     static func anyDenied(ask: Bool) async -> Bool {
         await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async {
-                let denied = runningPlayers().contains {
-                    $0.permission(ask: ask) == OSStatus(errAEEventNotPermitted)
-                }
+                let denied = runningPlayers().map { player in
+                    let status = player.permission(ask: ask)
+                    if ask, status != OSStatus(procNotFound) { MusicConsent.remember(player.bundle) }
+                    return status == OSStatus(errAEEventNotPermitted)
+                }.contains(true)
                 continuation.resume(returning: denied)
+            }
+        }
+    }
+
+    /// Shows macOS's consent dialog for `players` never asked, and remembers
+    /// them as asked. It blocks until the user answers, so off the main thread.
+    static func ask(_ players: [AppleEventPlayer]) async {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async {
+                for player in players where player.permission(ask: true) != OSStatus(procNotFound) {
+                    MusicConsent.remember(player.bundle)
+                }
+                continuation.resume()
+            }
+        }
+    }
+
+    /// The permission of each running player, without asking.
+    static func permissions() async -> [OSStatus] {
+        await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async {
+                continuation.resume(returning: runningPlayers().map { $0.permission(ask: false) })
             }
         }
     }
