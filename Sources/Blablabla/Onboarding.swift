@@ -278,7 +278,7 @@ private struct PermissionRow: View {
         HStack(spacing: 14) {
             Image(systemName: symbol)
                 .font(.system(size: 17, weight: .medium))
-                .foregroundStyle(Waveform.gradient)
+                .foregroundStyle(Palette.gradient)
                 .frame(width: 26)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.system(size: 14, weight: .semibold))
@@ -314,7 +314,7 @@ private struct ModelRow: View {
         HStack(spacing: 14) {
             Image(systemName: "waveform")
                 .font(.system(size: 17, weight: .medium))
-                .foregroundStyle(Waveform.gradient)
+                .foregroundStyle(Palette.gradient)
                 .frame(width: 26)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Dictation Model").font(.system(size: 14, weight: .semibold))

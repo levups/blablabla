@@ -4,17 +4,17 @@ import Speech
 import Synchronization
 
 /// What the overlay shows while listening: the voice level history for the
-/// waveform, and the live text (`final` never changes once written, `volatile`
+/// bars, and the live text (`final` never changes once written, `volatile`
 /// is the engine's current guess for the audio after it).
 @Observable
 final class LiveText {
     private(set) var final = ""
     private(set) var volatile = ""
-    /// Not observed: the waveform reads it on every frame anyway, and 40
+    /// Not observed: the bars read it on every frame anyway, and 40
     /// changes a second would re-render every other view that reads it.
     let levels = Levels()
     var text: String { final + volatile }
-    /// Listening suspended from the overlay: the waveform goes flat and dims.
+    /// Listening suspended from the overlay: the bars settle flat and dim.
     var paused = false { didSet { if paused { levels.clear() } } }
 
     /// The text on screen (`text` as of its last change), and when each of
@@ -56,7 +56,7 @@ final class LiveText {
     }
 }
 
-/// The voice level history behind the waveform. Levels arrive four at a time
+/// The voice level history behind the bars. Levels arrive four at a time
 /// every 100 ms; they are played out one per `stepInterval`, on the clock of
 /// the frame being drawn rather than a timer's: a timer fires late (every
 /// ~29 ms instead of 25 on the main actor), and the bars stood still until
@@ -272,7 +272,7 @@ final class Dictation {
     /// After a language change: the next preheat learns the format again.
     static func forgetFormat() { analyzerFormat = nil }
 
-    /// Opens the microphone first, so the waveform moves at once and no word
+    /// Opens the microphone first, so the bars move at once and no word
     /// is lost, then sets the analyzer up; audio waits in the stream meanwhile.
     func start(locale: Locale, vocabulary: [String]) async throws {
         let clock = ContinuousClock.now
@@ -519,9 +519,9 @@ extension AVAudioNode {
 
 /// Runs on the realtime audio thread: mixes the microphone's channels down to
 /// one, converts it to the analyzer's format and measures the voice level for
-/// the waveform.
+/// the bars.
 nonisolated final class Feeder: @unchecked Sendable {
-    /// Level readings per tap buffer, so the waveform moves every 25 ms.
+    /// Level readings per tap buffer, so the bars move every 25 ms.
     private static let slices = 4
     /// Below about -80 dBFS a channel carries no sound: an audio interface's
     /// empty inputs, left out of the mix so they don't make the voice quieter.
@@ -562,7 +562,7 @@ nonisolated final class Feeder: @unchecked Sendable {
 
     var tap: AVAudioNodeTapBlock {
         { [self] buffer, _ in
-            // Paused: dropped, so the analyzer and the waveform get nothing.
+            // Paused: dropped, so the analyzer and the bars get nothing.
             if self.paused.value.load(ordering: .relaxed) { return }
             self.buffers.add(1, ordering: .relaxed)
             let buffer = self.mixed(buffer)
@@ -597,7 +597,7 @@ nonisolated final class Feeder: @unchecked Sendable {
 
     /// RMS per slice, mapped from dBFS (-50…-10) to 0…1: room noise stays
     /// near the floor, normal speech (about -30 dBFS) fills half the
-    /// waveform's height and a raised voice reaches the top.
+    /// bars' height and a raised voice reaches the top.
     private func measure(_ buffer: AVAudioPCMBuffer) {
         guard let samples = buffer.floatChannelData?[0] else { return }
         let count = Int(buffer.frameLength)
