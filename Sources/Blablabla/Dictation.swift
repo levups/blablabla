@@ -18,6 +18,8 @@ final class LiveText {
     var levels = [Float](repeating: 0, count: LiveText.levelCount)
     var lastStep = Date.now
     var text: String { final + volatile }
+    /// Listening suspended from the overlay: the waveform goes flat and dims.
+    var paused = false { didSet { if paused { queue.removeAll() } } }
 
     /// The text being typed out on screen (`text` as of its last change).
     private(set) var target = ""
@@ -112,6 +114,39 @@ final class Dictation {
     private var tasks: [Task<Void, Never>] = []
     private var results: Task<Void, Never>?
     private var feeder: Feeder?
+    /// Shared by every feeder of this dictation (a device change makes a
+    /// new one), and settable before the first exists.
+    private let pausedFlag = PauseFlag()
+
+    /// Suspends listening without ending the dictation: the microphone stays
+    /// open but its audio is dropped, so the analyzer neither hears nor waits
+    /// through the pause. Its input carries on as if there had been none:
+    /// no silence goes in that it could punctuate (and so turn « à la ligne »
+    /// said after the pause into a line break), and the text so far stays.
+    var paused: Bool {
+        get { pausedFlag.value.load(ordering: .relaxed) }
+        set {
+            guard newValue != paused else { return }
+            pausedFlag.value.store(newValue, ordering: .relaxed)
+            live.paused = newValue
+            if newValue {
+                pausedAt = .now
+            } else if let pausedAt {
+                pausedBefore += pausedAt.duration(to: .now)
+                self.pausedAt = nil
+            }
+            Log.write(newValue ? "paused" : "resumed")
+        }
+    }
+
+    private var pausedAt: ContinuousClock.Instant?
+    private var pausedBefore = Duration.zero
+
+    /// Time spent paused up to `instant`: not dictating, so left out of the
+    /// dictation's duration in the history (and the time it saved).
+    func pausedTime(until instant: ContinuousClock.Instant) -> Duration {
+        pausedBefore + (pausedAt.map { max(.zero, $0.duration(to: instant)) } ?? .zero)
+    }
 
     static let analyzerOptions = SpeechAnalyzer.Options(
         priority: .userInitiated, modelRetention: .processLifetime)
@@ -269,7 +304,7 @@ final class Dictation {
         let micFormat = Self.tapFormat(of: node)
         guard micFormat.sampleRate > 0, micFormat.channelCount > 0 else { throw DictationError.noMicrophone }
         earlierBuffers = deliveredBuffers
-        let feeder = Feeder(from: micFormat, to: format, into: input, levels: levels)
+        let feeder = Feeder(from: micFormat, to: format, into: input, levels: levels, paused: pausedFlag)
         self.feeder = feeder
         let bufferSize = AVAudioFrameCount(micFormat.sampleRate / 10) // 100 ms, the new tap's minimum
         try node.installThrowingTap(onBus: 0, bufferSize: bufferSize, format: micFormat, block: feeder.tap)
@@ -366,6 +401,11 @@ final class Dictation {
     }
 }
 
+/// Whether a dictation is paused, read on the realtime audio thread.
+nonisolated final class PauseFlag: Sendable {
+    let value = Atomic<Bool>(false)
+}
+
 private final class Race {
     private var continuation: CheckedContinuation<Bool, Never>?
 
@@ -433,11 +473,14 @@ nonisolated final class Feeder: @unchecked Sendable {
     private let input: AsyncStream<AnalyzerInput>.Continuation
     private let levels: AsyncStream<Float>.Continuation
     private let reported = Atomic<Bool>(false)
+    private let paused: PauseFlag
+    /// Buffers passed on to the analyzer (not those dropped while paused).
     let buffers = Atomic<Int>(0)
 
     init(from source: AVAudioFormat, to target: AVAudioFormat,
          into input: AsyncStream<AnalyzerInput>.Continuation,
-         levels: AsyncStream<Float>.Continuation) {
+         levels: AsyncStream<Float>.Continuation, paused: PauseFlag = PauseFlag()) {
+        self.paused = paused
         // An interface with 4 inputs (2 microphones and a loopback, say) has no
         // standard layout: AVAudioConverter can't take it down to the analyzer's
         // mono, and dictations came out empty. Mixed here instead.
@@ -458,6 +501,8 @@ nonisolated final class Feeder: @unchecked Sendable {
 
     var tap: AVAudioNodeTapBlock {
         { [self] buffer, _ in
+            // Paused: dropped, so the analyzer and the waveform get nothing.
+            if self.paused.value.load(ordering: .relaxed) { return }
             self.buffers.add(1, ordering: .relaxed)
             let buffer = self.mixed(buffer)
             self.measure(buffer)

@@ -299,7 +299,12 @@ final class Controller {
         self.dictation = dictation
         state = .recording
 
-        let overlay = Overlay(live: dictation.live, showText: Preferences.showText)
+        // The pill's own controls take the same paths as ⎋ and ↩︎.
+        let controls = Overlay.Controls(
+            cancel: { [weak self] in self?.cancel() },
+            togglePause: { [weak self] in self?.togglePause() },
+            confirm: { [weak self] in self?.confirm() })
+        let overlay = Overlay(live: dictation.live, showText: Preferences.showText, controls: controls)
         self.overlay = overlay
         overlay.show()
 
@@ -369,12 +374,20 @@ final class Controller {
                 }
                 Feedback.play(.inserted)
                 History.append(text, app: targetApp?.localizedName, bundle: targetApp?.bundleIdentifier,
-                               seconds: startedAt.map { seconds($0.duration(to: pressed)) })
+                               seconds: startedAt.map {
+                                   seconds($0.duration(to: pressed) - dictation.pausedTime(until: pressed))
+                               })
             }
             Log.write("confirm: final text \(ms(finalised)) ms after ↩︎, inserted at \(ms(pressed.duration(to: .now))) ms (\(text.count) chars)")
             self.dictation = nil
             state = .idle
         }
+    }
+
+    /// Suspends or resumes listening, in the same dictation.
+    private func togglePause() {
+        guard state == .recording, let dictation else { return }
+        dictation.paused.toggle()
     }
 
     private func cancel() {
