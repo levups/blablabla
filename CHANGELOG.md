@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.0 — 4 December 2026
+
+- **A livelier pill**: the scrolling waveform gives way to soft bars that bounce with your voice, over a glass lit by slowly drifting colours. They breathe while you're silent, lie down when you pause, and move smoothly at your display's rate.
+- **New default shortcuts**: ⌃⇧Space starts a dictation and ⌃⌥⇧Space opens the history. If you were on the old defaults, you get the new ones; a shortcut you chose stays as it is.
+- **The music pauses by default**: "Pause music while dictating" is now on, unless you turned it off. Blablabla asks macOS for permission to control Music or Spotify at a quiet moment (at launch, or when the player opens, never during a dictation), and the welcome window offers it as an optional step.
+
 ## 1.7.0 — 4 December 2026
 
 - **Pause the music while dictating**: a new option in Settings › Dictation, off by default. Music and Spotify pause when a dictation starts and play again when it ends, only if Blablabla paused them. macOS asks once for permission when you turn it on.
