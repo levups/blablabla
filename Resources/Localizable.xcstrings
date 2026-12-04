@@ -16090,7 +16090,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Optional: um sie beim Diktieren anzuhalten und danach weiterzuspielen."
+            "value" : "Optional: um sie beim Diktieren anzuhalten und danach fortzusetzen."
           }
         },
         "el" : {
@@ -16108,7 +16108,7 @@
         "fi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Valinnainen: keskeyttää ne sanelun ajaksi ja jatkaa soittoa sen jälkeen."
+            "value" : "Valinnainen: niiden toisto keskeytetään sanelun ajaksi ja sitä jatketaan sen jälkeen."
           }
         },
         "fr" : {
@@ -16132,13 +16132,13 @@
         "hr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Neobavezno: za pauziranje dok diktirate i ponovno pokretanje nakon toga."
+            "value" : "Neobavezno: za pauziranje dok diktirate i nastavak reprodukcije nakon toga."
           }
         },
         "hu" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nem kötelező: hogy diktálás közben szüneteltessük, majd újra elindítsuk őket."
+            "value" : "Nem kötelező: diktálás közben szünetelteti, majd utána folytatja a lejátszásukat."
           }
         },
         "id" : {
@@ -16204,7 +16204,7 @@
         "ro" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Opțional: pentru a le pune pe pauză cât dictați, apoi a le reporni."
+            "value" : "Opțional: pentru a le pune pe pauză cât dictați, apoi a le relua redarea."
           }
         },
         "ru" : {
