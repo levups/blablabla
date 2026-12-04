@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.6.0 — 4 December 2026
+
+- **Cancel, pause and insert from the pill**: hover the waveform while dictating to show three buttons. × cancels (as ⎋), the middle one pauses listening and resumes it in the same dictation, ✓ inserts (as ↩︎). The app you dictate into keeps the focus.
+- **Dictation starts again after a microphone change**: switching between AirPods and another input could make every dictation fail with "com.apple.coreaudio.avfaudio error -10868". Blablabla now listens at the format of the microphone actually in use.
+- **No more ghost microphone** in Settings › Microphone: an internal macOS device, `CADefaultDeviceAggregate-…`, no longer shows in the list.
+- **Settings comes to the front**: opened from the menu bar, Settings (and the welcome and Custom Words windows) no longer stays behind the app in front. While one of them is open, Blablabla has a Dock icon.
+- **A shortcut taken by another app is reported**: if another app swallows the keys you type for a shortcut (Raycast holds ⌃Space for its dictation, for example), Settings says it is already taken instead of waiting.
+- **Long shortcuts fit**: Settings is a little wider, so a shortcut such as ⌃⌥⇧⌘Space stays on one line next to its label, in every language.
+
 ## 1.5.1 — 3 December 2026
 
 - **Line breaks by voice only after a pause**: « à la ligne », « nouveau paragraphe », "new line" or "new paragraph" now count only at the start of a dictation or right after punctuation, which the transcription adds when you pause. In 1.5.0, a sentence that merely used the words (« il n’y a pas de nouvelle ligne ici », "remove the trailing new line") was cut and lost a word. After a pause too, « à la ligne 12 », « à la ligne numéro 3 » or « à la ligne ci-dessous » stay as they are.
