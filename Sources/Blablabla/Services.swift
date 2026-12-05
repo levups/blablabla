@@ -246,11 +246,14 @@ final class Updater {
         }
     }
 
-    /// Opens the new copy once this one has quit.
+    /// Opens the new copy once this one has quit. LaunchServices can still
+    /// count this copy as running for a moment after it exits: a plain `open`
+    /// then sees it "already open" and launches nothing, hence `-n`, safe once
+    /// this process is gone.
     private func relaunch(_ app: URL) {
         let process = Process()
         process.executableURL = URL(filePath: "/bin/sh")
-        process.arguments = ["-c", "while /bin/kill -0 \"$1\" 2>/dev/null; do /bin/sleep 0.2; done; /usr/bin/open \"$2\"",
+        process.arguments = ["-c", "while /bin/kill -0 \"$1\" 2>/dev/null; do /bin/sleep 0.2; done; /usr/bin/open -n \"$2\"",
                              "sh", String(ProcessInfo.processInfo.processIdentifier), app.path]
         try? process.run()
         NSApp.terminate(nil)
