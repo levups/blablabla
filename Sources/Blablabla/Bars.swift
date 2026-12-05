@@ -125,10 +125,10 @@ final class VoiceBars {
     }
 }
 
-/// The pill's inside: a few soft bars bouncing in place with the voice, and
-/// nothing else: the glow is around the pill (see `Aura`). Drawn once per
-/// frame (120 Hz on ProMotion, 30 fps in Low Power Mode or under Reduce
-/// Motion), in one Metal pass.
+/// The pill's inside: a few soft bars bouncing in place with the voice, a
+/// thin glow and a faint light under them; the wide glow is around the pill
+/// (see `Aura`). Drawn once per frame (120 Hz on ProMotion, 30 fps in Low
+/// Power Mode or under Reduce Motion), in one Metal pass.
 struct LivingBars: View {
     let live: LiveText
     let bars: VoiceBars
@@ -142,7 +142,7 @@ struct LivingBars: View {
                                      paused: live.paused, veiled: veiled)
             Canvas { context, size in Self.draw(in: &context, size: size, frame: frame) }
         }
-        // One GPU pass for the bars.
+        // One GPU pass for the light, the glow's blur and the bars.
         .drawingGroup()
     }
 
@@ -178,6 +178,29 @@ struct LivingBars: View {
         let colours = GraphicsContext.Shading.linearGradient(
             Gradient(colors: Palette.colors), startPoint: CGPoint(x: left, y: 0), endPoint: CGPoint(x: left + span, y: 0))
 
+        // Light, kept away from the pill's edge: tall bars come within a few
+        // points of it, and light cut off by the glass looks harsh.
+        if vivid > 0.01 {
+            let glow = frame.glow
+            // A faint lavender light right under the bars, swelling with the voice.
+            var pool = context
+            fadeTowardsRim(&pool, size: size, clear: 4 / size.height, solid: 0.35)
+            pool.blendMode = .plusLighter
+            pool.translateBy(x: size.width / 2, y: middle)
+            pool.scaleBy(x: span / size.height * (1.0 + 0.45 * glow), y: 0.48 + 0.16 * glow)
+            pool.fill(Path(ellipseIn: CGRect(x: -size.height, y: -size.height,
+                                             width: 2 * size.height, height: 2 * size.height)),
+                      with: .radialGradient(soft(Palette.colors[1], (0.26 + 0.46 * glow) * vivid),
+                                            center: .zero, startRadius: 0, endRadius: size.height))
+            // A thin glow: the bars themselves, blurred beneath, a little
+            // wider and brighter when the voice is loud.
+            var halo = context
+            fadeTowardsRim(&halo, size: size, clear: 6 / size.height, solid: 0.3)
+            halo.addFilter(.blur(radius: 3 + 3.5 * glow))
+            halo.opacity = (0.35 + 0.35 * glow) * vivid
+            halo.fill(bars, with: colours)
+        }
+
         // Paused: a row of quiet grey dots.
         if frame.rest > 0.01 {
             var grey = context
@@ -200,5 +223,30 @@ struct LivingBars: View {
                 Gradient(colors: [.white.opacity(0.6), .white.opacity(0)]),
                 startPoint: CGPoint(x: 0, y: gleam.minY), endPoint: CGPoint(x: 0, y: gleam.maxY)))
         }
+    }
+
+    /// Masks what `context` draws next so it fades out towards the top and
+    /// bottom edges: invisible up to `clear` from either edge, whole from
+    /// `solid` (both as a share of the height).
+    private static func fadeTowardsRim(_ context: inout GraphicsContext, size: CGSize, clear: Double, solid: Double) {
+        // An S-shaped ramp at either end, so the fade has no visible line.
+        let ramp = [(0.0, 0.0), (0.25, 0.12), (0.5, 0.5), (0.75, 0.88), (1.0, 1.0)]
+        let top = ramp.map { Gradient.Stop(color: .white.opacity($0.1), location: clear + (solid - clear) * $0.0) }
+        let bottom = ramp.reversed().map {
+            Gradient.Stop(color: .white.opacity($0.1), location: 1 - clear - (solid - clear) * $0.0)
+        }
+        context.clipToLayer { mask in
+            mask.fill(Path(CGRect(origin: .zero, size: size)), with: .linearGradient(
+                Gradient(stops: top + bottom), startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
+        }
+    }
+
+    /// A pool of `color` at `opacity` fading out softly, almost like a
+    /// Gaussian, so it has no visible edge.
+    private static func soft(_ color: Color, _ opacity: Double) -> Gradient {
+        Gradient(stops: [.init(color: color.opacity(opacity), location: 0),
+                         .init(color: color.opacity(opacity * 0.6), location: 0.3),
+                         .init(color: color.opacity(opacity * 0.22), location: 0.6),
+                         .init(color: color.opacity(0), location: 1)])
     }
 }
