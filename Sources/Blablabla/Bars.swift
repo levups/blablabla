@@ -37,12 +37,9 @@ final class VoiceBars {
         var rest: Double
         /// 0 bare, 1 behind the pill's buttons (eased in between).
         var veil: Double
-        /// Seconds since the pill opened, for the light drifting behind the
-        /// bars; frozen under Reduce Motion.
-        var drift: Double
     }
 
-    /// Reduce Motion: heights fade, nothing bounces, breathes or drifts.
+    /// Reduce Motion: heights fade, nothing bounces or breathes.
     let reduced: Bool
     /// The pill is going away: the bars sink while it fades.
     var closing = false
@@ -111,7 +108,7 @@ final class VoiceBars {
             rest += ((paused ? 1 : 0) - rest) * Self.ease(dt, 0.15)
             veil += ((veiled ? 1 : 0) - veil) * Self.ease(dt, 0.1)
         }
-        return Frame(heights: heights, glow: glow, rest: rest, veil: veil, drift: reduced ? 0 : t)
+        return Frame(heights: heights, glow: glow, rest: rest, veil: veil)
     }
 
     /// The share of the way an exponential ease with time constant `tau`
@@ -128,10 +125,10 @@ final class VoiceBars {
     }
 }
 
-/// The pill's inside: a few soft bars bouncing in place with the voice, over
-/// a dim light that drifts slowly through the glass and brightens as the
-/// voice rises. Drawn once per frame (120 Hz on ProMotion, 30 fps in Low
-/// Power Mode or under Reduce Motion), in one Metal pass.
+/// The pill's inside: a few soft bars bouncing in place with the voice, and
+/// nothing else: the glow is around the pill (see `Aura`). Drawn once per
+/// frame (120 Hz on ProMotion, 30 fps in Low Power Mode or under Reduce
+/// Motion), in one Metal pass.
 struct LivingBars: View {
     let live: LiveText
     let bars: VoiceBars
@@ -145,7 +142,7 @@ struct LivingBars: View {
                                      paused: live.paused, veiled: veiled)
             Canvas { context, size in Self.draw(in: &context, size: size, frame: frame) }
         }
-        // One GPU pass for the light, the glow's blur and the bars.
+        // One GPU pass for the bars.
         .drawingGroup()
     }
 
@@ -160,48 +157,15 @@ struct LivingBars: View {
     static let barWidth: CGFloat = 9
     static let barStep: CGFloat = 19
 
-    /// Where each of the three lights rests in the pill (as a share of its
-    /// size), how far it wanders and how slowly: periods of 20 to 40 s, so
-    /// the light seems still until you look again.
-    private static let lights: [(x: Double, dx: Double, fx: Double, y: Double, dy: Double, fy: Double, phase: Double)] = [
-        (0.22, 0.14, 0.27, 0.62, 0.30, 0.21, 0.0),
-        (0.52, 0.20, 0.17, 0.35, 0.35, 0.24, 2.1),
-        (0.80, 0.13, 0.23, 0.58, 0.30, 0.31, 4.2),
-    ]
-
     static func draw(in context: inout GraphicsContext, size: CGSize, frame: VoiceBars.Frame) {
         let bounds = CGRect(origin: .zero, size: size)
         context.clip(to: Path(roundedRect: bounds, cornerRadius: size.height / 2, style: .continuous))
-        let glow = frame.glow, t = frame.drift
         // Listening and in front: 1; paused or behind the buttons, dimmer.
         let vivid = (1 - frame.rest) * (1 - 0.65 * frame.veil)
-
-        // The light inside the glass: three soft pools of colour, added to
-        // what lies beneath, wandering slowly; brighter with the voice, dim
-        // while paused.
-        var light = context
-        light.blendMode = .plusLighter
-        let strength = (0.13 + 0.22 * glow) * (1 - 0.6 * frame.rest)
-        for (spot, color) in zip(lights, Palette.colors) {
-            let center = CGPoint(x: size.width * (spot.x + spot.dx * sin(t * spot.fx + spot.phase)),
-                                 y: size.height * (spot.y + spot.dy * sin(t * spot.fy + spot.phase * 1.3)))
-            light.fill(Path(bounds), with: .radialGradient(
-                soft(color, strength), center: center, startRadius: 0,
-                endRadius: size.height * (1.35 + 0.3 * glow)))
-        }
-
         let count = frame.heights.count
         let w = barWidth, span = barStep * CGFloat(count - 1) + w
         let left = (size.width - span) / 2, middle = size.height / 2
         let tallest = (size.height - 16) * (1 - 0.4 * frame.veil)
-
-        // A pool of light right under the bars, swelling with the voice.
-        var pool = light
-        pool.translateBy(x: size.width / 2, y: middle)
-        pool.scaleBy(x: span / size.height * (0.75 + 0.35 * glow), y: 0.42 + 0.18 * glow)
-        pool.fill(Path(ellipseIn: CGRect(x: -size.height, y: -size.height, width: 2 * size.height, height: 2 * size.height)),
-                  with: .radialGradient(soft(Palette.colors[1], (0.05 + 0.4 * glow) * vivid),
-                                        center: .zero, startRadius: 0, endRadius: size.height))
 
         var bars = Path()
         var shapes: [CGRect] = []
@@ -214,14 +178,6 @@ struct LivingBars: View {
         let colours = GraphicsContext.Shading.linearGradient(
             Gradient(colors: Palette.colors), startPoint: CGPoint(x: left, y: 0), endPoint: CGPoint(x: left + span, y: 0))
 
-        // The glow: the bars themselves, blurred beneath, wider and brighter
-        // when the voice is loud.
-        if vivid > 0.01 {
-            var halo = context
-            halo.addFilter(.blur(radius: 5 + 8 * glow))
-            halo.opacity = (0.45 + 0.55 * glow) * vivid
-            halo.fill(bars, with: colours)
-        }
         // Paused: a row of quiet grey dots.
         if frame.rest > 0.01 {
             var grey = context
@@ -244,14 +200,5 @@ struct LivingBars: View {
                 Gradient(colors: [.white.opacity(0.6), .white.opacity(0)]),
                 startPoint: CGPoint(x: 0, y: gleam.minY), endPoint: CGPoint(x: 0, y: gleam.maxY)))
         }
-    }
-
-    /// A pool of `color` at `opacity` fading out softly, almost like a
-    /// Gaussian, so it has no visible edge.
-    private static func soft(_ color: Color, _ opacity: Double) -> Gradient {
-        Gradient(stops: [.init(color: color.opacity(opacity), location: 0),
-                         .init(color: color.opacity(opacity * 0.6), location: 0.3),
-                         .init(color: color.opacity(opacity * 0.22), location: 0.6),
-                         .init(color: color.opacity(0), location: 1)])
     }
 }

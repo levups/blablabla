@@ -120,11 +120,11 @@ enum WordReveal {
     }
 
     /// How long a word takes to fade in.
-    static let fade: TimeInterval = 0.09
+    static let fade: TimeInterval = 0.2
     /// The gap between two words of the same block.
-    static let stagger: TimeInterval = 0.04
+    static let stagger: TimeInterval = 0.07
     /// Every word of a block is fully shown this long after the block came.
-    static let budget: TimeInterval = 0.15
+    static let budget: TimeInterval = 0.4
 
     /// The words of `text`: runs of non-whitespace, punctuation included.
     static func ranges(in text: String) -> [Range<Int>] {
