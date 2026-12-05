@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.8.1 — 5 December 2026
+
+- **A calmer pill**: inside, only the bars move, on dark glass. The colourful glow now shines around the pill, faint while you're silent and brighter as your voice rises, instead of spilling to the pill's edge when you speak loudly.
+- **A clearer subtitle**: the live text sits on the same dark glass as the pill, and each word fades in more gently, so the line glides instead of jumping.
+
 ## 1.8.0 — 4 December 2026
 
 - **A livelier pill**: the scrolling waveform gives way to soft bars that bounce with your voice, over a glass lit by slowly drifting colours. They breathe while you're silent, lie down when you pause, and move smoothly at your display's rate.
