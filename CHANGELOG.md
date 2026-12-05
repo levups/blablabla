@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.2 — 5 December 2026
+
+- **A warmer pill**: the bars glow again, over a soft lavender light that grows with your voice, while staying clear of the pill's edge.
+
 ## 1.8.1 — 5 December 2026
 
 - **A calmer pill**: inside, only the bars move, on dark glass. The colourful glow now shines around the pill, faint while you're silent and brighter as your voice rises, instead of spilling to the pill's edge when you speak loudly.
