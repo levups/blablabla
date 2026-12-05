@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.8.3 — 5 December 2026
+
+- **Blablabla reopens after an update**: after "Install", the new version sometimes stayed closed and had to be opened by hand. It now reopens every time, from the update after this one (this one is still installed by the previous version).
+
 ## 1.8.2 — 5 December 2026
 
 - **A warmer pill**: the bars glow again, over a soft lavender light that grows with your voice, while staying clear of the pill's edge.
