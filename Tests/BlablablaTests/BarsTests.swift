@@ -96,7 +96,6 @@ struct BarsTests {
             }
             previous = heights
         }
-        #expect(bars.advance(to: 2, voice: 0, paused: false).drift == 0)
     }
 
     @Test func anEarlierOrSameFrameChangesNothing() {

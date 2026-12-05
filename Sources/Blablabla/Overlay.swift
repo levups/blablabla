@@ -2,15 +2,15 @@ import AppKit
 import SwiftUI
 
 /// Floating Liquid Glass pill at the bottom of the screen: a few soft bars
-/// bouncing in place with the voice, over a light drifting inside the glass.
-/// Optionally, the live text as a one-line subtitle just above it. Never
-/// takes focus; with `controls`, the
+/// bouncing in place with the voice, in a glow around it that follows the
+/// voice. Optionally, the live text as a one-line subtitle just above it, on
+/// the same glass. Never takes focus; with `controls`, the
 /// pointer over the pill shows cancel, pause and insert buttons, and only
 /// then does the pill take the mouse (clicks elsewhere go through).
 ///
-/// Three layers: a coloured aura that breathes with the voice, the system's
-/// clear Liquid Glass over it (so the glass refracts colour, not just a
-/// blurred desktop), and the content with a specular edge on top.
+/// Three layers: a coloured aura (around a dictation's pill, beneath a
+/// notice's, where the glass refracts it), the system's clear Liquid Glass,
+/// and the content with a specular edge on top.
 final class Overlay {
     /// What the pill's buttons do: the same as ⎋, a pause, and ↩︎.
     struct Controls {
@@ -31,6 +31,8 @@ final class Overlay {
     private let pointer: Pointer
     private let bars: VoiceBars
     private var tracking: Task<Void, Never>?
+    /// Fades the subtitle's glass in and out with its words.
+    private var revealing: Task<Void, Never>?
 
     /// Room around the pill for the aura's glow.
     private static let margin: CGFloat = 32
@@ -96,13 +98,34 @@ final class Overlay {
         container.addSubview(aura)
         container.addSubview(glass)
         if withSubtitle {
-            let subtitle = NSHostingView(rootView: Subtitle(live: live, size: Self.subtitleSize))
-            subtitle.sizingOptions = []
-            subtitle.frame = NSRect(origin: NSPoint(x: (panelSize.width - Self.subtitleSize.width) / 2,
-                                                    y: pill.maxY + Self.subtitleGap),
-                                    size: Self.subtitleSize)
+            // The same dark glass as a notice's pill. It comes and goes with
+            // the words; the view around it comes and goes with the overlay.
+            let content = Subtitle(live: live, size: Self.subtitleSize)
+            let text = NSHostingView(rootView: content)
+            text.sizingOptions = []
+            text.frame = NSRect(origin: .zero, size: Self.subtitleSize)
+            let plate = NSGlassEffectView(frame: text.frame)
+            plate.cornerRadius = Self.subtitleSize.height / 2
+            plate.style = .clear
+            plate.tintColor = Self.tint
+            plate.contentView = text
+            plate.alphaValue = 0
+            let subtitle = NSView(frame: NSRect(origin: NSPoint(x: (panelSize.width - Self.subtitleSize.width) / 2,
+                                                                y: pill.maxY + Self.subtitleGap),
+                                                size: Self.subtitleSize))
+            subtitle.addSubview(plate)
             container.addSubview(subtitle)
             self.subtitle = subtitle
+            let visibility = content.visibility
+            revealing = Task { @MainActor in
+                for await shown in Observations({ visibility.shown }) {
+                    await NSAnimationContext.runAnimationGroup { context in
+                        context.duration = 0.25
+                        context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                        plate.animator().alphaValue = shown ? 1 : 0
+                    }
+                }
+            }
         } else {
             subtitle = nil
         }
@@ -198,6 +221,8 @@ final class Overlay {
     func hide() {
         tracking?.cancel()
         tracking = nil
+        revealing?.cancel()
+        revealing = nil
         panel.ignoresMouseEvents = true
         bars.closing = true
         let (panel, glass, host, aura, dot, subtitle) = (self.panel, self.glass, self.host, self.aura, self.dot, self.subtitle)
@@ -319,9 +344,9 @@ private final class FirstClickHostingView<Content: View>: NSHostingView<Content>
     override func acceptsFirstMouse(for _: NSEvent?) -> Bool { true }
 }
 
-/// The live text as a subtitle above the pill: one line, white on a dark
-/// plate, written out word by word at the right edge while older words
-/// slide out to the left through a fade. It shows while words come and
+/// The live text as a subtitle above the pill: one line, white on dark
+/// glass, written out word by word at the right edge while older
+/// words slide out to the left through a fade. It shows while words come and
 /// fades away a few seconds after the last one, so a pause leaves only the
 /// bars.
 private struct Subtitle: View {
@@ -357,13 +382,7 @@ private struct Subtitle: View {
                                    .init(color: .black, location: Self.padding / size.width)],
                            startPoint: .leading, endPoint: .trailing)
         }
-        .background {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(.black.opacity(0.78))
-                .strokeBorder(.white.opacity(0.12), lineWidth: 0.5)
-        }
-        .opacity(visibility.shown ? 1 : 0)
-        .animation(.easeOut(duration: 0.25), value: visibility.shown)
+        // The overlay fades the subtitle's glass, and the text with it.
         .task(id: live.shown) {
             visibility.shown = !live.shown.isEmpty
             try? await Task.sleep(for: Self.linger)
@@ -448,10 +467,11 @@ private struct TickerRenderer: TextRenderer {
     }
 }
 
-/// The colour beneath the glass: a soft periwinkle-to-rose glow, slowly
-/// turning, brighter when the voice is louder. The glass refracts it, which
-/// gives the pill its colour and depth on any background. It follows the
-/// bars' glow: dimmer while paused.
+/// A soft periwinkle-to-rose glow, slowly turning. Around a dictation's pill
+/// it shines only outside the glass, so the pill stays dark behind its bars,
+/// and follows the bars' glow: faint in silence, wide and bright when the
+/// voice is loud, out while paused. Beneath a notice it lies behind the
+/// glass, which refracts it.
 private struct Aura: View {
     let bars: VoiceBars
     let size: NSSize
@@ -461,18 +481,43 @@ private struct Aura: View {
         // Reduce Motion stops the turning, not the breathing with the voice.
         TimelineView(.animation(minimumInterval: Motion.decorationInterval, paused: !animated)) { timeline in
             let t = Motion.reduced ? 0 : timeline.date.timeIntervalSinceReferenceDate
-            // Only the bars play the levels out; the aura follows their glow.
-            let loudness = animated ? bars.glow : 0.3
-            Capsule()
-                .fill(AngularGradient(colors: Palette.colors + [Palette.colors[0]], center: .center,
-                                      angle: .degrees(t * 30)))
-                .frame(width: size.width - 12, height: size.height - 8)
-                .blur(radius: 20)
-                .opacity(0.22 + 0.33 * loudness)
-                .scaleEffect(1 + 0.03 * loudness)
+            let colours = AngularGradient(colors: Palette.colors + [Palette.colors[0]], center: .center,
+                                          angle: .degrees(t * 30))
+            if animated {
+                // Only the bars play the levels out; the aura follows their glow.
+                let loudness = bars.glow
+                Capsule()
+                    .fill(colours)
+                    .frame(width: size.width, height: size.height)
+                    .blur(radius: 6 + 10 * loudness)
+                    .opacity(0.12 + 0.7 * loudness)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .mask { Surround(hole: size).fill(style: FillStyle(eoFill: true)) }
+            } else {
+                Capsule()
+                    .fill(colours)
+                    .frame(width: size.width - 12, height: size.height - 8)
+                    .blur(radius: 20)
+                    .opacity(0.32)
+                    .scaleEffect(1.009)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .allowsHitTesting(false)
+    }
+
+    /// Everything but the pill, centred, whose glass it leaves dark (2 pt
+    /// in from its edge, so no gap shows along the rim).
+    nonisolated private struct Surround: Shape {
+        let hole: NSSize
+
+        func path(in rect: CGRect) -> Path {
+            var path = Path(rect)
+            let pill = CGRect(x: rect.midX - hole.width / 2, y: rect.midY - hole.height / 2,
+                              width: hole.width, height: hole.height).insetBy(dx: 2, dy: 2)
+            path.addRoundedRect(in: pill, cornerSize: CGSize(width: pill.height / 2, height: pill.height / 2))
+            return path
+        }
     }
 }
 
