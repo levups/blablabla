@@ -10,7 +10,7 @@ import SwiftUI
 ///
 /// Three layers: a coloured aura (around a dictation's pill, beneath a
 /// notice's, where the glass refracts it), the system's clear Liquid Glass,
-/// and the content with a specular edge on top.
+/// and the content on top.
 final class Overlay {
     /// What the pill's buttons do: the same as ⎋, a pause, and ↩︎.
     struct Controls {
@@ -533,6 +533,6 @@ enum Motion {
     /// The bars too; 30 fps under Reduce Motion, where they only fade.
     static var barsInterval: Double? { reduced ? 1.0 / 30 : textInterval }
 
-    /// The slowly turning aura and rim look the same at 30 fps.
+    /// The slowly turning aura looks the same at 30 fps.
     static let decorationInterval: Double? = 1.0 / 30
 }

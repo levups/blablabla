@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.0 — 6 December 2026
+
+- **Settings in tabs**: Dictation, Custom Words and General, as in macOS's own apps. Custom Words, which had a window of its own, is now a tab of Settings; the menu item still opens it directly. Settings opens in the middle of your screen.
+
+- **Your apps' names, spelt right**: the names of the apps on your Mac that aren't ordinary words (Mimestream, Tailscale…) now count as custom words: one written slightly wrong is corrected. On by default, in Settings › Custom Words.
+- **Names from Contacts**: a new option in Settings › Custom Words does the same with the people and companies in your contacts. Off by default; macOS asks for access when you turn it on, and the names never leave your Mac. Names that are ordinary words (Marc, Rose) are left out, so nothing common is ever turned into a name.
+
 ## 1.8.3 — 5 December 2026
 
 - **Blablabla reopens after an update**: after "Install", the new version sometimes stayed closed and had to be opened by hand. It now reopens every time, from the update after this one (this one is still installed by the previous version).

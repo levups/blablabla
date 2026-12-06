@@ -10,6 +10,21 @@ import AppKit
 /// macOS lets come forward, and whose Dock icon and ⌘Tab entry bring the window
 /// back once another app covers it. When the last one closes, it is a menu bar
 /// app again.
+extension NSWindow {
+    /// In the middle of the screen the user is on. `center()` puts a window a third of the way
+    /// down, and a window reopened would stay where it was left, maybe on another screen.
+    func centerOnScreen() {
+        // At the size its content asks for first, or it's centred at a size it's about to leave.
+        contentViewController?.view.layoutSubtreeIfNeeded()
+        layoutIfNeeded()
+        let mouse = NSEvent.mouseLocation
+        guard let screen = NSScreen.screens.first(where: { $0.frame.contains(mouse) }) ?? NSScreen.main else { return }
+        let visible = screen.visibleFrame
+        setFrameOrigin(NSPoint(x: (visible.midX - frame.width / 2).rounded(),
+                               y: (visible.midY - frame.height / 2).rounded()))
+    }
+}
+
 enum Front {
     /// What keeps Blablabla a regular app: the open windows and running alerts.
     private static var holders: Set<ObjectIdentifier> = []

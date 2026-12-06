@@ -128,6 +128,8 @@ enum TextPolish {
             guard let range = Range(match.range, in: text) else { return nil }
             return Token(range: range, text: String(text[range]))
         }
+        // Folded once, not once per term: with every contact's name there may be hundreds.
+        let foldedTokens = tokens.map { fold($0.text) }
         // Longest terms first, so "Claude Code" wins over "Claude".
         let sorted = terms.sorted { $0.split(separator: " ").count > $1.split(separator: " ").count }
         var edits: [(Range<String.Index>, String)] = []
@@ -139,9 +141,10 @@ enum TextPolish {
             for start in 0...(tokens.count - words) {
                 let span = start..<(start + words)
                 guard span.allSatisfy({ !used.contains($0) }) else { continue }
+                let candidate = span.map { foldedTokens[$0] }.joined()
+                guard candidate.first == folded.first else { continue }
                 let heard = span.map { tokens[$0].text }.joined(separator: " ")
                 guard heard != term else { continue }
-                let candidate = fold(heard)
                 let matches: Bool
                 if candidate == folded {
                     // Only spelling or case differs ("github", "bla-bla-bla"),
@@ -149,7 +152,6 @@ enum TextPolish {
                     matches = heard.dropFirst() != term.dropFirst() || !heard.first!.isUppercase
                 } else {
                     matches = folded.count >= 5
-                        && candidate.first == folded.first
                         && distance(candidate, folded) <= max(1, folded.count / 4)
                         && span.contains { !isWord(tokens[$0].text) }
                 }
