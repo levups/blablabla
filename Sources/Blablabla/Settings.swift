@@ -127,9 +127,13 @@ struct Shortcut: Codable, Equatable {
     }
 }
 
-/// Settings window: the dictation shortcut and the live-text option.
+/// Settings, in three tabs: Dictation, Custom Words, General.
 final class SettingsWindow {
     static let shared = SettingsWindow()
+
+    enum Tab: Int {
+        case dictation, words, general
+    }
 
     /// Swaps a registered shortcut (nil turns it off); false if macOS
     /// refused it (taken).
@@ -143,10 +147,13 @@ final class SettingsWindow {
     }
 
     private let model = SettingsModel()
+    private let words = VocabularyModel()
     private var window: NSWindow?
+    private var tabs: NSTabViewController?
     private var monitor: Any?
 
-    func show() {
+    /// Opens Settings, on `tab` if given, else on the tab it was left on.
+    func show(_ tab: Tab? = nil) {
         model.shortcut = .current
         model.historyShortcut = Shortcut.history
         model.showText = Preferences.showText
@@ -156,24 +163,47 @@ final class SettingsWindow {
         // A player that wasn't running when the option was turned on is asked now.
         if model.pauseMusic { model.checkMusicPermission() }
         model.loadLanguages()
+        words.load()
         if window == nil {
-            let view = SettingsView(model: model, updater: .shared, record: { [weak self] in self?.record($0) },
-                                    set: { [weak self] in self?.use($0, for: $1) })
-            // The window takes the form's own size.
-            let window = NSWindow(contentViewController: NSHostingController(rootView: view))
+            func page(_ page: SettingsView.Page) -> SettingsView {
+                SettingsView(page: page, model: model, updater: .shared, record: { [weak self] in self?.record($0) },
+                             set: { [weak self] in self?.use($0, for: $1) })
+            }
+            // The system's own preference tabs, at the top; the window takes each tab's size.
+            let tabs = NSTabViewController()
+            tabs.tabStyle = .toolbar
+            for (view, title, symbol) in [
+                (AnyView(page(.dictation)), String(localized: "Dictation"), "mic"),
+                (AnyView(CustomWordsView(model: words)), String(localized: "Custom Words"), "character.book.closed"),
+                (AnyView(page(.general)), String(localized: "General"), "gearshape"),
+            ] {
+                let host = NSHostingController(rootView: view)
+                host.sizingOptions = .preferredContentSize
+                // The window's title follows the tab's.
+                host.title = title
+                let item = NSTabViewItem(viewController: host)
+                item.label = title
+                item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+                tabs.addTabViewItem(item)
+            }
+            let window = NSWindow(contentViewController: tabs)
             window.styleMask = [.titled, .closable]
-            window.title = String(localized: "Blablabla Settings")
+            window.toolbarStyle = .preference
             window.isReleasedWhenClosed = false
             window.markDev()
-            window.center()
             NotificationCenter.default.addObserver(
                 forName: NSWindow.willCloseNotification, object: window, queue: .main
             ) { [weak self] _ in
                 MainActor.assumeIsolated { self?.stopRecording() }
             }
             self.window = window
+            self.tabs = tabs
         }
-        if let window { Front.show(window) }
+        if let tab { tabs?.selectedTabViewItemIndex = tab.rawValue }
+        if let window {
+            if !window.isVisible { window.centerOnScreen() }
+            Front.show(window)
+        }
     }
 
     private func record(_ kind: Shortcut.Kind) {
@@ -282,7 +312,7 @@ final class SettingsModel {
     /// and notes a refusal. A dictation never asks: the dialog would take the
     /// focus from the app the text goes to.
     func checkMusicPermission() {
-        Task { musicDenied = await AppleEventPlayer.anyDenied(ask: true) }
+        Task { musicDenied = await AppleEventPlayer.anyDenied() }
     }
     /// The languages macOS can transcribe on this Mac, by name.
     var languages: [Locale] = []
@@ -338,6 +368,9 @@ final class SettingsModel {
 }
 
 private struct SettingsView: View {
+    enum Page { case dictation, general }
+
+    let page: Page
     @Bindable var model: SettingsModel
     @Bindable var updater: Updater
     let record: (Shortcut.Kind) -> Void
@@ -348,86 +381,9 @@ private struct SettingsView: View {
 
     var body: some View {
         Form {
-            Section("Dictation") {
-                shortcutRow("Shortcut", .dictation, current: model.shortcut, standard: .standard)
-                Text("Press once to dictate, or hold the keys down and release to insert. ↩︎ inserts, ⎋ cancels.")
-                    .font(.callout).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Picker("Language", selection: $model.language) {
-                    if model.languages.isEmpty {
-                        Text(Language.name(Language.current)).tag(model.language)
-                    }
-                    ForEach(model.languages, id: \.identifier) { locale in
-                        Text(Language.name(locale)).tag(locale.identifier)
-                    }
-                }
-                Picker("Microphone", selection: $model.microphone) {
-                    if let name = model.defaultMicrophone {
-                        Text("System Default (\(name))").tag("")
-                    } else {
-                        Text("System Default").tag("")
-                    }
-                    Divider()
-                    ForEach(model.microphones) { device in
-                        Text(device.name).tag(device.id)
-                    }
-                    if !model.microphone.isEmpty, !model.microphones.contains(where: { $0.id == model.microphone }) {
-                        Text("\(Microphone.selectedName ?? model.microphone) (not connected)").tag(model.microphone)
-                    }
-                }
-                .onAppear { model.loadMicrophones() }
-                Toggle("Show the text as a subtitle while dictating", isOn: $model.showText)
-                Toggle("Soft sounds at the start and on insert", isOn: $model.sounds)
-                Toggle(isOn: $model.pauseMusic) {
-                    Text("Pause music while dictating")
-                    Text("Music and Spotify play again when the dictation ends.")
-                }
-                if model.pauseMusic, model.musicDenied {
-                    HStack {
-                        Text("macOS doesn't let Blablabla control Music or Spotify. Allow Blablabla in Privacy & Security › Automation.")
-                            .font(.callout).foregroundStyle(.orange)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Spacer()
-                        Button("Open System Settings") {
-                            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation") {
-                                NSWorkspace.shared.open(url)
-                            }
-                        }
-                    }
-                }
-            }
-            Section("History") {
-                shortcutRow("Search and Paste", .history, current: model.historyShortcut, standard: .standardHistory)
-                Text("Opens the history over the current app: type to search, ↑↓ to choose, ↩︎ pastes the dictation where the cursor was.")
-                    .font(.callout).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Section("General") {
-                Toggle("Open Blablabla at login", isOn: $model.openAtLogin)
-                Toggle("Check for updates automatically", isOn: dev ? .constant(false) : $updater.automatic)
-                    .disabled(dev)
-                LabeledContent {
-                    if let version = updater.available, !dev {
-                        Button("Install \(version)…") { updater.offerInstall(version) }
-                            .buttonStyle(.glassProminent)
-                    } else {
-                        Button("Check Now") { Task { await updater.check() } }
-                            .disabled(dev || updater.state == .checking)
-                    }
-                } label: {
-                    Text("Version \(version)")
-                    Text(status).foregroundStyle(.secondary)
-                }
-            }
-            Section {
-                HStack {
-                    Text("By Level UP Solutions · free software (MIT)")
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    Link("Website", destination: URL(string: "https://levups.github.io/blablabla/")!)
-                    Link("Source Code", destination: URL(string: "https://github.com/\(Updater.repository)")!)
-                }
-                .font(.callout)
+            switch page {
+            case .dictation: dictation
+            case .general: general
             }
         }
         .formStyle(.grouped)
@@ -435,6 +391,95 @@ private struct SettingsView: View {
         // language: "Default", "None" and ⌃⌥⇧⌘ + a long name for Space.
         .frame(width: 540)
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    @ViewBuilder
+    private var dictation: some View {
+        Section {
+            shortcutRow("Shortcut", .dictation, current: model.shortcut, standard: .standard)
+            Text("Press once to dictate, or hold the keys down and release to insert. ↩︎ inserts, ⎋ cancels.")
+                .font(.callout).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Picker("Language", selection: $model.language) {
+                if model.languages.isEmpty {
+                    Text(Language.name(Language.current)).tag(model.language)
+                }
+                ForEach(model.languages, id: \.identifier) { locale in
+                    Text(Language.name(locale)).tag(locale.identifier)
+                }
+            }
+            Picker("Microphone", selection: $model.microphone) {
+                if let name = model.defaultMicrophone {
+                    Text("System Default (\(name))").tag("")
+                } else {
+                    Text("System Default").tag("")
+                }
+                Divider()
+                ForEach(model.microphones) { device in
+                    Text(device.name).tag(device.id)
+                }
+                if !model.microphone.isEmpty, !model.microphones.contains(where: { $0.id == model.microphone }) {
+                    Text("\(Microphone.selectedName ?? model.microphone) (not connected)").tag(model.microphone)
+                }
+            }
+            .onAppear { model.loadMicrophones() }
+            Toggle("Show the text as a subtitle while dictating", isOn: $model.showText)
+            Toggle("Soft sounds at the start and on insert", isOn: $model.sounds)
+            Toggle(isOn: $model.pauseMusic) {
+                Text("Pause music while dictating")
+                Text("Music and Spotify play again when the dictation ends.")
+            }
+            if model.pauseMusic, model.musicDenied {
+                HStack {
+                    Text("macOS doesn't let Blablabla control Music or Spotify. Allow Blablabla in Privacy & Security › Automation.")
+                        .font(.callout).foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer()
+                    Button("Open System Settings") {
+                        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Automation") {
+                            NSWorkspace.shared.open(url)
+                        }
+                    }
+                }
+            }
+        }
+        Section("History") {
+            shortcutRow("Search and Paste", .history, current: model.historyShortcut, standard: .standardHistory)
+            Text("Opens the history over the current app: type to search, ↑↓ to choose, ↩︎ pastes the dictation where the cursor was.")
+                .font(.callout).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    @ViewBuilder
+    private var general: some View {
+        Section {
+            Toggle("Open Blablabla at login", isOn: $model.openAtLogin)
+            Toggle("Check for updates automatically", isOn: dev ? .constant(false) : $updater.automatic)
+                .disabled(dev)
+            LabeledContent {
+                if let version = updater.available, !dev {
+                    Button("Install \(version)…") { updater.offerInstall(version) }
+                        .buttonStyle(.glassProminent)
+                } else {
+                    Button("Check Now") { Task { await updater.check() } }
+                        .disabled(dev || updater.state == .checking)
+                }
+            } label: {
+                Text("Version \(version)")
+                Text(status).foregroundStyle(.secondary)
+            }
+        }
+        Section {
+            HStack {
+                Text("By Level UP Solutions · free software (MIT)")
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Link("Website", destination: URL(string: "https://levups.github.io/blablabla/")!)
+                Link("Source Code", destination: URL(string: "https://github.com/\(Updater.repository)")!)
+            }
+            .font(.callout)
+        }
     }
 
     /// A shortcut button (click, then type the keys), with "Default" when

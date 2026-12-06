@@ -4,8 +4,8 @@ import Foundation
 /// `fr.levups.blablabla.swift.dev`: its own history, words and log, and no self-update.
 enum Build {
     static let isDev = Bundle.main.bundleIdentifier == "fr.levups.blablabla.swift.dev"
+    /// Also its folder in Application Support and its log's name.
     static let name = isDev ? "Blablabla Dev" : "Blablabla"
-    static let folderName = name
     /// The commit a Dev build was made from (bundle.sh writes it into Info.plist).
     static let commit = Bundle.main.object(forInfoDictionaryKey: "BlablablaCommit") as? String
 
@@ -37,15 +37,12 @@ enum History {
     }
 
     static let directory: URL = {
-        let dir = URL.applicationSupportDirectory.appending(path: Build.folderName, directoryHint: .isDirectory)
+        let dir = URL.applicationSupportDirectory.appending(path: Build.name, directoryHint: .isDirectory)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }()
 
     static let url = directory.appending(path: "history.jsonl")
-
-    /// Posted when the history changes, so an open history window refreshes.
-    static let changed = Notification.Name("BlablablaHistoryChanged")
 
     static func append(_ text: String, app: String?, bundle: String?, seconds: Double? = nil, cancelled: Bool = false) {
         let encoder = JSONEncoder()
@@ -55,7 +52,6 @@ enum History {
         line.append(0x0A)
         appendLine(line, to: url)
         trimIfLarge()
-        NotificationCenter.default.post(name: changed, object: nil)
     }
 
     /// The history keeps the latest `limit` dictations: checked by file size,
@@ -71,12 +67,10 @@ enum History {
 
     static func delete(_ entry: Entry) {
         save(all().filter { $0 != entry })
-        NotificationCenter.default.post(name: changed, object: nil)
     }
 
     static func clear() {
         try? FileManager.default.removeItem(at: url)
-        NotificationCenter.default.post(name: changed, object: nil)
     }
 
     /// Rewrites the file from `entries` (newest first, as `all()` returns them).
@@ -103,8 +97,8 @@ enum History {
     }
 }
 
-/// Words the engine should favour: one per line in a plain text file the user
-/// edits; read at the start of each dictation, so no restart is needed.
+/// The custom words, applied to the text by `TextPolish`: one per line in a plain text file the
+/// user edits; read at each dictation, so no restart is needed.
 enum Vocabulary {
     static let url = History.directory.appending(path: "vocabulary.txt")
 
@@ -160,7 +154,7 @@ enum Vocabulary {
 
 /// Plain log file, for timings and failures.
 enum Log {
-    static let url = URL.libraryDirectory.appending(path: "Logs/\(Build.folderName).log")
+    static let url = URL.libraryDirectory.appending(path: "Logs/\(Build.name).log")
 
     static func write(_ message: String) {
         let line = "\(Date.now.ISO8601Format()) \(message)\n"

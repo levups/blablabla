@@ -211,15 +211,14 @@ nonisolated struct AppleEventPlayer: MediaPlayer {
         return reply
     }
 
-    /// Whether macOS refused Blablabla any running player. With `ask`,
-    /// shows the consent dialog for those never asked (it blocks, so off
-    /// the main thread).
-    static func anyDenied(ask: Bool) async -> Bool {
+    /// Whether macOS refused Blablabla any running player, after showing the
+    /// consent dialog for those never asked (it blocks, so off the main thread).
+    static func anyDenied() async -> Bool {
         await withCheckedContinuation { continuation in
             DispatchQueue.global(qos: .userInitiated).async {
                 let denied = runningPlayers().map { player in
-                    let status = player.permission(ask: ask)
-                    if ask, status != OSStatus(procNotFound) { MusicConsent.remember(player.bundle) }
+                    let status = player.permission(ask: true)
+                    if status != OSStatus(procNotFound) { MusicConsent.remember(player.bundle) }
                     return status == OSStatus(errAEEventNotPermitted)
                 }.contains(true)
                 continuation.resume(returning: denied)

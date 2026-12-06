@@ -54,15 +54,17 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.8.3</string>
+	<string>1.9.0</string>
 	<key>CFBundleVersion</key>
-	<string>19</string>
+	<string>20</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>27.0</string>
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSAppleEventsUsageDescription</key>
 	<string>Blablabla pauses Music and Spotify during a dictation, then plays them again.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>Blablabla writes the names in your contacts as they are spelt when it mishears them. They stay on this Mac.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Blablabla listens to the microphone during a dictation, and only then.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

@@ -44,6 +44,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationDidFinishLaunching(_: Notification) {
         Language.keepEarlierDefault()
+        KnownNames.load()
         Shortcut.adoptNewDefaults() // before `setUp` registers them
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         let menu = NSMenu()
@@ -54,6 +55,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         controller.onState = { [weak self] state in self?.show(state) }
         show(.idle)
         controller.setUp()
+        // For screenshots: `open build/Blablabla.app --args --settings dictation|words|general`.
+        if Build.isDev, let at = CommandLine.arguments.firstIndex(of: "--settings") {
+            let name = CommandLine.arguments.dropFirst(at + 1).first
+            SettingsWindow.shared.show(["dictation": .dictation, "words": .words, "general": .general][name ?? ""])
+        }
     }
 
     /// Quitting mid-dictation ends it too: the music plays again.
@@ -141,13 +147,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return main
     }
 
-    @discardableResult
-    private func add(_ menu: NSMenu, _ title: String, _ action: Selector, key: String = "",
-                     symbol: String? = nil) -> NSMenuItem {
+    private func add(_ menu: NSMenu, _ title: String, _ action: Selector, key: String = "", symbol: String? = nil) {
         let item = menu.addItem(withTitle: title, action: action, keyEquivalent: key)
         item.target = self
         if let symbol { item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil) }
-        return item
     }
 
     /// Inserts the latest dictation again, in the app that was in front
@@ -166,7 +169,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func openSettings() { SettingsWindow.shared.show() }
 
-    @objc private func openVocabulary() { VocabularyWindow.shared.show() }
+    @objc private func openVocabulary() { SettingsWindow.shared.show(.words) }
 
     @objc private func openOnboarding() { Onboarding.shared.show() }
 
@@ -232,6 +235,8 @@ final class Controller {
             SpeechModel.shared.state = .unknown
             Dictation.forgetFormat()
             self?.warmUp()
+            // Which names are ordinary words depends on the language's dictionary.
+            KnownNames.load()
         }
         if Onboarding.needed { Onboarding.shared.show() }
         // Touching the input before the microphone is authorized would
@@ -382,7 +387,7 @@ final class Controller {
 
         starting = Task {
             do {
-                try await dictation.start(locale: locale, vocabulary: TextPolish.rules(from: Vocabulary.load()).terms)
+                try await dictation.start(locale: locale)
                 // Once the mic is open: played earlier, the sound stutters
                 // while macOS starts the input, and it then means "speak now".
                 if state == .recording { Feedback.play(.start) }
@@ -407,8 +412,10 @@ final class Controller {
             // ↩︎ during start-up: let the analyzer take the audio buffered
             // so far, then finish as usual.
             await starting?.value
-            // The custom words: the engine ignores them, so they apply here.
-            let polished = TextPolish.apply(await dictation.finish(), rules: TextPolish.rules(from: Vocabulary.load()),
+            // The custom words and the names known on this Mac: the engine ignores them, so they
+            // apply here.
+            let polished = TextPolish.apply(await dictation.finish(),
+                                            rules: TextPolish.rules(from: Vocabulary.load() + KnownNames.names),
                                             isWord: TextPolish.isWord)
             let text = TextPolish.breakingLines(
                 polished, language: Language.current.language.languageCode?.identifier ?? "")

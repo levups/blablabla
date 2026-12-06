@@ -209,6 +209,214 @@
         }
       }
     },
+    "NSContactsUsageDescription" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla writes the names in your contacts as they are spelt when it mishears them. They stay on this Mac."
+          }
+        },
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "يكتب Blablabla الأسماء الموجودة في جهات اتصالك بتهجئتها الصحيحة عندما يخطئ في سماعها. وتبقى على جهاز Mac هذا."
+          }
+        },
+        "ca" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El Blablabla escriu els noms dels teus contactes tal com s’escriuen quan els entén malament. Es queden en aquest Mac."
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla píše jména z vašich kontaktů ve správném tvaru, když je špatně uslyší. Zůstávají na tomto Macu."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla skriver navnene i dine kontakter, som de staves, når den hører dem forkert. De forbliver på denne Mac."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla schreibt die Namen deiner Kontakte richtig, wenn es sie falsch versteht. Sie bleiben auf diesem Mac."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το Blablabla γράφει τα ονόματα των επαφών σας με τη σωστή ορθογραφία όταν τα ακούει λάθος. Παραμένουν σε αυτό το Mac."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla escribe los nombres de tus contactos tal como se escriben cuando los oye mal. Se quedan en este Mac."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla kirjoittaa yhteystietojesi nimet oikein, kun se kuulee ne väärin. Ne pysyvät tällä Macilla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla écrit les noms de tes contacts comme ils s'écrivent quand il les entend mal. Ils restent sur ce Mac."
+          }
+        },
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla כותב את השמות שבאנשי הקשר שלך באיות הנכון כשהוא שומע אותם לא נכון. הם נשארים ב-Mac הזה."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जब Blablabla आपके संपर्कों के नाम ग़लत सुनता है, तो उन्हें सही वर्तनी में लिखता है। वे इसी Mac पर रहते हैं।"
+          }
+        },
+        "hr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla piše imena iz vaših kontakata pravilno kad ih krivo čuje. Ostaju na ovom Macu."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Blablabla a kontaktjaiban szereplő neveket helyesen írja le, ha félrehallja őket. Ezen a Macen maradnak."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla menulis nama di kontak Anda sesuai ejaannya saat salah mendengarnya. Nama tersebut tetap di Mac ini."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla scrive i nomi dei tuoi contatti come si scrivono quando li sente male. Restano su questo Mac."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablablaは、連絡先の名前を聞き間違えたときに正しい表記で入力します。名前はこのMacの外に送信されません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla는 연락처에 있는 이름을 잘못 들었을 때 올바른 철자로 입력합니다. 이름은 이 Mac에만 남아 있습니다."
+          }
+        },
+        "ms" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla menulis nama dalam kenalan anda mengikut ejaannya apabila tersalah dengar. Nama itu kekal pada Mac ini."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla skriver navnene i kontaktene dine slik de staves, når den hører dem feil. De blir værende på denne Macen."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla schrijft de namen in je contacten zoals ze gespeld worden als het ze verkeerd hoort. Ze blijven op deze Mac."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla zapisuje nazwy z Twoich kontaktów w poprawnej pisowni, gdy źle je usłyszy. Pozostają na tym Macu."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Blablabla escreve os nomes dos seus contatos com a grafia correta quando os ouve errado. Eles ficam neste Mac."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Blablabla escreve os nomes dos seus contactos com a grafia correta quando os ouve mal. Ficam neste Mac."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla scrie corect numele din contactele dvs. atunci când le aude greșit. Ele rămân pe acest Mac."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla пишет имена из ваших контактов правильно, когда неверно их расслышит. Они остаются на этом Mac."
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla píše mená z vašich kontaktov správne, keď ich zle začuje. Zostávajú na tomto Macu."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla skriver namnen i dina kontakter som de stavas när den hör fel. De stannar på den här Macen."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla จะเขียนชื่อในรายชื่อของคุณให้สะกดถูกต้องเมื่อได้ยินผิด ชื่อเหล่านี้จะอยู่บน Mac เครื่องนี้เท่านั้น"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla, kişilerinizdeki adları yanlış duyduğunda doğru yazımıyla yazar. Adlar bu Mac'te kalır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla пише імена з ваших контактів правильно, коли неправильно їх почує. Вони залишаються на цьому Mac."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla viết tên trong danh bạ của bạn đúng chính tả khi nghe nhầm. Các tên vẫn ở trên máy Mac này."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla 听错通讯录中的名称时，会按正确的写法输入。这些名称只保留在这台 Mac 上。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blablabla 聽錯聯絡人中的名稱時，會以正確的拼寫輸入。這些名稱只會留在這部 Mac 上。"
+          }
+        }
+      }
+    },
     "NSMicrophoneUsageDescription" : {
       "localizations" : {
         "en" : {

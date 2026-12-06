@@ -21,8 +21,8 @@ struct DevBadge: View {
 
 extension NSWindow {
     /// In Blablabla Dev, a Dev badge at the right of the title bar.
-    func markDev(_ dev: Bool = Build.isDev) {
-        guard dev else { return }
+    func markDev() {
+        guard Build.isDev else { return }
         let titlebar = frame.height - contentLayoutRect.height
         let height = titlebar > 0 ? titlebar : 28
         let host = NSHostingView(rootView: DevBadge()
@@ -46,8 +46,8 @@ final class DevDot: NSView {
     }
 
     /// Adds the dot to `button` in Blablabla Dev; it stays as the image changes.
-    static func add(to button: NSButton, dev: Bool = Build.isDev) {
-        guard dev else { return }
+    static func add(to button: NSButton) {
+        guard Build.isDev else { return }
         let dot = DevDot()
         dot.translatesAutoresizingMaskIntoConstraints = false
         button.addSubview(dot)

@@ -274,7 +274,7 @@ final class Dictation {
 
     /// Opens the microphone first, so the bars move at once and no word
     /// is lost, then sets the analyzer up; audio waits in the stream meanwhile.
-    func start(locale: Locale, vocabulary: [String]) async throws {
+    func start(locale: Locale) async throws {
         let clock = ContinuousClock.now
         func step(_ name: String) { Log.write("start: \(name) at \(Int(clock.duration(to: .now) / .milliseconds(1))) ms") }
 
@@ -293,16 +293,8 @@ final class Dictation {
 
         let analyzer = SpeechAnalyzer(modules: [transcriber], options: Self.analyzerOptions)
         self.analyzer = analyzer
-        if !vocabulary.isEmpty {
-            let context = AnalysisContext()
-            context.contextualStrings[.general] = vocabulary
-            do {
-                try await analyzer.setContext(context)
-            } catch {
-                Log.write("vocabulary ignored: \(error)")
-            }
-            step("vocabulary set")
-        }
+        // No custom words here: SpeechTranscriber ignores `AnalysisContext.contextualStrings`
+        // (measured, #15). `TextPolish` applies them to the text instead.
 
         results = Task {
             do {
@@ -540,7 +532,7 @@ nonisolated final class Feeder: @unchecked Sendable {
 
     init(from source: AVAudioFormat, to target: AVAudioFormat,
          into input: AsyncStream<AnalyzerInput>.Continuation,
-         levels: AsyncStream<Float>.Continuation, paused: PauseFlag = PauseFlag()) {
+         levels: AsyncStream<Float>.Continuation, paused: PauseFlag) {
         self.paused = paused
         // An interface with 4 inputs (2 microphones and a loopback, say) has no
         // standard layout: AVAudioConverter can't take it down to the analyzer's
