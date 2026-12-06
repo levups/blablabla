@@ -6,7 +6,8 @@ enum Build {
     static let isDev = Bundle.main.bundleIdentifier == "fr.levups.blablabla.swift.dev"
     /// Also its folder in Application Support and its log's name.
     static let name = isDev ? "Blablabla Dev" : "Blablabla"
-    /// The commit a Dev build was made from (bundle.sh writes it into Info.plist).
+    /// The commit a Dev build was made from (bundle.sh writes it into Info.plist), with "+" and
+    /// the build time when it had uncommitted changes: "1a2b3c4+ 14:05".
     static let commit = Bundle.main.object(forInfoDictionaryKey: "BlablablaCommit") as? String
 
     /// "1.6.0", or "1.6.0 (Dev, 1a2b3c4)": a Dev build shows it was built from the
