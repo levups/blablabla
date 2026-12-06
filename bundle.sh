@@ -30,8 +30,12 @@ if [ "$identity" != "Blablabla Release" ]; then
   plutil -replace CFBundleIdentifier -string fr.levups.blablabla.swift.dev "$app/Contents/Info.plist"
   plutil -replace CFBundleName -string "Blablabla Dev" "$app/Contents/Info.plist"
   plutil -replace CFBundleDisplayName -string "Blablabla Dev" "$app/Contents/Info.plist"
-  # The commit it was built from, shown in Settings next to the version.
+  # The commit it was built from, shown in Settings next to the version; with uncommitted
+  # changes, a "+" and the build time, so a rebuild shows it's new.
   commit=$(git rev-parse --short HEAD 2>/dev/null || true)
+  if [ -n "$commit" ] && [ -n "$(git status --porcelain 2>/dev/null)" ]; then
+    commit="$commit+ $(date +%H:%M)"
+  fi
   if [ -n "$commit" ]; then
     plutil -replace BlablablaCommit -string "$commit" "$app/Contents/Info.plist"
   fi
