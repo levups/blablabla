@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.9.1 — 8 December 2026
+
+- **A new menu bar icon**: the speech bubble of the app icon, filled, and as large as its neighbours. It no longer takes extra room on either side, especially beside the notch.
+- **It moves while you dictate**: the three dots stretch into bars that bounce with your voice, then ripple while the text is being finished.
+
 ## 1.9.0 — 6 December 2026
 
 - **Settings in tabs**: Dictation, Custom Words and General, as in macOS's own apps. Custom Words, which had a window of its own, is now a tab of Settings; the menu item still opens it directly. Settings opens in the middle of your screen.

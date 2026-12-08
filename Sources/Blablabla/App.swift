@@ -41,16 +41,21 @@ enum Preferences {
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let controller = Controller()
     private var statusItem: NSStatusItem!
+    private var icon: MenuBarIcon?
 
     func applicationDidFinishLaunching(_: Notification) {
         Language.keepEarlierDefault()
         KnownNames.load()
         Shortcut.adoptNewDefaults() // before `setUp` registers them
-        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        // As wide as the icon, not as the menu bar is tall (37 pt beside the notch).
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         let menu = NSMenu()
         menu.delegate = self
         statusItem.menu = menu
-        if let button = statusItem.button { DevDot.add(to: button) }
+        if let button = statusItem.button {
+            icon = MenuBarIcon(button: button) { [weak controller] in controller?.live }
+            DevDot.add(to: button)
+        }
         NSApp.mainMenu = mainMenu()
         controller.onState = { [weak self] state in self?.show(state) }
         show(.idle)
@@ -68,14 +73,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func show(_ state: Controller.State) {
-        let name = switch state {
-        case .idle: "ellipsis.bubble"
-        case .recording: "waveform.circle.fill"
-        case .finishing: "text.bubble.fill"
+        let look: MenuBarIcon.Look = switch state {
+        case .idle: .idle
+        case .recording: .listening
+        case .finishing: .finishing
         }
-        let image = NSImage(systemSymbolName: name, accessibilityDescription: Build.name)
-        image?.isTemplate = true
-        statusItem.button?.image = image
+        icon?.show(look)
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
@@ -199,6 +202,8 @@ final class Controller {
         }
     }
     private var dictation: Dictation?
+    /// The current dictation's voice and text, for the menu bar icon.
+    var live: LiveText? { dictation?.live }
     private var overlay: Overlay?
     private var pressedAt: ContinuousClock.Instant?
     private var targetApp: NSRunningApplication?
