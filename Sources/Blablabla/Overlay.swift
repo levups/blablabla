@@ -1,15 +1,16 @@
 import AppKit
 import SwiftUI
 
-/// Floating Liquid Glass pill at the bottom of the screen: a waveform
-/// following the voice, filling the pill. Optionally, the live text as a
-/// one-line subtitle just above it. Never takes focus; with `controls`, the
+/// Floating Liquid Glass pill at the bottom of the screen: a few soft bars
+/// bouncing in place with the voice, in a glow around it that follows the
+/// voice. Optionally, the live text as a one-line subtitle just above it, on
+/// the same glass. Never takes focus; with `controls`, the
 /// pointer over the pill shows cancel, pause and insert buttons, and only
 /// then does the pill take the mouse (clicks elsewhere go through).
 ///
-/// Three layers: a coloured aura that breathes with the voice, the system's
-/// clear Liquid Glass over it (so the glass refracts colour, not just a
-/// blurred desktop), and the content with a specular edge on top.
+/// Three layers: a coloured aura (around a dictation's pill, beneath a
+/// notice's, where the glass refracts it), the system's clear Liquid Glass,
+/// and the content on top.
 final class Overlay {
     /// What the pill's buttons do: the same as ⎋, a pause, and ↩︎.
     struct Controls {
@@ -28,7 +29,10 @@ final class Overlay {
     private let subtitle: NSView?
     private let controls: Controls?
     private let pointer: Pointer
+    private let bars: VoiceBars
     private var tracking: Task<Void, Never>?
+    /// Fades the subtitle's glass in and out with its words.
+    private var revealing: Task<Void, Never>?
 
     /// Room around the pill for the aura's glow.
     private static let margin: CGFloat = 32
@@ -45,7 +49,7 @@ final class Overlay {
     /// the text of `live.final`.
     init(live: LiveText, showText: Bool, waveform: Bool = true, symbol: String = "doc.on.clipboard",
          controls: Controls? = nil) {
-        let controls = waveform ? controls : nil, pointer = Pointer()
+        let controls = waveform ? controls : nil, pointer = Pointer(), bars = VoiceBars(reduced: Motion.reduced)
         size = waveform ? NSSize(width: 280, height: 64) : NSSize(width: 640, height: 80)
         let margin = Self.margin
         let withSubtitle = waveform && showText
@@ -70,12 +74,13 @@ final class Overlay {
         // and whatever lies behind: readable on a white page as on a dark one.
         panel.appearance = NSAppearance(named: .darkAqua)
 
-        let aura = NSHostingView(rootView: Aura(live: live, size: size, animated: waveform))
+        let aura = NSHostingView(rootView: Aura(bars: bars, size: size, animated: waveform))
         aura.sizingOptions = []
         aura.frame = pill.insetBy(dx: -margin, dy: -margin)
 
         let host = FirstClickHostingView(rootView: OverlayView(
-            live: live, waveform: waveform, symbol: symbol, size: size, controls: controls, pointer: pointer))
+            live: live, waveform: waveform, symbol: symbol, size: size, controls: controls, pointer: pointer,
+            bars: bars))
         host.sizingOptions = []
         host.frame = NSRect(origin: .zero, size: size)
         host.wantsLayer = true
@@ -93,13 +98,34 @@ final class Overlay {
         container.addSubview(aura)
         container.addSubview(glass)
         if withSubtitle {
-            let subtitle = NSHostingView(rootView: Subtitle(live: live, size: Self.subtitleSize))
-            subtitle.sizingOptions = []
-            subtitle.frame = NSRect(origin: NSPoint(x: (panelSize.width - Self.subtitleSize.width) / 2,
-                                                    y: pill.maxY + Self.subtitleGap),
-                                    size: Self.subtitleSize)
+            // The same dark glass as a notice's pill. It comes and goes with
+            // the words; the view around it comes and goes with the overlay.
+            let content = Subtitle(live: live, size: Self.subtitleSize)
+            let text = NSHostingView(rootView: content)
+            text.sizingOptions = []
+            text.frame = NSRect(origin: .zero, size: Self.subtitleSize)
+            let plate = NSGlassEffectView(frame: text.frame)
+            plate.cornerRadius = Self.subtitleSize.height / 2
+            plate.style = .clear
+            plate.tintColor = Self.tint
+            plate.contentView = text
+            plate.alphaValue = 0
+            let subtitle = NSView(frame: NSRect(origin: NSPoint(x: (panelSize.width - Self.subtitleSize.width) / 2,
+                                                                y: pill.maxY + Self.subtitleGap),
+                                                size: Self.subtitleSize))
+            subtitle.addSubview(plate)
             container.addSubview(subtitle)
             self.subtitle = subtitle
+            let visibility = content.visibility
+            revealing = Task { @MainActor in
+                for await shown in Observations({ visibility.shown }) {
+                    await NSAnimationContext.runAnimationGroup { context in
+                        context.duration = 0.25
+                        context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                        plate.animator().alphaValue = shown ? 1 : 0
+                    }
+                }
+            }
         } else {
             subtitle = nil
         }
@@ -110,6 +136,7 @@ final class Overlay {
         self.pill = pill
         self.controls = controls
         self.pointer = pointer
+        self.bars = bars
     }
 
     /// The pill's place in the panel.
@@ -181,7 +208,7 @@ final class Overlay {
     /// A short message in the same place, gone after a few seconds.
     static func notice(_ message: String, symbol: String = "doc.on.clipboard", for duration: Duration = .seconds(5)) {
         let live = LiveText()
-        live.final = message
+        live.receive(message, isFinal: true)
         let overlay = Overlay(live: live, showText: true, waveform: false, symbol: symbol)
         overlay.show()
         Task {
@@ -194,7 +221,10 @@ final class Overlay {
     func hide() {
         tracking?.cancel()
         tracking = nil
+        revealing?.cancel()
+        revealing = nil
         panel.ignoresMouseEvents = true
+        bars.closing = true
         let (panel, glass, host, aura, dot, subtitle) = (self.panel, self.glass, self.host, self.aura, self.dot, self.subtitle)
         Task {
             await NSAnimationContext.runAnimationGroup { context in
@@ -219,17 +249,15 @@ private struct OverlayView: View {
     let size: NSSize
     let controls: Overlay.Controls?
     let pointer: Overlay.Pointer
+    let bars: VoiceBars
 
     var body: some View {
         Group {
             if waveform {
                 ZStack {
-                    // The waveform is the pill: it fills its height. It dims
-                    // while paused, and behind the buttons.
-                    Waveform(live: live)
-                        .padding(.horizontal, 22)
-                        .padding(.vertical, 8)
-                        .opacity(live.paused ? 0.35 : pointer.over && controls != nil ? 0.5 : 1)
+                    // The bars and their light fill the pill. They settle
+                    // and dim while paused, and dim behind the buttons.
+                    LivingBars(live: live, bars: bars, veiled: pointer.over && controls != nil)
                     if let controls, pointer.over {
                         PillControls(controls: controls, paused: live.paused)
                             .transition(.opacity)
@@ -241,7 +269,7 @@ private struct OverlayView: View {
                 HStack(spacing: 16) {
                     Image(systemName: symbol)
                         .font(.system(size: 18, weight: .medium))
-                        .foregroundStyle(Waveform.gradient)
+                        .foregroundStyle(Palette.gradient)
                     Text(live.final)
                         .font(.system(size: 15, weight: .medium))
                         .lineLimit(2)
@@ -255,7 +283,7 @@ private struct OverlayView: View {
     }
 }
 
-/// Over the waveform while the pointer is on the pill: cancel on the left,
+/// Over the bars while the pointer is on the pill: cancel on the left,
 /// pause or resume in the middle, insert on the right.
 private struct PillControls: View {
     let controls: Overlay.Controls
@@ -316,11 +344,11 @@ private final class FirstClickHostingView<Content: View>: NSHostingView<Content>
     override func acceptsFirstMouse(for _: NSEvent?) -> Bool { true }
 }
 
-/// The live text as a subtitle above the pill: one line, white on a dark
-/// plate, written out character by character at the right edge while
-/// older words slide out to the left through a fade. It shows while words
-/// come and fades away a few seconds after the last one, so a pause leaves
-/// only the waveform.
+/// The live text as a subtitle above the pill: one line, white on dark
+/// glass, written out word by word at the right edge while older
+/// words slide out to the left through a fade. It shows while words come and
+/// fades away a few seconds after the last one, so a pause leaves only the
+/// bars.
 private struct Subtitle: View {
     @Observable final class Visibility { var shown = false }
 
@@ -336,14 +364,15 @@ private struct Subtitle: View {
 
     var body: some View {
         let width = size.width - 2 * Self.padding
-        TimelineView(.animation(minimumInterval: Motion.textInterval, paused: !live.typing)) { timeline in
-            Text(live.target.replacing("\n", with: " "))
+        TimelineView(.animation(minimumInterval: Motion.textInterval, paused: !live.animating)) { timeline in
+            Text(live.shown.replacing("\n", with: " "))
                 .font(Self.font)
                 .foregroundStyle(.white)
                 .lineLimit(1)
                 .fixedSize()
-                .textRenderer(TickerRenderer(revealed: live.revealed(at: timeline.date), width: width,
-                                             plain: Motion.reduced))
+                // At rest, every word is shown, whatever the paused timeline's date.
+                .textRenderer(TickerRenderer(words: live.words, date: live.animating ? timeline.date : .distantFuture,
+                                             guessStart: live.guessStart, width: width, plain: Motion.reduced))
                 .frame(width: width, alignment: .leading)
         }
         .frame(width: size.width, height: size.height)
@@ -353,153 +382,141 @@ private struct Subtitle: View {
                                    .init(color: .black, location: Self.padding / size.width)],
                            startPoint: .leading, endPoint: .trailing)
         }
-        .background {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(.black.opacity(0.78))
-                .strokeBorder(.white.opacity(0.12), lineWidth: 0.5)
-        }
-        .opacity(visibility.shown ? 1 : 0)
-        .animation(.easeOut(duration: 0.25), value: visibility.shown)
-        .task(id: live.target) {
-            visibility.shown = !live.target.isEmpty
+        // The overlay fades the subtitle's glass, and the text with it.
+        .task(id: live.shown) {
+            visibility.shown = !live.shown.isEmpty
             try? await Task.sleep(for: Self.linger)
             if !Task.isCancelled { visibility.shown = false }
         }
     }
 }
 
-/// Draws one line of text up to `revealed` (a position in the text, in the
-/// same UTF-16 units as the layout's character indices), shifted left so
-/// the cursor stays at the right edge of `width`: the text glides left as
-/// it is typed, never jumps. The last characters fade and rise in from a
-/// blur; those not reached yet, and those far off to the left, are not
-/// drawn.
+/// Draws one line of text word by word, shifted left so the newest word
+/// ends at the right edge of `width`. Each word fades and rises in from a
+/// blur while the line glides left by its width, so the text never jumps;
+/// words not reached yet, and those far off to the left, are not drawn.
 private struct TickerRenderer: TextRenderer {
-    var revealed: Double
+    var words: [WordReveal.Word]
+    var date: Date
+    /// Where the engine's guess starts, in UTF-16 units: its words are dimmer.
+    var guessStart: Int
     var width: CGFloat
-    /// Reduce Motion: characters only fade in, without rising or blurring.
+    /// Reduce Motion: words only fade in, without rising, blurring or gliding.
     var plain = false
 
-    func draw(layout: Text.Layout, in context: inout GraphicsContext) {
-        guard let origin = layout.first?.first?.characterIndices.first else { return }
-        var slices: [(at: Double, slice: Text.Layout.RunSlice)] = []
-        for line in layout {
-            for run in line {
-                for slice in run {
-                    if let index = slice.characterIndices.first {
-                        slices.append((Double(origin.distance(to: index)), slice))
-                    }
-                }
-            }
-        }
+    static let guessOpacity = 0.7
 
-        // The cursor: the right edge of the glyph being typed, partway
-        // through it, so the line slides smoothly.
-        var cursor: CGFloat = 0
-        for (at, slice) in slices where at < revealed {
+    func draw(layout: Text.Layout, in context: inout GraphicsContext) {
+        // Slices come in visual order: in right-to-left text the first one
+        // is the last character, so the text starts at the smallest index.
+        let slices = layout.flatMap { line in line.flatMap { run in run.map { $0 } } }
+            .compactMap { slice in slice.characterIndices.first.map { (index: $0, slice: slice) } }
+        guard let origin = slices.map(\.index).reduce(nil, { lowest, index in
+            lowest.map { $0.distance(to: index) < 0 ? index : $0 } ?? index
+        }) else { return }
+        // Each glyph with its word (by its own character index, in UTF-16
+        // units); spaces belong to no word and draw nothing.
+        var glyphs: [(word: Int, slice: Text.Layout.RunSlice)] = []
+        var extents = [ClosedRange<CGFloat>?](repeating: nil, count: words.count)
+        for (index, slice) in slices {
+            guard let word = word(at: origin.distance(to: index)) else { continue }
+            glyphs.append((word, slice))
             let bounds = slice.typographicBounds.rect
-            cursor = max(cursor, bounds.minX + bounds.width * min(1, revealed - at))
+            extents[word] = extents[word].map { min($0.lowerBound, bounds.minX)...max($0.upperBound, bounds.maxX) }
+                ?? bounds.minX...bounds.maxX
+        }
+        let progress = words.map { WordReveal.progress(of: $0, at: date) }
+        let eased = progress.map { 1 - pow(1 - $0, 3) }
+
+        // The right edge of the text so far: it glides from one word's end
+        // to the next's as the word fades in. Words rewritten in place hold
+        // the line where it was.
+        var cursor: CGFloat = 0
+        for (word, extent) in extents.enumerated() where progress[word] > 0 || words[word].inPlace {
+            guard let extent else { continue }
+            cursor += (extent.upperBound - cursor) * (plain || words[word].inPlace ? 1 : eased[word])
         }
         let shift = min(0, width - cursor)
         context.translateBy(x: shift, y: 0)
 
-        for (at, slice) in slices {
-            let progress = min(1, max(0, (revealed - at) / LiveText.fadeSpan))
-            guard progress > 0 else { continue }
+        for (word, slice) in glyphs where progress[word] > 0 {
             if slice.typographicBounds.rect.maxX + shift < -Subtitle.padding { continue }
-            if progress >= 1 {
+            let guess = words[word].range.lowerBound >= guessStart
+            if progress[word] >= 1, !guess {
                 context.draw(slice)
                 continue
             }
-            let eased = 1 - pow(1 - progress, 3)
             var glyph = context
-            glyph.opacity = eased
-            if plain { glyph.draw(slice); continue }
-            glyph.translateBy(x: 0, y: (1 - eased) * 7)
-            glyph.addFilter(.blur(radius: (1 - eased) * 5))
+            glyph.opacity = eased[word] * (guess ? Self.guessOpacity : 1)
+            if !plain, progress[word] < 1 {
+                glyph.translateBy(x: 0, y: (1 - eased[word]) * 6)
+                glyph.addFilter(.blur(radius: (1 - eased[word]) * 3))
+            }
             glyph.draw(slice)
         }
     }
+
+    /// The word at a UTF-16 offset, if any (words are in order).
+    private func word(at offset: Int) -> Int? {
+        var (low, high) = (0, words.count)
+        while low < high {
+            let middle = (low + high) / 2
+            if words[middle].range.upperBound <= offset { low = middle + 1 } else { high = middle }
+        }
+        return low < words.count && words[low].range.contains(offset) ? low : nil
+    }
 }
 
-/// The colour beneath the glass: a soft periwinkle-to-rose glow, slowly
-/// turning, brighter when the voice is louder. The glass refracts it, which
-/// gives the pill its colour and depth on any background.
+/// A soft periwinkle-to-rose glow, slowly turning. Around a dictation's pill
+/// it shines only outside the glass, so the pill stays dark behind its bars,
+/// and follows the bars' glow: faint in silence, wide and bright when the
+/// voice is loud, out while paused. Beneath a notice it lies behind the
+/// glass, which refracts it.
 private struct Aura: View {
-    let live: LiveText
+    let bars: VoiceBars
     let size: NSSize
     let animated: Bool
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: Motion.decorationInterval, paused: !animated || Motion.reduced)) { timeline in
-            let t = timeline.date.timeIntervalSinceReferenceDate
-            let loudness = animated ? Double(live.levels.suffix(10).max() ?? 0) : 0.3
-            Capsule()
-                .fill(AngularGradient(colors: Waveform.colors + [Waveform.colors[0]], center: .center,
-                                      angle: .degrees(t * 30)))
-                .frame(width: size.width - 12, height: size.height - 8)
-                .blur(radius: 20)
-                .opacity(0.22 + 0.33 * loudness)
-                .scaleEffect(1 + 0.03 * loudness)
+        // Reduce Motion stops the turning, not the breathing with the voice.
+        TimelineView(.animation(minimumInterval: Motion.decorationInterval, paused: !animated)) { timeline in
+            let t = Motion.reduced ? 0 : timeline.date.timeIntervalSinceReferenceDate
+            let colours = AngularGradient(colors: Palette.colors + [Palette.colors[0]], center: .center,
+                                          angle: .degrees(t * 30))
+            if animated {
+                // Only the bars play the levels out; the aura follows their glow.
+                let loudness = bars.glow
+                Capsule()
+                    .fill(colours)
+                    .frame(width: size.width, height: size.height)
+                    .blur(radius: 6 + 10 * loudness)
+                    .opacity(0.12 + 0.7 * loudness)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .mask { Surround(hole: size).fill(style: FillStyle(eoFill: true)) }
+            } else {
+                Capsule()
+                    .fill(colours)
+                    .frame(width: size.width - 12, height: size.height - 8)
+                    .blur(radius: 20)
+                    .opacity(0.32)
+                    .scaleEffect(1.009)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .allowsHitTesting(false)
     }
-}
 
-/// Mirrored rounded bars scrolling right to left, in the app's soft palette, fading at the edges. Drawn every frame from `LiveText.levels`
-/// (refilled at a steady 40 Hz) and slid by the time since the last step,
-/// so the motion is continuous even though the microphone delivers audio in
-/// 100 ms chunks. Silence keeps a slow ripple so the pill never looks frozen;
-/// a pause lays it flat.
-struct Waveform: View {
-    let live: LiveText
+    /// Everything but the pill, centred, whose glass it leaves dark (2 pt
+    /// in from its edge, so no gap shows along the rim).
+    nonisolated private struct Surround: Shape {
+        let hole: NSSize
 
-    /// Periwinkle, lavender, dusty rose: the app icon's hues, softened.
-    static let colors = [Color(red: 0.47, green: 0.49, blue: 0.93), Color(red: 0.62, green: 0.53, blue: 0.90),
-                         Color(red: 0.86, green: 0.58, blue: 0.78)]
-
-    static let gradient = LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing)
-
-    var body: some View {
-        TimelineView(.animation) { timeline in
-            let now = timeline.date
-            Canvas { context, size in
-                let levels = live.levels
-                let paused = live.paused
-                let count = levels.count
-                let step = size.width / CGFloat(count - 1)
-                let barWidth = max(2, step * 0.55)
-                let elapsed = now.timeIntervalSince(live.lastStep)
-                let slide = CGFloat(min(1, elapsed / LiveText.stepInterval)) * step
-                let t = now.timeIntervalSinceReferenceDate
-                var bars = Path()
-                for i in 0..<count {
-                    let x = CGFloat(i) * step - slide + step
-                    guard x > -barWidth, x < size.width + barWidth else { continue }
-                    // Paused: flat, a row of dots.
-                    let ripple = paused ? 0 : 0.06 + 0.04 * sin(t * 3 + Double(i) * 0.45)
-                    let level = max(CGFloat(levels[i]), CGFloat(ripple))
-                    let height = max(barWidth, level * size.height)
-                    bars.addRoundedRect(
-                        in: CGRect(x: x - barWidth / 2, y: (size.height - height) / 2, width: barWidth, height: height),
-                        cornerSize: CGSize(width: barWidth / 2, height: barWidth / 2))
-                }
-                let shading = GraphicsContext.Shading.linearGradient(
-                    Gradient(colors: Self.colors), startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0))
-                // A soft halo under the bars that brightens with the voice.
-                let loudness = Double(levels.suffix(12).max() ?? 0)
-                var glow = context
-                glow.addFilter(.blur(radius: 7))
-                glow.opacity = 0.25 + 0.55 * loudness
-                glow.fill(bars, with: shading)
-                context.fill(bars, with: shading)
-            }
-        }
-        .mask {
-            LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.18),
-                                   .init(color: .black, location: 0.9), .init(color: .clear, location: 1)],
-                           startPoint: .leading, endPoint: .trailing)
+        func path(in rect: CGRect) -> Path {
+            var path = Path(rect)
+            let pill = CGRect(x: rect.midX - hole.width / 2, y: rect.midY - hole.height / 2,
+                              width: hole.width, height: hole.height).insetBy(dx: 2, dy: 2)
+            path.addRoundedRect(in: pill, cornerSize: CGSize(width: pill.height / 2, height: pill.height / 2))
+            return path
         }
     }
 }
@@ -513,6 +530,9 @@ enum Motion {
     /// Power Mode.
     static var textInterval: Double? { ProcessInfo.processInfo.isLowPowerModeEnabled ? 1.0 / 30 : nil }
 
-    /// The slowly turning aura and rim look the same at 30 fps.
+    /// The bars too; 30 fps under Reduce Motion, where they only fade.
+    static var barsInterval: Double? { reduced ? 1.0 / 30 : textInterval }
+
+    /// The slowly turning aura looks the same at 30 fps.
     static let decorationInterval: Double? = 1.0 / 30
 }

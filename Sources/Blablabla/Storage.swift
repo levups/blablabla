@@ -4,7 +4,20 @@ import Foundation
 /// `fr.levups.blablabla.swift.dev`: its own history, words and log, and no self-update.
 enum Build {
     static let isDev = Bundle.main.bundleIdentifier == "fr.levups.blablabla.swift.dev"
-    static let folderName = isDev ? "Blablabla Dev" : "Blablabla"
+    /// Also its folder in Application Support and its log's name.
+    static let name = isDev ? "Blablabla Dev" : "Blablabla"
+    /// The commit a Dev build was made from (bundle.sh writes it into Info.plist), with "+" and
+    /// the build time when it had uncommitted changes: "1a2b3c4+ 14:05".
+    static let commit = Bundle.main.object(forInfoDictionaryKey: "BlablablaCommit") as? String
+
+    /// "1.6.0", or "1.6.0 (Dev, 1a2b3c4)": a Dev build shows it was built from the
+    /// sources, not released, since its number is the release it started from.
+    static func version(_ version: String = Updater.currentVersion, dev: Bool = isDev,
+                        commit: String? = commit) -> String {
+        guard dev else { return version }
+        // "Dev" is part of the app's name, Blablabla Dev: never translated.
+        return commit.map { "\(version) (Dev, \($0))" } ?? "\(version) (Dev)"
+    }
 }
 
 /// Text-only dictation history, one JSON object per line. No audio is kept.
@@ -25,15 +38,12 @@ enum History {
     }
 
     static let directory: URL = {
-        let dir = URL.applicationSupportDirectory.appending(path: Build.folderName, directoryHint: .isDirectory)
+        let dir = URL.applicationSupportDirectory.appending(path: Build.name, directoryHint: .isDirectory)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }()
 
     static let url = directory.appending(path: "history.jsonl")
-
-    /// Posted when the history changes, so an open history window refreshes.
-    static let changed = Notification.Name("BlablablaHistoryChanged")
 
     static func append(_ text: String, app: String?, bundle: String?, seconds: Double? = nil, cancelled: Bool = false) {
         let encoder = JSONEncoder()
@@ -42,7 +52,6 @@ enum History {
         guard var line = try? encoder.encode(entry) else { return }
         line.append(0x0A)
         index.append(line)
-        NotificationCenter.default.post(name: changed, object: nil)
     }
 
     static let limit = 2000
@@ -126,13 +135,11 @@ enum History {
     static func delete(_ entry: Entry) {
         save(all().filter { $0 != entry })
         index.invalidate()
-        NotificationCenter.default.post(name: changed, object: nil)
     }
 
     static func clear() {
         try? FileManager.default.removeItem(at: url)
         index.invalidate()
-        NotificationCenter.default.post(name: changed, object: nil)
     }
 
     /// Rewrites the file from `entries` (newest first, as `all()` returns them).
@@ -159,8 +166,8 @@ enum History {
     }
 }
 
-/// Words the engine should favour: one per line in a plain text file the user
-/// edits; read at the start of each dictation, so no restart is needed.
+/// The custom words, applied to the text by `TextPolish`: one per line in a plain text file the
+/// user edits; read at each dictation, so no restart is needed.
 enum Vocabulary {
     static let url = History.directory.appending(path: "vocabulary.txt")
 
@@ -216,7 +223,7 @@ enum Vocabulary {
 
 /// Plain log file, for timings and failures.
 enum Log {
-    static let url = URL.libraryDirectory.appending(path: "Logs/\(Build.folderName).log")
+    static let url = URL.libraryDirectory.appending(path: "Logs/\(Build.name).log")
 
     static func write(_ message: String) {
         let line = "\(Date.now.ISO8601Format()) \(message)\n"

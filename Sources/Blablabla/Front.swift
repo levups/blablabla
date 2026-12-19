@@ -10,6 +10,21 @@ import AppKit
 /// macOS lets come forward, and whose Dock icon and ⌘Tab entry bring the window
 /// back once another app covers it. When the last one closes, it is a menu bar
 /// app again.
+extension NSWindow {
+    /// In the middle of the screen the user is on. `center()` puts a window a third of the way
+    /// down, and a window reopened would stay where it was left, maybe on another screen.
+    func centerOnScreen() {
+        // At the size its content asks for first, or it's centred at a size it's about to leave.
+        contentViewController?.view.layoutSubtreeIfNeeded()
+        layoutIfNeeded()
+        let mouse = NSEvent.mouseLocation
+        guard let screen = NSScreen.screens.first(where: { $0.frame.contains(mouse) }) ?? NSScreen.main else { return }
+        let visible = screen.visibleFrame
+        setFrameOrigin(NSPoint(x: (visible.midX - frame.width / 2).rounded(),
+                               y: (visible.midY - frame.height / 2).rounded()))
+    }
+}
+
 enum Front {
     /// What keeps Blablabla a regular app: the open windows and running alerts.
     private static var holders: Set<ObjectIdentifier> = []
@@ -36,9 +51,40 @@ enum Front {
         // activate an app while a menu still tracks.
         DispatchQueue.main.async {
             NSApp.activate()
-            window.makeKeyAndOrderFront(nil)
+            DispatchQueue.main.async { settle(window) }
         }
     }
+
+    /// Makes the window key once Blablabla is active. While macOS still
+    /// refuses (some apps, such as a terminal, keep the focus), it stays above
+    /// the app in front without taking the keyboard: `makeKeyAndOrderFront`
+    /// from an inactive app would put it back behind that app's windows. It
+    /// becomes key as soon as Blablabla is activated, by a click on it or by
+    /// macOS.
+    private static func settle(_ window: NSWindow) {
+        if NSApp.isActive {
+            window.makeKeyAndOrderFront(nil)
+            return
+        }
+        window.orderFrontRegardless()
+        pending = window
+        guard activation == nil else { return }
+        activation = NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { _ in
+            MainActor.assumeIsolated {
+                if let activation { NotificationCenter.default.removeObserver(activation) }
+                activation = nil
+                if let window = pending, window.isVisible { window.makeKeyAndOrderFront(nil) }
+                pending = nil
+            }
+        }
+    }
+
+    /// The window waiting for Blablabla to become active, and the observer
+    /// that waits for it.
+    private static weak var pending: NSWindow?
+    private static var activation: NSObjectProtocol?
 
     /// `alert.runModal()`, as a regular app so macOS lets it come forward.
     @discardableResult

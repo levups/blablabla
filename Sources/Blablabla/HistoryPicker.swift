@@ -237,6 +237,8 @@ private struct PickerView: View {
                         .lineLimit(1)
                         .fixedSize()
                 }
+                // A borderless panel: no title bar to carry it.
+                if Build.isDev { DevBadge() }
             }
             .padding(.horizontal, 20)
             .frame(height: 58)

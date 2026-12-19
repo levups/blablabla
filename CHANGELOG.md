@@ -1,6 +1,43 @@
 # Changelog
 
-## 1.6.0 — 4 December 2026
+## 1.9.1 — 8 December 2026
+
+- **A new menu bar icon**: the speech bubble of the app icon, filled, and as large as its neighbours. It no longer takes extra room on either side, especially beside the notch.
+- **It moves while you dictate**: the three dots stretch into bars that bounce with your voice, then ripple while the text is being finished.
+
+## 1.9.0 — 6 December 2026
+
+- **Settings in tabs**: Dictation, Custom Words and General, as in macOS's own apps. Custom Words, which had a window of its own, is now a tab of Settings; the menu item still opens it directly. Settings opens in the middle of your screen.
+
+- **Your apps' names, spelt right**: the names of the apps on your Mac that aren't ordinary words (Mimestream, Tailscale…) now count as custom words: one written slightly wrong is corrected. On by default, in Settings › Custom Words.
+- **Names from Contacts**: a new option in Settings › Custom Words does the same with the people and companies in your contacts. Off by default; macOS asks for access when you turn it on, and the names never leave your Mac. Names that are ordinary words (Marc, Rose) are left out, so nothing common is ever turned into a name.
+
+## 1.8.3 — 5 December 2026
+
+- **Blablabla reopens after an update**: after "Install", the new version sometimes stayed closed and had to be opened by hand. It now reopens every time, from the update after this one (this one is still installed by the previous version).
+
+## 1.8.2 — 5 December 2026
+
+- **A warmer pill**: the bars glow again, over a soft lavender light that grows with your voice, while staying clear of the pill's edge.
+
+## 1.8.1 — 5 December 2026
+
+- **A calmer pill**: inside, only the bars move, on dark glass. The colourful glow now shines around the pill, faint while you're silent and brighter as your voice rises, instead of spilling to the pill's edge when you speak loudly.
+- **A clearer subtitle**: the live text sits on the same dark glass as the pill, and each word fades in more gently, so the line glides instead of jumping.
+
+## 1.8.0 — 4 December 2026
+
+- **A livelier pill**: the scrolling waveform gives way to soft bars that bounce with your voice, over a glass lit by slowly drifting colours. They breathe while you're silent, lie down when you pause, and move smoothly at your display's rate.
+- **New default shortcuts**: ⌃⇧Space starts a dictation and ⌃⌥⇧Space opens the history. If you were on the old defaults, you get the new ones; a shortcut you chose stays as it is.
+- **The music pauses by default**: "Pause music while dictating" is now on, unless you turned it off. Blablabla asks macOS for permission to control Music or Spotify at a quiet moment (at launch, or when the player opens, never during a dictation), and the welcome window offers it as an optional step.
+
+## 1.7.0 — 4 December 2026
+
+- **Pause the music while dictating**: a new option in Settings › Dictation, off by default. Music and Spotify pause when a dictation starts and play again when it ends, only if Blablabla paused them. macOS asks once for permission when you turn it on.
+- **The subtitle keeps up with your voice**: words now appear one by one as soon as they are recognised, instead of being typed out behind. Pressing ↩︎ mid-sentence no longer shows a subtitle lagging behind the pasted text.
+- **A smoother waveform**: it now scrolls continuously at your display's rate, without the small hitches it had, and respects Low Power Mode.
+- **Settings comes to the front, even over a terminal**: with some apps in front (Ghostty, for example), Settings could still open behind them.
+- **Test builds are easy to tell apart**: Blablabla Dev, the build for testing changes, has its own icon, an orange dot in the menu bar and a "Dev" badge, and says that it never updates.
 
 - **Cancel, pause and insert from the pill**: hover the waveform while dictating to show three buttons. × cancels (as ⎋), the middle one pauses listening and resumes it in the same dictation, ✓ inserts (as ↩︎). The app you dictate into keeps the focus.
 - **Dictation starts again after a microphone change**: switching between AirPods and another input could make every dictation fail with "com.apple.coreaudio.avfaudio error -10868". Blablabla now listens at the format of the microphone actually in use.

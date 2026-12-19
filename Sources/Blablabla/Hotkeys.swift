@@ -20,7 +20,6 @@ final class Hotkeys {
     private var installed = false
 
     /// Registers `key` and returns an id to unregister it later.
-    @discardableResult
     func register(_ key: Key, _ handler: @escaping (Phase) -> Void) -> UInt32? {
         installHandlerOnce()
         let id = nextID

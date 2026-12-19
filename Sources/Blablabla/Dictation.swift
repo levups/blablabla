@@ -4,87 +4,74 @@ import Speech
 import Synchronization
 
 /// What the overlay shows while listening: the voice level history for the
-/// waveform, and the live text (`final` never changes once written, `volatile`
+/// bars, and the live text (`final` never changes once written, `volatile`
 /// is the engine's current guess for the audio after it).
 @Observable
 final class LiveText {
-    static let levelCount = 48
-    /// Levels arrive four at a time every 100 ms; they are played out one per
-    /// step so the waveform scrolls at a steady pace.
-    static let stepInterval: TimeInterval = 0.025
-
-    var final = "" { didSet { retarget() } }
-    var volatile = "" { didSet { retarget() } }
-    var levels = [Float](repeating: 0, count: LiveText.levelCount)
-    var lastStep = Date.now
+    private(set) var final = ""
+    private(set) var volatile = ""
+    /// Not observed: the bars read it on every frame anyway, and 40
+    /// changes a second would re-render every other view that reads it.
+    let levels = Levels()
     var text: String { final + volatile }
-    /// Listening suspended from the overlay: the waveform goes flat and dims.
-    var paused = false { didSet { if paused { queue.removeAll() } } }
+    /// Listening suspended from the overlay: the bars settle flat and dim.
+    var paused = false { didSet { if paused { levels.clear() } } }
 
-    /// The text being typed out on screen (`text` as of its last change).
-    private(set) var target = ""
-    /// Whether the cursor is still moving: the overlay redraws the text
-    /// every frame only then, and rests between the engine's blocks.
-    private(set) var typing = false
+    /// The text on screen (`text` as of its last change), and when each of
+    /// its words appears.
+    private(set) var shown = ""
+    private(set) var words: [WordReveal.Word] = []
+    /// Where the guess starts in `shown`, in UTF-16 units: its words are
+    /// drawn dimmer, so a rewritten guess doesn't read as a jump.
+    private(set) var guessStart = 0
+    /// Whether words are still fading in: the overlay redraws the text every
+    /// frame only then, and rests between the engine's blocks.
+    private(set) var animating = false
     @ObservationIgnored private var settling: Task<Void, Never>?
 
-    /// Characters over which a typed character fades in.
-    static let fadeSpan = 2.0
-    /// Stiffness of the typing cursor's spring (per second): a new block is
-    /// about 90 % typed after 4 / `stiffness` seconds (0.4 s).
-    static let stiffness = 10.0
-
-    // The typing cursor, in UTF-16 units like the text layout's character
-    // indices, follows a critically damped spring towards the end of
-    // `target`: it speeds up, then settles, like a window opening. Each
-    // segment is a closed form in time, so the overlay can draw it at the
-    // display's full frame rate; a new block starts a new segment from the
-    // current position and speed, so the motion never jerks.
-    @ObservationIgnored private var segmentStart = Date.now
-    @ObservationIgnored private var segmentFrom = 0.0
-    @ObservationIgnored private var segmentSpeed = 0.0
-    @ObservationIgnored private var segmentTo = 0.0
-
-    private func cursor(at date: Date) -> (position: Double, speed: Double) {
-        let ω = Self.stiffness
-        let τ = max(0, date.timeIntervalSince(segmentStart))
-        let c1 = segmentFrom - segmentTo
-        let c2 = segmentSpeed + ω * c1
-        let decay = exp(-ω * τ)
-        return (segmentTo + (c1 + c2 * τ) * decay, (c2 - ω * (c1 + c2 * τ)) * decay)
-    }
-
-    /// The typing cursor at `date`. It aims `fadeSpan` past the end, so the
-    /// last characters always finish fading in and end up sharp.
-    func revealed(at date: Date) -> Double {
-        min(segmentTo, max(0, cursor(at: date).position))
-    }
-
-    /// The engine sends text in blocks about once a second. A revised guess
-    /// keeps the characters that did not change; characters already sharp
-    /// never step back into their fade.
-    private func retarget() {
+    /// The engine's latest result. A final one is appended and clears the
+    /// guess in one step, so the words it confirms keep their place on
+    /// screen instead of fading in again.
+    func receive(_ result: String, isFinal: Bool) {
+        if isFinal {
+            final += result
+            volatile = ""
+        } else {
+            volatile = result
+        }
+        guessStart = final.utf16.count
         let new = text
-        guard new != target else { return }
+        guard new != shown else { return }
         let now = Date.now
-        let current = cursor(at: now)
-        let kept = Double(new.commonPrefix(with: target).utf16.count) + Self.fadeSpan
-        let position = min(revealed(at: now), kept)
-        segmentStart = now
-        segmentFrom = position
-        segmentSpeed = position < current.position ? 0 : max(0, current.speed)
-        segmentTo = Double(new.utf16.count) + Self.fadeSpan
-        target = new
-        typing = true
+        words = WordReveal.schedule(new, after: shown, words: words, at: now)
+        shown = new
+        let end = (words.last?.start ?? now) + WordReveal.fade
         settling?.cancel()
-        // The spring is within a hundredth of a character after ~1 s.
+        guard end > now else { animating = false; return }
+        animating = true
         settling = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(1.2))
-            if !Task.isCancelled { self?.typing = false }
+            try? await Task.sleep(for: .seconds(end.timeIntervalSince(now) + 0.05))
+            if !Task.isCancelled { self?.animating = false }
         }
     }
+}
 
-    @ObservationIgnored private var queue: [Float] = []
+/// The voice level history behind the bars. Levels arrive four at a time
+/// every 100 ms; they are played out one per `stepInterval`, on the clock of
+/// the frame being drawn rather than a timer's: a timer fires late (every
+/// ~29 ms instead of 25 on the main actor), and the bars stood still until
+/// it did, a hitch every step.
+final class Levels {
+    static let count = 48
+    static let stepInterval: TimeInterval = 0.025
+
+    private(set) var history = [Float](repeating: 0, count: Levels.count)
+    private var queue: [Float] = []
+    /// When step 0 was due, and how many steps have been played since.
+    private let origin: Date
+    private var played = 0
+
+    init(origin: Date = .now) { self.origin = origin }
 
     func push(_ level: Float) {
         queue.append(level)
@@ -92,11 +79,97 @@ final class LiveText {
         if queue.count > 5 { queue.removeFirst(queue.count - 5) }
     }
 
-    /// Advances the waveform by one step (silence when nothing is queued).
-    func step() {
-        levels.removeFirst()
-        levels.append(queue.isEmpty ? 0 : queue.removeFirst())
-        lastStep = .now
+    func clear() { queue.removeAll() }
+
+    /// The levels to draw at `date`, and how far (0…1) they have slid
+    /// towards the next step. Plays every step due by then (silence when
+    /// nothing is queued); an earlier date than the last one changes nothing.
+    func frame(at date: Date) -> (levels: [Float], slide: Double) {
+        let position = max(0, date.timeIntervalSince(origin) / Self.stepInterval)
+        let due = Int(position)
+        if due - played >= Self.count {
+            history = [Float](repeating: 0, count: Self.count)
+            queue.removeAll()
+        } else {
+            for _ in played..<max(played, due) {
+                history.removeFirst()
+                history.append(queue.isEmpty ? 0 : queue.removeFirst())
+            }
+        }
+        played = max(played, due)
+        return (history, min(1, max(0, position - Double(played))))
+    }
+}
+
+/// The live text appears word by word, as soon as the engine sends it: the
+/// engine sends a block of words at a time, and each word fades in on its
+/// own, a few tens of milliseconds after the one before, so a block reads as
+/// words being spoken yet is fully shown within `budget`. (Typing characters
+/// out at a steady pace always ran behind the engine, then caught up in
+/// bursts.)
+enum WordReveal {
+    struct Word: Equatable {
+        /// Its place in the text, in UTF-16 units like the text layout's
+        /// character indices.
+        var range: Range<Int>
+        /// When it starts fading in.
+        var start: Date
+        /// It takes the place of a word of a rewritten guess: it fades in
+        /// where it stands, without the line gliding back and forth for it.
+        var inPlace = false
+    }
+
+    /// How long a word takes to fade in.
+    static let fade: TimeInterval = 0.2
+    /// The gap between two words of the same block.
+    static let stagger: TimeInterval = 0.07
+    /// Every word of a block is fully shown this long after the block came.
+    static let budget: TimeInterval = 0.4
+
+    /// The words of `text`: runs of non-whitespace, punctuation included.
+    static func ranges(in text: String) -> [Range<Int>] {
+        var ranges: [Range<Int>] = []
+        var start: Int?
+        var offset = 0
+        for scalar in text.unicodeScalars {
+            if scalar.properties.isWhitespace {
+                if let start { ranges.append(start..<offset) }
+                start = nil
+            } else if start == nil {
+                start = offset
+            }
+            offset += scalar.utf16.count
+        }
+        if let start { ranges.append(start..<offset) }
+        return ranges
+    }
+
+    /// The words of `new`, each with when it appears. The leading words
+    /// unchanged since `old` keep their times, so a rewritten guess only
+    /// fades in from the first word that changed; the words after it follow
+    /// `stagger` apart, closer when there are many, never behind `budget`.
+    static func schedule(_ new: String, after old: String, words: [Word], at now: Date) -> [Word] {
+        let ranges = ranges(in: new)
+        let (before, after) = (Array(old.utf16), Array(new.utf16))
+        var kept = 0
+        while kept < min(words.count, ranges.count), words[kept].range == ranges[kept],
+              ranges[kept].upperBound <= before.count,
+              before[ranges[kept]] == after[ranges[kept]] {
+            kept += 1
+        }
+        let added = ranges.count - kept
+        let latest = now + (budget - fade)
+        // In reading order, even when the previous block is still fading in.
+        let first = kept > 0 ? min(latest, max(now, words[kept - 1].start + stagger)) : now
+        let step = added > 1 ? min(stagger, latest.timeIntervalSince(first) / Double(added - 1)) : 0
+        return Array(words.prefix(kept)) + ranges[kept...].enumerated().map { index, range in
+            Word(range: range, start: first + Double(index) * step, inPlace: kept + index < words.count)
+        }
+    }
+
+    /// How far `word` has faded in at `date`, from 0 to 1.
+    static func progress(of word: Word, at date: Date) -> Double {
+        min(1, max(0, date.timeIntervalSince(word.start) / fade))
     }
 }
 
@@ -205,9 +278,9 @@ final class Dictation {
     /// After a language change: the next preheat learns the format again.
     static func forgetFormat() { analyzerFormat = nil }
 
-    /// Opens the microphone first, so the waveform moves at once and no word
+    /// Opens the microphone first, so the bars move at once and no word
     /// is lost, then sets the analyzer up; audio waits in the stream meanwhile.
-    func start(locale: Locale, vocabulary: [String]) async throws {
+    func start(locale: Locale) async throws {
         let clock = ContinuousClock.now
         func step(_ name: String) { Log.write("start: \(name) at \(Int(clock.duration(to: .now) / .milliseconds(1))) ms") }
 
@@ -219,40 +292,20 @@ final class Dictation {
         levels = levelContinuation
         let live = self.live
         tasks.append(Task {
-            for await level in levelStream { live.push(level) }
-        })
-        tasks.append(Task {
-            while !Task.isCancelled {
-                live.step()
-                try? await Task.sleep(for: .seconds(LiveText.stepInterval))
-            }
+            for await level in levelStream { live.levels.push(level) }
         })
         try startMic(format: format, input: continuation, levels: levelContinuation)
         step("mic open")
 
         let analyzer = SpeechAnalyzer(modules: [transcriber], options: Self.analyzerOptions)
         self.analyzer = analyzer
-        if !vocabulary.isEmpty {
-            let context = AnalysisContext()
-            context.contextualStrings[.general] = vocabulary
-            do {
-                try await analyzer.setContext(context)
-            } catch {
-                Log.write("vocabulary ignored: \(error)")
-            }
-            step("vocabulary set")
-        }
+        // No custom words here: SpeechTranscriber ignores `AnalysisContext.contextualStrings`
+        // (measured, #15). `TextPolish` applies them to the text instead.
 
         results = Task {
             do {
                 for try await result in transcriber.results {
-                    let text = String(result.text.characters)
-                    if result.isFinal {
-                        live.final += text
-                        live.volatile = ""
-                    } else {
-                        live.volatile = text
-                    }
+                    live.receive(String(result.text.characters), isFinal: result.isFinal)
                 }
             } catch {
                 Log.write("results ended: \(error)")
@@ -478,9 +531,9 @@ extension AVAudioNode {
 
 /// Runs on the realtime audio thread: mixes the microphone's channels down to
 /// one, converts it to the analyzer's format and measures the voice level for
-/// the waveform.
+/// the bars.
 nonisolated final class Feeder: @unchecked Sendable {
-    /// Level readings per tap buffer, so the waveform moves every 25 ms.
+    /// Level readings per tap buffer, so the bars move every 25 ms.
     private static let slices = 4
     /// Below about -80 dBFS a channel carries no sound: an audio interface's
     /// empty inputs, left out of the mix so they don't make the voice quieter.
@@ -499,7 +552,7 @@ nonisolated final class Feeder: @unchecked Sendable {
 
     init(from source: AVAudioFormat, to target: AVAudioFormat,
          into input: AsyncStream<AnalyzerInput>.Continuation,
-         levels: AsyncStream<Float>.Continuation, paused: PauseFlag = PauseFlag()) {
+         levels: AsyncStream<Float>.Continuation, paused: PauseFlag) {
         self.paused = paused
         // An interface with 4 inputs (2 microphones and a loopback, say) has no
         // standard layout: AVAudioConverter can't take it down to the analyzer's
@@ -521,7 +574,7 @@ nonisolated final class Feeder: @unchecked Sendable {
 
     var tap: AVAudioNodeTapBlock {
         { [self] buffer, _ in
-            // Paused: dropped, so the analyzer and the waveform get nothing.
+            // Paused: dropped, so the analyzer and the bars get nothing.
             if self.paused.value.load(ordering: .relaxed) { return }
             self.buffers.add(1, ordering: .relaxed)
             let buffer = self.mixed(buffer)
@@ -556,7 +609,7 @@ nonisolated final class Feeder: @unchecked Sendable {
 
     /// RMS per slice, mapped from dBFS (-50…-10) to 0…1: room noise stays
     /// near the floor, normal speech (about -30 dBFS) fills half the
-    /// waveform's height and a raised voice reaches the top.
+    /// bars' height and a raised voice reaches the top.
     private func measure(_ buffer: AVAudioPCMBuffer) {
         guard let samples = buffer.floatChannelData?[0] else { return }
         let count = Int(buffer.frameLength)

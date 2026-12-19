@@ -25,33 +25,60 @@ enum Preferences {
         get { UserDefaults.standard.bool(forKey: "showText") }
         set { UserDefaults.standard.set(newValue, forKey: "showText") }
     }
+
+    /// Music and Spotify paused while dictating: on unless turned off. It
+    /// was off by default at first: never set means never chosen, so on.
+    static var pauseMusic: Bool {
+        get { pauseMusic(in: .standard) }
+        set { UserDefaults.standard.set(newValue, forKey: "pauseMusic") }
+    }
+
+    static func pauseMusic(in defaults: UserDefaults) -> Bool {
+        defaults.object(forKey: "pauseMusic") as? Bool ?? true
+    }
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private let controller = Controller()
     private var statusItem: NSStatusItem!
+    private var icon: MenuBarIcon?
 
     func applicationDidFinishLaunching(_: Notification) {
         Language.keepEarlierDefault()
-        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        KnownNames.load()
+        Shortcut.adoptNewDefaults() // before `setUp` registers them
+        // As wide as the icon, not as the menu bar is tall (37 pt beside the notch).
+        statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         let menu = NSMenu()
         menu.delegate = self
         statusItem.menu = menu
+        if let button = statusItem.button {
+            icon = MenuBarIcon(button: button) { [weak controller] in controller?.live }
+            DevDot.add(to: button)
+        }
         NSApp.mainMenu = mainMenu()
         controller.onState = { [weak self] state in self?.show(state) }
         show(.idle)
         controller.setUp()
+        // For screenshots: `open build/Blablabla.app --args --settings dictation|words|general`.
+        if Build.isDev, let at = CommandLine.arguments.firstIndex(of: "--settings") {
+            let name = CommandLine.arguments.dropFirst(at + 1).first
+            SettingsWindow.shared.show(["dictation": .dictation, "words": .words, "general": .general][name ?? ""])
+        }
+    }
+
+    /// Quitting mid-dictation ends it too: the music plays again.
+    func applicationWillTerminate(_: Notification) {
+        MusicPause.shared.resumeNow()
     }
 
     private func show(_ state: Controller.State) {
-        let name = switch state {
-        case .idle: "ellipsis.bubble"
-        case .recording: "waveform.circle.fill"
-        case .finishing: "text.bubble.fill"
+        let look: MenuBarIcon.Look = switch state {
+        case .idle: .idle
+        case .recording: .listening
+        case .finishing: .finishing
         }
-        let image = NSImage(systemSymbolName: name, accessibilityDescription: "Blablabla")
-        image?.isTemplate = true
-        statusItem.button?.image = image
+        icon?.show(look)
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
@@ -123,13 +150,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return main
     }
 
-    @discardableResult
-    private func add(_ menu: NSMenu, _ title: String, _ action: Selector, key: String = "",
-                     symbol: String? = nil) -> NSMenuItem {
+    private func add(_ menu: NSMenu, _ title: String, _ action: Selector, key: String = "", symbol: String? = nil) {
         let item = menu.addItem(withTitle: title, action: action, keyEquivalent: key)
         item.target = self
         if let symbol { item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil) }
-        return item
     }
 
     /// Inserts the latest dictation again, in the app that was in front
@@ -148,7 +172,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func openSettings() { SettingsWindow.shared.show() }
 
-    @objc private func openVocabulary() { VocabularyWindow.shared.show() }
+    @objc private func openVocabulary() { SettingsWindow.shared.show(.words) }
 
     @objc private func openOnboarding() { Onboarding.shared.show() }
 
@@ -157,7 +181,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 }
 
-/// The dictation flow: shortcut → record with live waveform → ↩︎ inserts, ⎋ cancels.
+/// The dictation flow: shortcut → record with live bars → ↩︎ inserts, ⎋ cancels.
 /// Holding the shortcut past `holdThreshold` makes its release insert too.
 final class Controller {
     enum State { case idle, recording, finishing }
@@ -167,8 +191,19 @@ final class Controller {
     private var locale: Locale { Language.current }
     private let holdThreshold: Duration = .milliseconds(350)
 
-    private var state = State.idle { didSet { onState?(state) } }
+    private var state = State.idle {
+        didSet {
+            onState?(state)
+            // Every way a dictation ends (insert, nothing said, ⎋, a failed
+            // start) goes back to idle; the pill's pause doesn't, so the music
+            // stays paused through it.
+            if oldValue == .idle, state == .recording, Preferences.pauseMusic { MusicPause.shared.pause() }
+            if oldValue != .idle, state == .idle { MusicPause.shared.resume() }
+        }
+    }
     private var dictation: Dictation?
+    /// The current dictation's voice and text, for the menu bar icon.
+    var live: LiveText? { dictation?.live }
     private var overlay: Overlay?
     private var pressedAt: ContinuousClock.Instant?
     private var targetApp: NSRunningApplication?
@@ -206,12 +241,43 @@ final class Controller {
             self?.warmingUp = nil
             SpeechModel.shared.reset()
             self?.warmUp()
+            // Which names are ordinary words depends on the language's dictionary.
+            KnownNames.load()
         }
         if Onboarding.needed { Onboarding.shared.show() }
         // Touching the input before the microphone is authorized would
         // trigger the system prompt behind the onboarding's back.
         if PermissionsModel.micGranted { warmUp() }
         Updater.shared.startAutomaticChecks()
+        askMusicConsent()
+        // A player skipped in the welcome window, or opened while it was up.
+        Onboarding.shared.onClosed = { [weak self] in self?.askMusicConsent() }
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: .main
+        ) { [weak self] note in
+            let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            guard let bundle = app?.bundleIdentifier, AppleEventPlayer.known[bundle] != nil else { return }
+            MainActor.assumeIsolated { self?.askMusicConsent() }
+        }
+    }
+
+    private var askingMusicConsent = false
+
+    /// Asks macOS once per player to let Blablabla pause it (Automation), at
+    /// launch and when Music or Spotify opens: macOS can only ask about a
+    /// running app. Never during a dictation, whose text the dialog would
+    /// take the focus from, nor over the welcome window, which asks itself.
+    private func askMusicConsent() {
+        let players = AppleEventPlayer.runningPlayers()
+        let bundles = MusicConsent.toAsk(
+            running: players.map(\.bundle), asked: MusicConsent.asked(), pauseMusic: Preferences.pauseMusic,
+            busy: state != .idle || askingMusicConsent || Onboarding.shared.isShown)
+        guard !bundles.isEmpty else { return }
+        askingMusicConsent = true
+        Task {
+            await AppleEventPlayer.ask(players.filter { bundles.contains($0.bundle) })
+            askingMusicConsent = false
+        }
     }
 
     private var shortcutID: UInt32?
@@ -327,7 +393,7 @@ final class Controller {
 
         starting = Task {
             do {
-                try await dictation.start(locale: locale, vocabulary: TextPolish.rules(from: Vocabulary.load()).terms)
+                try await dictation.start(locale: locale)
                 // Once the mic is open: played earlier, the sound stutters
                 // while macOS starts the input, and it then means "speak now".
                 if state == .recording { Feedback.play(.start) }
@@ -352,8 +418,10 @@ final class Controller {
             // ↩︎ during start-up: let the analyzer take the audio buffered
             // so far, then finish as usual.
             await starting?.value
-            // The custom words: the engine ignores them, so they apply here.
-            let polished = TextPolish.apply(await dictation.finish(), rules: TextPolish.rules(from: Vocabulary.load()),
+            // The custom words and the names known on this Mac: the engine ignores them, so they
+            // apply here.
+            let polished = TextPolish.apply(await dictation.finish(),
+                                            rules: TextPolish.rules(from: Vocabulary.load() + KnownNames.names),
                                             isWord: TextPolish.isWord)
             let text = TextPolish.breakingLines(
                 polished, language: Language.current.language.languageCode?.identifier ?? "")
