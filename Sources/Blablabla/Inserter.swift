@@ -10,7 +10,7 @@ import ApplicationServices
 /// never paste the old content; if nothing reads it within `readTimeout`,
 /// the restore happens anyway.
 enum Inserter {
-    enum Outcome { case pasted, leftOnClipboard }
+    enum Outcome { case pasted, leftOnClipboard, targetLost }
 
     static let readTimeout: Duration = .seconds(3)
     static let afterRead: Duration = .milliseconds(300)
@@ -23,8 +23,14 @@ enum Inserter {
 
     /// Without Accessibility a synthetic ⌘V is silently dropped, so the text
     /// stays on the clipboard for the user to paste.
-    static func insert(_ text: String) -> Outcome {
-        let board = NSPasteboard.general
+    static func insert(_ text: String, board: NSPasteboard = .general,
+                       canPaste: () -> Bool = { true }) -> Outcome {
+        func copyOnly() -> Outcome {
+            board.clearContents()
+            board.setString(text, forType: .string)
+            return .targetLost
+        }
+        guard canPaste() else { return copyOnly() }
         guard trusted(prompt: false) else {
             board.clearContents()
             board.setString(text, forType: .string)
@@ -34,7 +40,9 @@ enum Inserter {
         // Dictating right after a word or a full stop: add the space a
         // typist would.
         let pasted = adapt(text, after: textBeforeCaret())
-        Paste(text: pasted, board: board).run()
+        let paste = Paste(text: pasted, board: board)
+        guard canPaste() else { return copyOnly() }
+        paste.run()
         return .pasted
     }
 
@@ -110,7 +118,7 @@ enum Inserter {
 }
 
 /// One paste: promise, ⌘V, wait for the read, restore.
-private final class Paste: NSObject, @MainActor NSPasteboardItemDataProvider {
+final class Paste: NSObject, @MainActor NSPasteboardItemDataProvider {
     private static var current: Paste? // keeps the provider alive until done
 
     private let text: String
@@ -121,6 +129,8 @@ private final class Paste: NSObject, @MainActor NSPasteboardItemDataProvider {
     private let started = ContinuousClock.now
 
     init(text: String, board: NSPasteboard) {
+        // Restore before snapshotting, or we save the previous temporary text.
+        Self.current?.finish()
         self.text = text
         self.board = board
         saved = (board.pasteboardItems ?? []).map { item in
@@ -132,8 +142,7 @@ private final class Paste: NSObject, @MainActor NSPasteboardItemDataProvider {
         }
     }
 
-    func run() {
-        Self.current?.finish() // a previous paste still waiting: settle it first
+    func run(post: (() -> Void)? = nil) {
         Self.current = self
 
         board.clearContents()
@@ -145,7 +154,7 @@ private final class Paste: NSObject, @MainActor NSPasteboardItemDataProvider {
         board.writeObjects([item])
         changeCount = board.changeCount
 
-        postCommandV()
+        (post ?? postCommandV)()
         scheduleRestore(after: Inserter.readTimeout, reason: "no read")
     }
 
@@ -181,7 +190,7 @@ private final class Paste: NSObject, @MainActor NSPasteboardItemDataProvider {
 
     /// Puts the previous clipboard back, unless something else was copied
     /// meanwhile.
-    fileprivate func finish(reason: String = "next paste") {
+    func finish(reason: String = "next paste") {
         restore?.cancel()
         if Self.current === self { Self.current = nil }
         guard board.changeCount == changeCount else { return }

@@ -170,25 +170,31 @@ final class Dictation {
         sharedEngine.prepare()
         Log.write("preheat: audio engine ready in \(Int(clock.duration(to: .now) / .milliseconds(1))) ms")
         let model = SpeechModel.shared
+        let generation = model.generation
         model.state = .preparing
         let transcriber = makeTranscriber(locale)
         do {
             if let request = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) {
                 Log.write("downloading speech assets for \(locale.identifier)")
-                model.state = .downloading(request.progress)
+                try Task.checkCancellation()
+                model.publish(.downloading(request.progress), for: generation)
                 try await request.downloadAndInstall()
             }
+            try Task.checkCancellation()
             let analyzer = SpeechAnalyzer(modules: [transcriber], options: analyzerOptions)
             if let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]) {
-                analyzerFormat = format
+                try Task.checkCancellation()
+                if generation == model.generation { analyzerFormat = format }
                 try await analyzer.prepareToAnalyze(in: format)
             }
             await analyzer.cancelAndFinishNow()
-            model.state = .ready
+            try Task.checkCancellation()
+            model.publish(.ready, for: generation)
             Log.write("preheat: speech model ready after \(Int(clock.duration(to: .now) / .milliseconds(1))) ms")
         } catch {
+            guard !Task.isCancelled else { return }
             Log.write("preheat failed: \(error)")
-            model.state = .failed(error.localizedDescription)
+            model.publish(.failed(error.localizedDescription), for: generation)
         }
     }
 
@@ -258,8 +264,10 @@ final class Dictation {
 
     private static func format(for transcriber: SpeechTranscriber) async -> AVAudioFormat? {
         if let analyzerFormat { return analyzerFormat }
-        analyzerFormat = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber])
-        return analyzerFormat
+        let generation = SpeechModel.shared.generation
+        let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber])
+        if generation == SpeechModel.shared.generation { analyzerFormat = format }
+        return format
     }
 
     /// The analyzer format, kept so the microphone can be reopened on
@@ -441,6 +449,18 @@ final class SpeechModel {
     }
 
     var state = State.unknown
+    private(set) var generation = 0
+
+    func reset() {
+        generation += 1
+        state = .unknown
+        Dictation.forgetFormat()
+    }
+
+    func publish(_ value: State, for generation: Int) {
+        guard generation == self.generation else { return }
+        state = value
+    }
 
     var isReady: Bool {
         if case .ready = state { true } else { false }

@@ -41,29 +41,97 @@ enum History {
         let entry = Entry(date: .now, text: text, app: app, bundle: bundle, seconds: seconds, cancelled: cancelled ? true : nil)
         guard var line = try? encoder.encode(entry) else { return }
         line.append(0x0A)
-        appendLine(line, to: url)
-        trimIfLarge()
+        index.append(line)
         NotificationCenter.default.post(name: changed, object: nil)
     }
 
-    /// The history keeps the latest `limit` dictations: checked by file size,
-    /// so most appends cost nothing.
     static let limit = 2000
+    private static let index = Index(url: url)
+    static var latest: Entry? { index.latest }
 
-    private static func trimIfLarge() {
-        let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int) ?? 0
-        guard size > 512 * 1024 else { return }
-        let entries = all()
-        if entries.count > limit { save(Array(entries.prefix(limit))) }
+    /// Keep only the menu result and line count between file changes.
+    final class Index {
+        let url: URL
+        private var modified: Date?
+        private var count = 0
+        private var last: Entry?
+
+        init(url: URL) { self.url = url }
+
+        private var timestamp: Date? {
+            try? FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date
+        }
+
+        var latest: Entry? {
+            refresh()
+            return last
+        }
+
+        func invalidate() {
+            modified = nil
+            last = nil
+        }
+
+        private func refresh() {
+            let date = timestamp
+            guard date == nil || modified != date else { return }
+            let data = (try? Data(contentsOf: url)) ?? Data()
+            let lines = data.split(separator: 0x0A)
+            count = lines.count
+            let decoder = JSONDecoder()
+            decoder.dateDecodingStrategy = .iso8601
+            last = nil
+            for line in lines.suffix(limit).reversed() {
+                if let entry = try? decoder.decode(Entry.self, from: line), entry.cancelled != true {
+                    last = entry
+                    break
+                }
+            }
+            modified = date
+        }
+
+        func append(_ line: Data) {
+            refresh()
+            var trimmedToLimit = false
+            if count >= limit, let data = try? Data(contentsOf: url) {
+                // Copy the retained JSON verbatim instead of recoding 2,000 entries.
+                let keep = data.split(separator: 0x0A).suffix(limit - 1)
+                var trimmed = Data(data.suffix(from: keep.first?.startIndex ?? data.endIndex))
+                if !trimmed.isEmpty, trimmed.last != 0x0A { trimmed.append(0x0A) }
+                trimmed.append(line)
+                do {
+                    try trimmed.write(to: url, options: .atomic)
+                    trimmedToLimit = true
+                } catch {
+                    guard appendLine(line, to: url) else { invalidate(); return }
+                }
+            } else {
+                guard appendLine(line, to: url) else { invalidate(); return }
+            }
+            count = trimmedToLimit ? limit : count + 1
+            let decoder = JSONDecoder()
+            decoder.dateDecodingStrategy = .iso8601
+            guard let entry = try? decoder.decode(Entry.self, from: line) else { invalidate(); return }
+            if entry.cancelled != true {
+                last = entry
+            } else if count >= limit {
+                // The only non-cancelled entry may have just aged out.
+                invalidate()
+                return
+            }
+            modified = timestamp
+        }
     }
 
     static func delete(_ entry: Entry) {
         save(all().filter { $0 != entry })
+        index.invalidate()
         NotificationCenter.default.post(name: changed, object: nil)
     }
 
     static func clear() {
         try? FileManager.default.removeItem(at: url)
+        index.invalidate()
         NotificationCenter.default.post(name: changed, object: nil)
     }
 
@@ -85,7 +153,7 @@ enum History {
         guard let data = try? String(contentsOf: url, encoding: .utf8) else { return [] }
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        return data.split(separator: "\n").reversed().compactMap {
+        return data.split(separator: "\n").suffix(limit).reversed().compactMap {
             try? decoder.decode(Entry.self, from: Data($0.utf8))
         }
     }
@@ -156,12 +224,19 @@ enum Log {
     }
 }
 
-private func appendLine(_ data: Data, to url: URL) {
-    if let handle = try? FileHandle(forWritingTo: url) {
+@discardableResult
+private func appendLine(_ data: Data, to url: URL) -> Bool {
+    do {
+        if !FileManager.default.fileExists(atPath: url.path) {
+            try data.write(to: url, options: .withoutOverwriting)
+            return true
+        }
+        let handle = try FileHandle(forWritingTo: url)
         defer { try? handle.close() }
-        _ = try? handle.seekToEnd()
-        try? handle.write(contentsOf: data)
-    } else {
-        try? data.write(to: url)
+        try handle.seekToEnd()
+        try handle.write(contentsOf: data)
+        return true
+    } catch {
+        return false
     }
 }

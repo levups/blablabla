@@ -77,7 +77,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
 
         // The dictations themselves live in the history panel, not here.
-        if History.all().contains(where: { $0.cancelled != true }) {
+        if History.latest != nil {
             add(menu, String(localized: "Paste Last Dictation"), #selector(pasteLast), symbol: "doc.on.clipboard")
         }
         // The same panel as the history shortcut: search, then ↩︎ pastes where the cursor was.
@@ -135,7 +135,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Inserts the latest dictation again, in the app that was in front
     /// before the menu opened (a status menu never takes the focus).
     @objc private func pasteLast() {
-        guard let last = History.all().first(where: { $0.cancelled != true }) else { return }
+        guard let last = History.latest else { return }
         Task {
             try? await Task.sleep(for: .milliseconds(150)) // the menu closes first
             if Inserter.insert(last.text) == .leftOnClipboard {
@@ -202,8 +202,9 @@ final class Controller {
         }
         Onboarding.shared.onMicrophoneGranted = { [weak self] in self?.warmUp() }
         SettingsWindow.shared.languageChanged = { [weak self] in
-            SpeechModel.shared.state = .unknown
-            Dictation.forgetFormat()
+            self?.warmingUp?.cancel()
+            self?.warmingUp = nil
+            SpeechModel.shared.reset()
             self?.warmUp()
         }
         if Onboarding.needed { Onboarding.shared.show() }
@@ -246,17 +247,17 @@ final class Controller {
         return historyID != nil
     }
 
-    private var warmingUp = false
+    private var warmingUp: Task<Void, Never>?
 
     /// Loads the speech model (downloading it on first use). Runs again
     /// after a failure, at the next dictation.
     private func warmUp() {
-        guard !warmingUp, !SpeechModel.shared.isReady else { return }
-        warmingUp = true
-        Task {
+        guard warmingUp == nil, !SpeechModel.shared.isReady else { return }
+        warmingUp = Task {
             await Language.resolveDefault()
+            guard !Task.isCancelled else { return }
             await Dictation.preheat(locale: locale)
-            warmingUp = false
+            if !Task.isCancelled { warmingUp = nil }
         }
     }
 
@@ -367,12 +368,18 @@ final class Controller {
                     for _ in 0..<20 where NSWorkspace.shared.frontmostApplication != targetApp {
                         try? await Task.sleep(for: .milliseconds(25))
                     }
-                    Log.write("insert: focus given back to \(targetApp.localizedName ?? "?")")
                 }
-                if Inserter.insert(text) == .leftOnClipboard {
+                let outcome = Inserter.insert(text, canPaste: { [targetApp] in
+                    targetApp != nil && NSWorkspace.shared.frontmostApplication == targetApp
+                })
+                switch outcome {
+                case .targetLost:
+                    Overlay.notice(String(localized: "Text copied: paste it with ⌘V."))
+                case .leftOnClipboard:
                     Overlay.notice(String(localized: "Text copied: paste it with ⌘V. Allow Blablabla in Accessibility to insert directly."))
+                case .pasted:
+                    Feedback.play(.inserted)
                 }
-                Feedback.play(.inserted)
                 History.append(text, app: targetApp?.localizedName, bundle: targetApp?.bundleIdentifier,
                                seconds: startedAt.map {
                                    seconds($0.duration(to: pressed) - dictation.pausedTime(until: pressed))
