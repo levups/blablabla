@@ -363,6 +363,10 @@ final class Controller {
         startedAt = started
         targetApp = NSWorkspace.shared.frontmostApplication
         let dictation = Dictation()
+        dictation.interrupted = { [weak self, weak dictation] error in
+            guard let self, self.dictation === dictation else { return }
+            self.cancel(interruption: error)
+        }
         self.dictation = dictation
         state = .recording
 
@@ -396,12 +400,14 @@ final class Controller {
                 try await dictation.start(locale: locale)
                 // Once the mic is open: played earlier, the sound stutters
                 // while macOS starts the input, and it then means "speak now".
+                guard !Task.isCancelled, self.dictation === dictation else { return }
                 if state == .recording { Feedback.play(.start) }
                 Log.write("listening after \(ms(started.duration(to: .now))) ms")
             } catch {
+                guard !Task.isCancelled, self.dictation === dictation else { return }
                 Log.write("start failed: \(error)")
                 if state == .recording {
-                    await cancelNow(waitForStart: false)
+                    cancel()
                     Overlay.notice(String(localized: "The dictation couldn't start: \(error.localizedDescription)."),
                                    symbol: "exclamationmark.triangle")
                 }
@@ -415,12 +421,12 @@ final class Controller {
         endSession()
         let pressed = ContinuousClock.now
         Task {
-            // ↩︎ during start-up: let the analyzer take the audio buffered
-            // so far, then finish as usual.
-            await starting?.value
+            // Stop capture immediately. Startup shares the finalization deadline.
+            let transcript = await dictation.finish(starting: starting)
+            starting = nil
             // The custom words and the names known on this Mac: the engine ignores them, so they
             // apply here.
-            let polished = TextPolish.apply(await dictation.finish(),
+            let polished = TextPolish.apply(transcript,
                                             rules: TextPolish.rules(from: Vocabulary.load() + KnownNames.names),
                                             isWord: TextPolish.isWord)
             let text = TextPolish.breakingLines(
@@ -465,28 +471,29 @@ final class Controller {
         dictation.paused.toggle()
     }
 
-    private func cancel() {
-        guard state == .recording else { return }
-        Task { await cancelNow() }
-    }
-
-    private func cancelNow(waitForStart: Bool = true) async {
-        let current = dictation
+    private func cancel(interruption: Error? = nil) {
+        guard state == .recording, let current = dictation else { return }
+        state = .finishing
+        starting?.cancel()
+        starting = nil
         // ⎋ never loses what was said: a cancelled dictation with words in it
         // goes to the history (marked, never inserted).
-        let said = current?.live.text.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        if said.split(separator: " ").count >= 3 {
+        let said = current.live.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if interruption != nil ? !said.isEmpty : said.split(separator: " ").count >= 3 {
             History.append(said, app: targetApp?.localizedName, bundle: targetApp?.bundleIdentifier, cancelled: true)
         }
         endSession()
         overlay?.hide()
         overlay = nil
-        state = .finishing
-        if waitForStart { await starting?.value }
-        await current?.cancel()
-        dictation = nil
-        state = .idle
-        Log.write("cancelled")
+        if let interruption {
+            Overlay.notice(interruption.localizedDescription, symbol: "exclamationmark.triangle")
+        }
+        Task {
+            await current.cancel()
+            dictation = nil
+            state = .idle
+            Log.write("cancelled")
+        }
     }
 
     private func endSession() {
