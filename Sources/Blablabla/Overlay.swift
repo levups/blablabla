@@ -364,15 +364,17 @@ private struct Subtitle: View {
 
     var body: some View {
         let width = size.width - 2 * Self.padding
+        let window = SubtitleWindow(text: live.shown, words: live.words)
+        let guessStart = live.guessStart - window.offset
         TimelineView(.animation(minimumInterval: Motion.textInterval, paused: !live.animating)) { timeline in
-            Text(live.shown.replacing("\n", with: " "))
+            Text(window.text)
                 .font(Self.font)
                 .foregroundStyle(.white)
                 .lineLimit(1)
                 .fixedSize()
                 // At rest, every word is shown, whatever the paused timeline's date.
-                .textRenderer(TickerRenderer(words: live.words, date: live.animating ? timeline.date : .distantFuture,
-                                             guessStart: live.guessStart, width: width, plain: Motion.reduced))
+                .textRenderer(TickerRenderer(words: window.words, date: live.animating ? timeline.date : .distantFuture,
+                                             guessStart: guessStart, width: width, plain: Motion.reduced))
                 .frame(width: width, alignment: .leading)
         }
         .frame(width: size.width, height: size.height)
@@ -387,6 +389,27 @@ private struct Subtitle: View {
             visibility.shown = !live.shown.isEmpty
             try? await Task.sleep(for: Self.linger)
             if !Task.isCancelled { visibility.shown = false }
+        }
+    }
+}
+
+/// Bound layout work per frame without shortening the actual transcript.
+struct SubtitleWindow {
+    let text: String
+    let words: [WordReveal.Word]
+    let offset: Int
+
+    init(text: String, words: [WordReveal.Word]) {
+        let tail = text.suffix(512)
+        let skipped = text.utf16.count - tail.utf16.count
+        offset = skipped
+        self.text = String(tail).replacing("\n", with: " ")
+        var start = words.endIndex
+        while start > 0, words[start - 1].range.upperBound > skipped { start -= 1 }
+        self.words = words[start...].map { word in
+            var local = word
+            local.range = max(0, word.range.lowerBound - skipped)..<(word.range.upperBound - skipped)
+            return local
         }
     }
 }

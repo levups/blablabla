@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.2 — 19 December 2026
+
+- **Safer pasting**: if the original app cannot regain focus, the text stays on the clipboard. Back-to-back pastes now restore the original clipboard.
+- **More reliable dictation**: Blablabla retries when the microphone disconnects, limits audio buffering if recognition stalls and keeps interrupted text in History. Switching languages while a model loads no longer marks the wrong model ready.
+- **Less work during long dictations**: subtitles render only the latest part of the text, and custom words and contact names are matched by length and initial.
+- **History** now keeps the latest 2,000 entries even for short dictations. Opening the menu no longer decodes the whole history.
+
 ## 1.9.1 — 8 December 2026
 
 - **A new menu bar icon**: the speech bubble of the app icon, filled, and as large as its neighbours. It no longer takes extra room on either side, especially beside the notch.

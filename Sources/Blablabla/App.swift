@@ -104,7 +104,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
 
         // The dictations themselves live in the history panel, not here.
-        if History.all().contains(where: { $0.cancelled != true }) {
+        if History.latest != nil {
             add(menu, String(localized: "Paste Last Dictation"), #selector(pasteLast), symbol: "doc.on.clipboard")
         }
         // The same panel as the history shortcut: search, then ↩︎ pastes where the cursor was.
@@ -159,7 +159,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Inserts the latest dictation again, in the app that was in front
     /// before the menu opened (a status menu never takes the focus).
     @objc private func pasteLast() {
-        guard let last = History.all().first(where: { $0.cancelled != true }) else { return }
+        guard let last = History.latest else { return }
         Task {
             try? await Task.sleep(for: .milliseconds(150)) // the menu closes first
             if Inserter.insert(last.text) == .leftOnClipboard {
@@ -237,8 +237,9 @@ final class Controller {
         }
         Onboarding.shared.onMicrophoneGranted = { [weak self] in self?.warmUp() }
         SettingsWindow.shared.languageChanged = { [weak self] in
-            SpeechModel.shared.state = .unknown
-            Dictation.forgetFormat()
+            self?.warmingUp?.cancel()
+            self?.warmingUp = nil
+            SpeechModel.shared.reset()
             self?.warmUp()
             // Which names are ordinary words depends on the language's dictionary.
             KnownNames.load()
@@ -312,17 +313,17 @@ final class Controller {
         return historyID != nil
     }
 
-    private var warmingUp = false
+    private var warmingUp: Task<Void, Never>?
 
     /// Loads the speech model (downloading it on first use). Runs again
     /// after a failure, at the next dictation.
     private func warmUp() {
-        guard !warmingUp, !SpeechModel.shared.isReady else { return }
-        warmingUp = true
-        Task {
+        guard warmingUp == nil, !SpeechModel.shared.isReady else { return }
+        warmingUp = Task {
             await Language.resolveDefault()
+            guard !Task.isCancelled else { return }
             await Dictation.preheat(locale: locale)
-            warmingUp = false
+            if !Task.isCancelled { warmingUp = nil }
         }
     }
 
@@ -362,6 +363,10 @@ final class Controller {
         startedAt = started
         targetApp = NSWorkspace.shared.frontmostApplication
         let dictation = Dictation()
+        dictation.interrupted = { [weak self, weak dictation] error in
+            guard let self, self.dictation === dictation else { return }
+            self.cancel(interruption: error)
+        }
         self.dictation = dictation
         state = .recording
 
@@ -395,12 +400,14 @@ final class Controller {
                 try await dictation.start(locale: locale)
                 // Once the mic is open: played earlier, the sound stutters
                 // while macOS starts the input, and it then means "speak now".
+                guard !Task.isCancelled, self.dictation === dictation else { return }
                 if state == .recording { Feedback.play(.start) }
                 Log.write("listening after \(ms(started.duration(to: .now))) ms")
             } catch {
+                guard !Task.isCancelled, self.dictation === dictation else { return }
                 Log.write("start failed: \(error)")
                 if state == .recording {
-                    await cancelNow(waitForStart: false)
+                    cancel()
                     Overlay.notice(String(localized: "The dictation couldn't start: \(error.localizedDescription)."),
                                    symbol: "exclamationmark.triangle")
                 }
@@ -414,12 +421,12 @@ final class Controller {
         endSession()
         let pressed = ContinuousClock.now
         Task {
-            // ↩︎ during start-up: let the analyzer take the audio buffered
-            // so far, then finish as usual.
-            await starting?.value
+            // Stop capture immediately. Startup shares the finalization deadline.
+            let transcript = await dictation.finish(starting: starting)
+            starting = nil
             // The custom words and the names known on this Mac: the engine ignores them, so they
             // apply here.
-            let polished = TextPolish.apply(await dictation.finish(),
+            let polished = TextPolish.apply(transcript,
                                             rules: TextPolish.rules(from: Vocabulary.load() + KnownNames.names),
                                             isWord: TextPolish.isWord)
             let text = TextPolish.breakingLines(
@@ -435,12 +442,18 @@ final class Controller {
                     for _ in 0..<20 where NSWorkspace.shared.frontmostApplication != targetApp {
                         try? await Task.sleep(for: .milliseconds(25))
                     }
-                    Log.write("insert: focus given back to \(targetApp.localizedName ?? "?")")
                 }
-                if Inserter.insert(text) == .leftOnClipboard {
+                let outcome = Inserter.insert(text, canPaste: { [targetApp] in
+                    targetApp != nil && NSWorkspace.shared.frontmostApplication == targetApp
+                })
+                switch outcome {
+                case .targetLost:
+                    Overlay.notice(String(localized: "Text copied: paste it with ⌘V."))
+                case .leftOnClipboard:
                     Overlay.notice(String(localized: "Text copied: paste it with ⌘V. Allow Blablabla in Accessibility to insert directly."))
+                case .pasted:
+                    Feedback.play(.inserted)
                 }
-                Feedback.play(.inserted)
                 History.append(text, app: targetApp?.localizedName, bundle: targetApp?.bundleIdentifier,
                                seconds: startedAt.map {
                                    seconds($0.duration(to: pressed) - dictation.pausedTime(until: pressed))
@@ -458,28 +471,29 @@ final class Controller {
         dictation.paused.toggle()
     }
 
-    private func cancel() {
-        guard state == .recording else { return }
-        Task { await cancelNow() }
-    }
-
-    private func cancelNow(waitForStart: Bool = true) async {
-        let current = dictation
+    private func cancel(interruption: Error? = nil) {
+        guard state == .recording, let current = dictation else { return }
+        state = .finishing
+        starting?.cancel()
+        starting = nil
         // ⎋ never loses what was said: a cancelled dictation with words in it
         // goes to the history (marked, never inserted).
-        let said = current?.live.text.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        if said.split(separator: " ").count >= 3 {
+        let said = current.live.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if interruption != nil ? !said.isEmpty : said.split(separator: " ").count >= 3 {
             History.append(said, app: targetApp?.localizedName, bundle: targetApp?.bundleIdentifier, cancelled: true)
         }
         endSession()
         overlay?.hide()
         overlay = nil
-        state = .finishing
-        if waitForStart { await starting?.value }
-        await current?.cancel()
-        dictation = nil
-        state = .idle
-        Log.write("cancelled")
+        if let interruption {
+            Overlay.notice(interruption.localizedDescription, symbol: "exclamationmark.triangle")
+        }
+        Task {
+            await current.cancel()
+            dictation = nil
+            state = .idle
+            Log.write("cancelled")
+        }
     }
 
     private func endSession() {

@@ -187,6 +187,16 @@ final class Dictation {
     private var tasks: [Task<Void, Never>] = []
     private var results: Task<Void, Never>?
     private var feeder: Feeder?
+    private var stopped = false
+    private var recovery: Task<Void, Never>?
+    var interrupted: ((Error) -> Void)?
+
+    private func interrupt(_ error: Error) {
+        guard !stopped else { return }
+        Log.write("audio interrupted: \(error)")
+        stopMic()
+        interrupted?(error)
+    }
     /// Shared by every feeder of this dictation (a device change makes a
     /// new one), and settable before the first exists.
     private let pausedFlag = PauseFlag()
@@ -243,25 +253,31 @@ final class Dictation {
         sharedEngine.prepare()
         Log.write("preheat: audio engine ready in \(Int(clock.duration(to: .now) / .milliseconds(1))) ms")
         let model = SpeechModel.shared
+        let generation = model.generation
         model.state = .preparing
         let transcriber = makeTranscriber(locale)
         do {
             if let request = try await AssetInventory.assetInstallationRequest(supporting: [transcriber]) {
                 Log.write("downloading speech assets for \(locale.identifier)")
-                model.state = .downloading(request.progress)
+                try Task.checkCancellation()
+                model.publish(.downloading(request.progress), for: generation)
                 try await request.downloadAndInstall()
             }
+            try Task.checkCancellation()
             let analyzer = SpeechAnalyzer(modules: [transcriber], options: analyzerOptions)
             if let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]) {
-                analyzerFormat = format
+                try Task.checkCancellation()
+                if generation == model.generation { analyzerFormat = format }
                 try await analyzer.prepareToAnalyze(in: format)
             }
             await analyzer.cancelAndFinishNow()
-            model.state = .ready
+            try Task.checkCancellation()
+            model.publish(.ready, for: generation)
             Log.write("preheat: speech model ready after \(Int(clock.duration(to: .now) / .milliseconds(1))) ms")
         } catch {
+            guard !Task.isCancelled else { return }
             Log.write("preheat failed: \(error)")
-            model.state = .failed(error.localizedDescription)
+            model.publish(.failed(error.localizedDescription), for: generation)
         }
     }
 
@@ -275,12 +291,20 @@ final class Dictation {
     /// Opens the microphone first, so the bars move at once and no word
     /// is lost, then sets the analyzer up; audio waits in the stream meanwhile.
     func start(locale: Locale) async throws {
+        let watchdog = Task { [weak self] in
+            try await Task.sleep(for: .seconds(5))
+            self?.interrupt(POSIXError(.ETIMEDOUT))
+        }
+        defer { watchdog.cancel() }
         let clock = ContinuousClock.now
         func step(_ name: String) { Log.write("start: \(name) at \(Int(clock.duration(to: .now) / .milliseconds(1))) ms") }
 
         let transcriber = Self.makeTranscriber(locale)
         guard let format = await Self.format(for: transcriber) else { throw DictationError.noFormat }
-        let (stream, continuation) = AsyncStream<AnalyzerInput>.makeStream()
+        // A cancelled format lookup must never reopen the shared engine.
+        try Task.checkCancellation()
+        guard !stopped else { throw CancellationError() }
+        let (stream, continuation) = Self.audioStream(of: AnalyzerInput.self)
         input = continuation
         let (levelStream, levelContinuation) = AsyncStream<Float>.makeStream(bufferingPolicy: .bufferingNewest(64))
         levels = levelContinuation
@@ -296,13 +320,14 @@ final class Dictation {
         // No custom words here: SpeechTranscriber ignores `AnalysisContext.contextualStrings`
         // (measured, #15). `TextPolish` applies them to the text instead.
 
-        results = Task {
+        results = Task { [weak self] in
             do {
                 for try await result in transcriber.results {
                     live.receive(String(result.text.characters), isFinal: result.isFinal)
                 }
             } catch {
                 Log.write("results ended: \(error)")
+                self?.interrupt(error)
             }
         }
         try await analyzer.start(inputSequence: stream)
@@ -311,8 +336,10 @@ final class Dictation {
 
     private static func format(for transcriber: SpeechTranscriber) async -> AVAudioFormat? {
         if let analyzerFormat { return analyzerFormat }
-        analyzerFormat = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber])
-        return analyzerFormat
+        let generation = SpeechModel.shared.generation
+        let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber])
+        if generation == SpeechModel.shared.generation { analyzerFormat = format }
+        return format
     }
 
     /// The analyzer format, kept so the microphone can be reopened on
@@ -357,7 +384,9 @@ final class Dictation {
         let micFormat = Self.tapFormat(of: node)
         guard micFormat.sampleRate > 0, micFormat.channelCount > 0 else { throw DictationError.noMicrophone }
         earlierBuffers = deliveredBuffers
-        let feeder = Feeder(from: micFormat, to: format, into: input, levels: levels, paused: pausedFlag)
+        let feeder = Feeder(from: micFormat, to: format, into: input, levels: levels, paused: pausedFlag) { [weak self] in
+            self?.interrupt(POSIXError(.ETIMEDOUT))
+        }
         self.feeder = feeder
         let bufferSize = AVAudioFrameCount(micFormat.sampleRate / 10) // 100 ms, the new tap's minimum
         try node.installThrowingTap(onBus: 0, bufferSize: bufferSize, format: micFormat, block: feeder.tap)
@@ -384,32 +413,58 @@ final class Dictation {
                              channels: hardware.channelCount) ?? hardware
     }
 
+    // About five seconds at the tap's 100 ms cadence. Never silently skip
+    // a section of speech if the analyzer stops consuming its input.
+    static func audioStream<Element>(of type: Element.Type) -> (AsyncStream<Element>, AsyncStream<Element>.Continuation) {
+        AsyncStream.makeStream(bufferingPolicy: .bufferingOldest(50))
+    }
+
+    static func retryInput(delays: [Duration] = [.milliseconds(150), .milliseconds(400), .seconds(1)],
+                           open: () throws -> Void) async throws {
+        for delay in delays {
+            try Task.checkCancellation()
+            do { return try open() } catch {
+                try await Task.sleep(for: delay)
+            }
+        }
+        try Task.checkCancellation()
+        try open()
+    }
+
     private func reopenMic() {
-        guard let format, let input, let levels else { return }
+        guard !stopped, recovery == nil, let format, let input, let levels else { return }
         Log.write("audio input changed: reopening the microphone")
-        engine.inputNode.removeTap(onBus: 0)
-        engine.stop()
-        do {
-            try startMic(format: format, input: input, levels: levels)
-        } catch {
-            Log.write("microphone reopen failed: \(error)")
+        recovery = Task {
+            defer { recovery = nil }
+            do {
+                try await Self.retryInput {
+                    engine.inputNode.removeTap(onBus: 0)
+                    engine.stop()
+                    try startMic(format: format, input: input, levels: levels)
+                }
+            } catch {
+                if !Task.isCancelled { interrupt(DictationError.noMicrophone) }
+            }
         }
     }
 
     /// Stops listening and returns the full text once the engine has
     /// finalised everything it heard. Never waits more than `limit`: past
     /// it, whatever text is already final is returned.
-    func finish(limit: Duration = .seconds(2)) async -> String {
+    func finish(starting: Task<Void, Never>?, limit: Duration = .seconds(2)) async -> String {
+        stopMic()
         // Under 300 ms of audio there is nothing to transcribe, and the
         // analyzer may never finalise an almost empty stream.
         if deliveredBuffers < 3 {
+            starting?.cancel()
             await cancel()
             return ""
         }
-        stopMic()
         let analyzer = self.analyzer
         let results = self.results
-        let done = await firstOf(limit) {
+        let done = await Self.firstOf(limit) {
+            await starting?.value
+            guard !Task.isCancelled else { return }
             do {
                 try await analyzer?.finalizeAndFinishThroughEndOfInput()
             } catch {
@@ -418,6 +473,7 @@ final class Dictation {
             await results?.value
         }
         if !done {
+            starting?.cancel()
             Log.write("finalize timed out after \(limit)")
             results?.cancel()
             Task { await analyzer?.cancelAndFinishNow() }
@@ -429,20 +485,27 @@ final class Dictation {
         stopMic()
         results?.cancel()
         let analyzer = self.analyzer
-        _ = await firstOf(.seconds(1)) { await analyzer?.cancelAndFinishNow() }
+        _ = await Self.firstOf(.seconds(1)) { await analyzer?.cancelAndFinishNow() }
     }
 
     /// Runs `work`, returning true if it finished within `limit`.
     /// Both tasks run on the main actor, so `Race` needs no lock.
-    private func firstOf(_ limit: Duration, _ work: @escaping () async -> Void) async -> Bool {
+    static func firstOf(_ limit: Duration, _ work: @escaping () async -> Void) async -> Bool {
         await withCheckedContinuation { continuation in
             let race = Race(continuation)
-            Task { await work(); race.finish(true) }
-            Task { try? await Task.sleep(for: limit); race.finish(false) }
+            let worker = Task { await work(); race.finish(true) }
+            Task {
+                try? await Task.sleep(for: limit)
+                worker.cancel()
+                race.finish(false)
+            }
         }
     }
 
     private func stopMic() {
+        guard !stopped else { return }
+        stopped = true
+        recovery?.cancel()
         if let deviceObserver { NotificationCenter.default.removeObserver(deviceObserver) }
         deviceObserver = nil
         if feeder != nil { Log.write("mic delivered \(deliveredBuffers) buffers") }
@@ -494,6 +557,18 @@ final class SpeechModel {
     }
 
     var state = State.unknown
+    private(set) var generation = 0
+
+    func reset() {
+        generation += 1
+        state = .unknown
+        Dictation.forgetFormat()
+    }
+
+    func publish(_ value: State, for generation: Int) {
+        guard generation == self.generation else { return }
+        state = value
+    }
 
     var isReady: Bool {
         if case .ready = state { true } else { false }
@@ -526,13 +601,17 @@ nonisolated final class Feeder: @unchecked Sendable {
     private let input: AsyncStream<AnalyzerInput>.Continuation
     private let levels: AsyncStream<Float>.Continuation
     private let reported = Atomic<Bool>(false)
+    private let overflow: @MainActor @Sendable () -> Void
+    private let overloaded = Atomic<Bool>(false)
     private let paused: PauseFlag
     /// Buffers passed on to the analyzer (not those dropped while paused).
     let buffers = Atomic<Int>(0)
 
     init(from source: AVAudioFormat, to target: AVAudioFormat,
          into input: AsyncStream<AnalyzerInput>.Continuation,
-         levels: AsyncStream<Float>.Continuation, paused: PauseFlag) {
+         levels: AsyncStream<Float>.Continuation, paused: PauseFlag,
+         overflow: @escaping @MainActor @Sendable () -> Void = {}) {
+        self.overflow = overflow
         self.paused = paused
         // An interface with 4 inputs (2 microphones and a loopback, say) has no
         // standard layout: AVAudioConverter can't take it down to the analyzer's
@@ -606,9 +685,16 @@ nonisolated final class Feeder: @unchecked Sendable {
         }
     }
 
+    private func submit(_ buffer: AVAudioPCMBuffer) {
+        if case .dropped = input.yield(AnalyzerInput(buffer: buffer)),
+           !overloaded.exchange(true, ordering: .relaxed) {
+            Task { @MainActor [overflow] in overflow() }
+        }
+    }
+
     private func feed(_ buffer: AVAudioPCMBuffer) {
         guard let converter else {
-            input.yield(AnalyzerInput(buffer: buffer))
+            submit(buffer)
             return
         }
         let ratio = target.sampleRate / buffer.format.sampleRate
@@ -629,7 +715,7 @@ nonisolated final class Feeder: @unchecked Sendable {
             // Once per dictation: the text would come out empty with no clue why.
             if !reported.exchange(true, ordering: .relaxed) { Task { @MainActor in Log.write("audio: conversion failed: \(error)") } }
         } else if out.frameLength > 0 {
-            input.yield(AnalyzerInput(buffer: out))
+            submit(out)
         }
     }
 }
