@@ -131,14 +131,25 @@ enum TextPolish {
         // Folded once, not once per term: with every contact's name there may be hundreds.
         let foldedTokens = tokens.map { fold($0.text) }
         // Longest terms first, so "Claude Code" wins over "Claude".
-        let sorted = terms.sorted { $0.split(separator: " ").count > $1.split(separator: " ").count }
+        let sorted = terms.map { ($0, $0.split(separator: " ").count) }.sorted { $0.1 > $1.1 }
+        // Index possible spans once per length, retaining the original match order.
+        var indexedLength = 0
+        var starts: [Character: [Int]] = [:]
         var edits: [(Range<String.Index>, String)] = []
         var used = Set<Int>()
-        for term in sorted {
-            let words = term.split(separator: " ").count
+        for (term, words) in sorted {
             let folded = fold(term)
-            guard words > 0, !folded.isEmpty, tokens.count >= words else { continue }
-            for start in 0...(tokens.count - words) {
+            guard words > 0, let initial = folded.first, tokens.count >= words else { continue }
+            if words != indexedLength {
+                indexedLength = words
+                starts.removeAll(keepingCapacity: true)
+                for start in 0...(tokens.count - words) {
+                    if let first = foldedTokens[start..<(start + words)].first(where: { !$0.isEmpty })?.first {
+                        starts[first, default: []].append(start)
+                    }
+                }
+            }
+            for start in starts[initial] ?? [] {
                 let span = start..<(start + words)
                 guard span.allSatisfy({ !used.contains($0) }) else { continue }
                 let candidate = span.map { foldedTokens[$0] }.joined()
