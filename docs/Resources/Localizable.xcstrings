@@ -1,0 +1,386 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Blablabla · Free voice dictation for Mac": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blablabla · Dictée vocale gratuite pour Mac"
+          }
+        }
+      }
+    },
+    "Dictate directly into your Mac apps. On-device transcription, no account, no subscription.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dicte directement dans tes apps Mac. Transcription locale, sans compte ni abonnement."
+          }
+        }
+      }
+    },
+    "Free · Open source · Mac": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gratuit · Open source · Mac"
+          }
+        }
+      }
+    },
+    "Speak.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parle."
+          }
+        }
+      }
+    },
+    "It’s written.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C’est écrit."
+          }
+        }
+      }
+    },
+    "Dictate into the app you’re using. Your Mac turns speech into text locally. No account, no subscription.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dicte dans l’app que tu utilises. Ton Mac transcrit ta voix en local, sans compte ni abonnement."
+          }
+        }
+      }
+    },
+    "Download for Mac ↓": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Télécharger pour Mac ↓"
+          }
+        }
+      }
+    },
+    "Apple silicon · macOS 27+ · ZIP": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puce Apple · macOS 27 ou ultérieur · ZIP"
+          }
+        }
+      }
+    },
+    "First launch: how to open the app": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Première ouverture : mode d’emploi"
+          }
+        }
+      }
+    },
+    "Animated example: dictate a message and insert it without sending": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exemple animé : dicter un message et l’insérer sans l’envoyer"
+          }
+        }
+      }
+    },
+    "Animated demo · 15 seconds · No sound": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Démo animée · 15 secondes · Sans son"
+          }
+        }
+      }
+    },
+    "⌃ ⇧ Space": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌃ ⇧ Espace"
+          }
+        }
+      }
+    },
+    "Start talking": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commence à dicter"
+          }
+        }
+      }
+    },
+    "Press once to start, or hold and release to insert.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appuie une fois pour commencer, ou maintiens le raccourci et relâche pour insérer le texte."
+          }
+        }
+      }
+    },
+    "Insert, never send": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insère sans envoyer"
+          }
+        }
+      }
+    },
+    "Return puts the text at your cursor. You decide when to send it.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La touche Retour insère le texte à l’endroit du curseur. À toi de décider quand l’envoyer."
+          }
+        }
+      }
+    },
+    "Esc": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Échap"
+          }
+        }
+      }
+    },
+    "Change your mind": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change d’avis"
+          }
+        }
+      }
+    },
+    "Cancel without inserting. Three words or more? Find them in History.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annule sans insérer de texte. Tu as dicté au moins trois mots ? Retrouve-les dans l’historique."
+          }
+        }
+      }
+    },
+    "⌃ ⌥ ⇧ Space": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⌃ ⌥ ⇧ Espace"
+          }
+        }
+      }
+    },
+    "Find that sentence again.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retrouve cette phrase."
+          }
+        }
+      }
+    },
+    "Search your last 2,000 dictations. Press Return to paste one into your current app, or ⌘↩︎ to copy it.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche parmi tes 2 000 dernières dictées. Appuie sur Retour pour en coller une dans l’app active, ou sur ⌘↩︎ pour la copier."
+          }
+        }
+      }
+    },
+    "History stores text on your Mac, not recordings. Delete a single entry or clear everything.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’historique conserve le texte sur ton Mac, pas l’audio. Tu peux supprimer une dictée ou tout effacer."
+          }
+        }
+      }
+    },
+    "History with a search field and five sample dictations": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Historique avec un champ de recherche et cinq exemples de dictées"
+          }
+        }
+      }
+    },
+    "Cancel, pause and insert controls": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boutons pour annuler, mettre en pause et insérer"
+          }
+        }
+      }
+    },
+    "Take a breath.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reprends ton souffle."
+          }
+        }
+      }
+    },
+    "Hover over the waveform to reveal the controls, then click Pause. Click Resume to continue without leaving your draft.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Survole la forme d’onde pour afficher les commandes, puis clique sur Pause. Clique sur Reprendre pour continuer sans quitter ton brouillon."
+          }
+        }
+      }
+    },
+    "Custom words": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mots personnalisés"
+          }
+        }
+      }
+    },
+    "Get names right.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Des noms bien écrits."
+          }
+        }
+      }
+    },
+    "Teach Blablabla your team’s vocabulary. Add a replacement like “git hub” → “GitHub” for mistakes you keep seeing.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apprends à Blablabla le vocabulaire de ton équipe. Pour une erreur qui revient souvent, ajoute un remplacement comme « git hub » → « GitHub »."
+          }
+        }
+      }
+    },
+    "Apple silicon · macOS 27+": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puce Apple · macOS 27 ou ultérieur"
+          }
+        }
+      }
+    },
+    "Install without Terminal": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installer sans Terminal"
+          }
+        }
+      }
+    },
+    "Download Blablabla.zip": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Télécharge Blablabla.zip"
+          }
+        }
+      }
+    },
+    ", unzip it, move Blablabla to Applications and open it.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ", décompresse l’archive, déplace Blablabla dans Applications et ouvre l’app."
+          }
+        }
+      }
+    },
+    "Blablabla is signed but not notarized by Apple. If macOS blocks it for this reason, only proceed if you trust the download. In System Settings → Privacy & Security, choose Open Anyway for Blablabla.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blablabla est signée mais pas notariée par Apple. Si macOS la bloque pour cette raison, continue uniquement si tu as confiance dans la source du téléchargement. Dans Réglages Système → Confidentialité et sécurité, choisis Ouvrir quand même pour Blablabla."
+          }
+        }
+      }
+    },
+    "Allow microphone access for dictation and Accessibility for automatic insertion. macOS may download a language model on first use.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autorise l’accès au micro pour dicter et accorde l’autorisation d’accessibilité pour l’insertion automatique. À la première utilisation, macOS peut télécharger un modèle de langue."
+          }
+        }
+      }
+    },
+    "Terminal installation and source code": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installation via Terminal et code source"
+          }
+        }
+      }
+    },
+    "Release notes": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notes de version"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
