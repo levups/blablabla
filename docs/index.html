@@ -1,353 +1,74 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Blablabla · Voice dictation for the Mac</title>
-<meta name="description" content="Fast, lightweight voice dictation for the Mac, transcribed on device by the macOS 27 engine.">
-<link rel="icon" href="icon.png">
-<link rel="canonical" href="https://levups.github.io/blablabla/">
-<meta property="og:title" content="Blablabla: voice dictation for the Mac">
-<meta property="og:description" content="Fast, lightweight voice dictation for the Mac, transcribed on device by the macOS 27 engine. Nothing leaves the Mac.">
-<meta property="og:type" content="website">
-<meta property="og:url" content="https://levups.github.io/blablabla/">
-<meta property="og:site_name" content="Level UP Solutions">
-<meta property="og:image" content="https://levups.github.io/blablabla/og.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Blablabla: fast, light voice dictation for the Mac, transcribed on device.">
-<meta name="twitter:card" content="summary_large_image">
-<style>
-  :root {
-    --violet: #787df0;
-    --pink: #9e88e6;
-    --coral: #db94c7;
-    --gradient: linear-gradient(90deg, var(--violet), var(--pink), var(--coral));
-    --bg: #f6f4fb;
-    --text: #17151f;
-    --muted: #6a6676;
-    --glass: rgba(255, 255, 255, 0.55);
-    --glass-edge: rgba(255, 255, 255, 0.8);
-    --shadow: 0 20px 60px rgba(60, 40, 120, 0.15);
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #0d0b14;
-      --text: #f3f1f8;
-      --muted: #a29eb0;
-      --glass: rgba(40, 34, 60, 0.45);
-      --glass-edge: rgba(255, 255, 255, 0.14);
-      --shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
-    }
-  }
-  * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; }
-  body {
-    margin: 0;
-    font: 17px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
-    color: var(--text);
-    background: var(--bg);
-    overflow-x: hidden;
-  }
-  /* Soft coloured blobs drifting behind the glass. */
-  .aurora { position: fixed; inset: 0; z-index: -1; overflow: hidden; }
-  .aurora span {
-    position: absolute; width: 60vmax; height: 60vmax; border-radius: 50%;
-    filter: blur(90px); opacity: .25; animation: drift 24s ease-in-out infinite alternate;
-  }
-  .aurora span:nth-child(1) { background: var(--violet); top: -25vmax; left: -15vmax; }
-  .aurora span:nth-child(2) { background: var(--pink); top: 10vmax; right: -25vmax; animation-delay: -8s; }
-  .aurora span:nth-child(3) { background: var(--coral); bottom: -30vmax; left: 15vmax; animation-delay: -16s; }
-  @keyframes drift { to { transform: translate(8vmax, 6vmax) scale(1.15); } }
-
-  main { max-width: 980px; margin: 0 auto; padding: 0 16px 80px; }
-  .glass {
-    background: var(--glass);
-    border: 1px solid var(--glass-edge);
-    box-shadow: var(--shadow);
-    backdrop-filter: blur(28px) saturate(1.6);
-    -webkit-backdrop-filter: blur(28px) saturate(1.6);
-  }
-
-  header { text-align: center; padding: 88px 0 40px; }
-  header img { width: 112px; height: 112px; filter: drop-shadow(0 14px 30px rgba(120, 125, 240, .3)); }
-  h1 { font-size: clamp(44px, 9vw, 76px); letter-spacing: -0.035em; line-height: 1.02; margin: 18px 0 14px; }
-  h1 em { font-style: normal; background: var(--gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .lede { font-size: clamp(18px, 2.6vw, 22px); color: var(--muted); max-width: 620px; margin: 0 auto; }
-
-  /* The pill, as in the app. */
-  .stage { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 48px 0 18px; }
-  /* The live text as a subtitle above the pill: one line, white on a dark
-     plate, words arriving on the right and fading out on the left. */
-  .subtitle {
-    width: min(560px, 100%); height: 44px; border-radius: 14px; overflow: hidden;
-    background: rgba(0, 0, 0, .78); border: .5px solid rgba(255, 255, 255, .12); color: #fff;
-  }
-  .subtitle .line {
-    height: 100%; display: flex; align-items: center; padding: 0 20px; overflow: hidden;
-    -webkit-mask-image: linear-gradient(to right, transparent, #000 20px);
-    mask-image: linear-gradient(to right, transparent, #000 20px);
-  }
-  /* Dark glass, as in the app, whatever the page behind. */
-  .pill.glass { background: rgba(14, 14, 18, .82); }
-  .pill {
-    position: relative; display: flex; align-items: center; justify-content: center;
-    padding: 8px 22px; border-radius: 999px;
-    animation: open .9s cubic-bezier(.16, 1, .3, 1) both;
-  }
-  .pill::before {
-    content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1.5px;
-    background: conic-gradient(from var(--angle, 0deg), var(--violet), var(--pink), var(--coral), var(--violet));
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor; mask-composite: exclude;
-    animation: spin 8s linear infinite;
-  }
-  @property --angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
-  @keyframes spin { to { --angle: 360deg; } }
-  @keyframes open { from { clip-path: inset(0 calc(50% - 30px) round 999px); opacity: 0; } }
-  canvas { width: 240px; height: 48px; flex: none; }
-  .typed { font-weight: 500; font-size: 17px; white-space: nowrap; flex: none; transition: transform .15s ease-out; }
-  .typed .volatile { color: rgba(255, 255, 255, .6); }
-  .caret { display: inline-block; width: 2px; height: 1.1em; vertical-align: -3px; background: var(--pink); animation: blink 1s steps(1) infinite; }
-  @keyframes blink { 50% { opacity: 0; } }
-  .keys { text-align: center; color: var(--muted); font-size: 15px; }
-  kbd {
-    font: 600 14px -apple-system, system-ui, sans-serif; padding: 3px 9px; border-radius: 8px;
-    background: var(--glass); border: 1px solid var(--glass-edge); box-shadow: 0 2px 0 rgba(0,0,0,.08);
-  }
-
-  .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin: 34px 0 0; }
-  .button {
-    display: inline-flex; align-items: center; gap: 8px; padding: 13px 24px; border-radius: 999px;
-    font-weight: 600; text-decoration: none; color: var(--text);
-  }
-  .button.primary { background: var(--gradient); color: #fff; border: 0; box-shadow: 0 12px 30px rgba(120, 125, 240, .3); }
-  .button:hover { transform: translateY(-1px); }
-  .button { transition: transform .2s; }
-
-  section { margin-top: 96px; }
-  h2 { font-size: clamp(30px, 5vw, 42px); letter-spacing: -0.025em; text-align: center; margin: 0 0 12px; }
-  .sub { text-align: center; color: var(--muted); max-width: 640px; margin: 0 auto 36px; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
-  .card { border-radius: 26px; padding: 26px; }
-  .card h3 { margin: 10px 0 6px; font-size: 19px; letter-spacing: -0.01em; }
-  .card p { margin: 0; color: var(--muted); font-size: 15.5px; }
-  .icon { font-size: 28px; }
-  .big {
-    font-size: 40px; font-weight: 700; letter-spacing: -0.03em;
-    background: var(--gradient); -webkit-background-clip: text; background-clip: text; color: transparent;
-  }
-  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  .compare .card p { font-size: 17px; color: var(--text); }
-  .compare .bad { text-decoration: line-through; text-decoration-color: var(--coral); color: var(--muted); }
-  @media (max-width: 640px) { .compare { grid-template-columns: 1fr; } canvas { width: 200px; height: 40px; } }
-
-  ol.steps { counter-reset: step; list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
-  ol.steps li { counter-increment: step; border-radius: 20px; padding: 18px 22px 18px 66px; position: relative; }
-  ol.steps li::before {
-    content: counter(step); position: absolute; left: 20px; top: 16px; width: 30px; height: 30px; border-radius: 50%;
-    display: grid; place-items: center; font-weight: 700; color: #fff; background: var(--gradient);
-  }
-  pre { margin: 10px 0 0; padding: 12px 14px; border-radius: 12px; background: rgba(0,0,0,.06); overflow-x: auto; font-size: 14px; }
-  @media (prefers-color-scheme: dark) { pre { background: rgba(255,255,255,.07); } }
-  code { font: 14px ui-monospace, "SF Mono", Menlo, monospace; }
-  /* The install command, with a button to copy it in one click. */
-  .command { position: relative; }
-  .command pre { padding-right: 52px; }
-  .copy {
-    position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
-    display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 9px;
-    background: transparent; color: var(--muted); cursor: pointer;
-  }
-  .copy:hover { background: rgba(0,0,0,.08); color: inherit; }
-  @media (prefers-color-scheme: dark) { .copy:hover { background: rgba(255,255,255,.12); } }
-  .copy:focus-visible { outline: 2px solid #9e88e6; outline-offset: 1px; }
-  .copy svg { width: 18px; height: 18px; }
-  .copy .done, .copy.copied .idle { display: none; }
-  .copy.copied .done { display: block; color: #34c759; }
-
-  footer { text-align: center; color: var(--muted); font-size: 14px; margin-top: 96px; }
-  footer a { color: inherit; }
-
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before { animation: none !important; transition: none !important; }
-  }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blablabla · Free voice dictation for Mac</title>
+  <meta name="description" content="Dictate directly into your Mac apps. On-device transcription, no account, no subscription.">
+  <link rel="icon" href="icon.png">
+  <link rel="canonical" href="https://levups.github.io/blablabla/">
+  <link rel="alternate" hreflang="en" href="https://levups.github.io/blablabla/">
+  <link rel="alternate" hreflang="fr" href="https://levups.github.io/blablabla/fr/">
+  <meta property="og:title" content="Blablabla · Free voice dictation for Mac">
+  <meta property="og:description" content="Dictate directly into your Mac apps. On-device transcription, no account, no subscription.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://levups.github.io/blablabla/">
+  <meta property="og:image" content="https://levups.github.io/blablabla/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="site.css">
 </head>
 <body>
-<div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
-<main>
   <header>
-    <img src="icon.png" alt="" width="112" height="112">
-    <h1>Speak.<br><em>It's written.</em></h1>
-    <p class="lede">Blablabla, voice dictation for the Mac. Fast, light, and entirely on your Mac thanks to the macOS 27 speech recognition engine.</p>
-
-    <div class="stage">
-      <div class="subtitle" aria-hidden="true"><div class="line"><div class="typed" id="typed"></div></div></div>
-      <div class="pill glass" role="img" aria-label="Blablabla's dictation pill">
-        <canvas id="wave" width="480" height="96"></canvas>
-      </div>
-    </div>
-    <p class="keys"><kbd>⌃⇧ Space</kbd> to dictate · <kbd>↩︎</kbd> inserts · <kbd>⎋</kbd> cancels</p>
-
-    <div class="cta">
-      <a class="button primary" href="#install">Install Blablabla</a>
-      <a class="button glass" href="https://github.com/levups/blablabla">Source code on GitHub</a>
-    </div>
+    <strong><img src="icon.png" alt="" width="50" height="50">Blablabla</strong>
+    <nav><a href="https://github.com/levups/blablabla">GitHub</a>
+      <a href="fr/" lang="fr" hreflang="fr">Français</a></nav>
   </header>
-
-  <section>
-    <h2>Light, because the model is already there</h2>
-    <p class="sub">Blablabla ships no speech recognition model. It uses the one in macOS 27, already on your Mac and shared with the system.</p>
-    <div class="grid">
-      <div class="card glass"><div class="big">1.4 MB</div><h3>The whole app</h3><p>Under 500 KB to download, about 16 MB of memory at rest, no dependencies. Apps that bundle Whisper or Parakeet weigh hundreds of MB.</p></div>
-      <div class="card glass"><div class="big">~60 ms</div><h3>From ↩︎ to text</h3><p>The final text is ready almost instantly, and the microphone opens in 40 ms.</p></div>
-      <div class="card glass"><div class="big">100%</div><h3>On your Mac</h3><p>Neither your voice nor your text leaves the Mac. No account, no subscription, just an anonymous update check you can turn off.</p></div>
-    </div>
-  </section>
-
-  <section>
-    <h2>A very good model</h2>
-    <p class="sub">The same sentence full of jargon, dictated in French in a trial. Here is how each dictation wrote the technical words. One trial, not a benchmark.</p>
-    <div class="compare">
-      <div class="card glass"><h3>macOS dictation</h3><p class="bad">poêle Quest · GT · commis</p></div>
-      <div class="card glass"><h3>Blablabla</h3><p>poule request · GitHub · commit · meeting</p></div>
-    </div>
-    <p class="sub" style="margin-top:20px">Jargon that still resists, like "pull request", goes into your custom words.</p>
-  </section>
-
-  <section>
-    <h2>Made to stay out of the way</h2>
-    <p class="sub">A shortcut, a pill, and your text lands where you were writing.</p>
-    <div class="grid">
-      <div class="card glass"><div class="icon">✨</div><h3>Liquid Glass pill</h3><p>A waveform follows your voice at the bottom of the screen, without ever taking the focus.</p></div>
-      <div class="card glass"><div class="icon">↩︎</div><h3>Inserts, never sends</h3><p>↩︎ pastes the text without submitting the form or sending the message. ⎋ cancels.</p></div>
-      <div class="card glass"><div class="icon">🎙️</div><h3>Press or walkie-talkie</h3><p>Press to dictate, or hold the shortcut down and release it to insert.</p></div>
-      <div class="card glass"><div class="icon">🕘</div><h3>History</h3><p>Your dictations, as text only. ⌃⌥⇧ Space to find one from the keyboard and paste it.</p></div>
-      <div class="card glass"><div class="icon">📖</div><h3>Custom words</h3><p>Names, jargon, acronyms: add them, and the dictation gets them right.</p></div>
-      <div class="card glass"><div class="icon">⌨️</div><h3>Your shortcut</h3><p>Pick the key combination that suits you in Settings.</p></div>
-      <div class="card glass"><div class="icon">🎧</div><h3>Switch microphones</h3><p>AirPods connecting mid-sentence: the dictation carries on with the new microphone.</p></div>
-      <div class="card glass"><div class="icon">🌍</div><h3>Your language</h3><p>Dictation in your Mac's language, or any other macOS transcribes on device. The app speaks every language macOS offers.</p></div>
-      <div class="card glass"><div class="icon">🔄</div><h3>Updates</h3><p>Blablabla flags new versions and installs them without asking for the permissions again.</p></div>
-      <div class="card glass"><div class="icon">🚀</div><h3>Always there</h3><p>Opens at login, quiet in the menu bar, ready for the shortcut.</p></div>
-    </div>
-  </section>
-
-  <section>
-    <h2 id="install">Install it</h2>
-    <p class="sub">You need an Apple silicon Mac running macOS 27. One command in Terminal:</p>
-    <ol class="steps">
-      <li class="glass">Open Terminal and paste:<div class="command"><pre><code id="install-command">curl -fsSL https://raw.githubusercontent.com/levups/blablabla/main/scripts/install.sh | sh</code></pre><button class="copy" type="button" aria-label="Copy the command" title="Copy the command"><svg class="idle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/></svg><svg class="done" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button></div>The script checks the archive and its signature, installs Blablabla in Applications and opens it. Run it again to update.</li>
-      <li class="glass">On first launch, allow the microphone and Accessibility: the app guides you to the right settings. macOS also downloads the dictation model for your language if it doesn't have it yet.</li>
-      <li class="glass">Dictate with <kbd>⌃⇧ Space</kbd>, insert with <kbd>↩︎</kbd>.</li>
-    </ol>
-    <p class="sub" style="margin-top:20px">Or <a href="https://github.com/levups/blablabla/releases/latest">download Blablabla.zip</a> (not notarized by Apple: on first launch, System Settings › Privacy &amp; Security › "Open Anyway"), or <a href="https://github.com/levups/blablabla#build">build it</a>.</p>
-  </section>
-
-  <footer>
-    <p>Free software (MIT), written in Swift 6 and SwiftUI. By <a href="https://levups.com">Level UP Solutions</a>.</p>
-  </footer>
-</main>
-
-<script>
-  // Copies the install command; the icon turns into a check for a moment.
-  document.querySelectorAll(".copy").forEach(button => {
-    button.addEventListener("click", async () => {
-      const text = document.getElementById("install-command").textContent;
-      try {
-        await navigator.clipboard.writeText(text);
-      } catch {
-        // No clipboard access: select the command so ⌘C works.
-        getSelection().selectAllChildren(document.getElementById("install-command"));
-        return;
-      }
-      button.classList.add("copied");
-      button.setAttribute("aria-label", "Copied");
-      button.title = "Copied";
-      clearTimeout(button.timer);
-      button.timer = setTimeout(() => {
-        button.classList.remove("copied");
-        button.setAttribute("aria-label", "Copy the command");
-        button.title = "Copy the command";
-      }, 1600);
-    });
-  });
-
-  // The pill's waveform: mirrored bars scrolling right to left, voice-like bursts.
-  const canvas = document.getElementById("wave");
-  const ctx = canvas.getContext("2d");
-  const count = 40;
-  const levels = new Array(count).fill(0);
-  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let speaking = 0;
-  let last = 0;
-
-  function level(t) {
-    // Words: bursts of energy separated by short pauses.
-    if (Math.random() < 0.04) speaking = speaking > 0 ? 0 : 10 + Math.random() * 25;
-    if (speaking > 0) { speaking--; return 0.3 + Math.random() * 0.65; }
-    return Math.random() * 0.08;
-  }
-
-  function draw(now) {
-    if (now - last > 30) {
-      levels.shift();
-      levels.push(level(now));
-      last = now;
-    }
-    const w = canvas.width, h = canvas.height;
-    ctx.clearRect(0, 0, w, h);
-    const step = w / count, bar = step * 0.55;
-    const gradient = ctx.createLinearGradient(0, 0, w, 0);
-    gradient.addColorStop(0, "#787df0");
-    gradient.addColorStop(0.5, "#9e88e6");
-    gradient.addColorStop(1, "#db94c7");
-    ctx.fillStyle = gradient;
-    ctx.shadowColor = "rgba(158, 136, 230, 0.5)";
-    ctx.shadowBlur = 10;
-    for (let i = 0; i < count; i++) {
-      const ripple = 0.07 + 0.04 * Math.sin(now / 330 + i * 0.45);
-      const height = Math.max(bar, Math.max(levels[i], ripple) * h);
-      const x = i * step + (step - bar) / 2;
-      const edge = Math.min(1, i / 6, (count - 1 - i) / 4);
-      ctx.globalAlpha = Math.max(0, edge);
-      ctx.beginPath();
-      ctx.roundRect(x, (h - height) / 2, bar, height, bar / 2);
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-    if (!still) requestAnimationFrame(draw);
-  }
-  requestAnimationFrame(draw);
-
-  // Live text, the way the engine streams it: a guess (grey) firming up.
-  const typed = document.getElementById("typed");
-  const sentences = [
-    "I'm opening a pull request on GitHub before the meeting.",
-    "Remind me to send the quote to Camille tomorrow morning.",
-    "The staging deploy went through, we can merge.",
-  ];
-  let s = 0, n = 0;
-  function type() {
-    const text = sentences[s];
-    const firm = text.slice(0, Math.max(0, n - 8));
-    const guess = text.slice(firm.length, n);
-    typed.innerHTML = "";
-    typed.append(firm);
-    const span = document.createElement("span");
-    span.className = "volatile";
-    span.textContent = guess;
-    typed.append(span);
-    const caret = document.createElement("span");
-    caret.className = "caret";
-    typed.append(caret);
-    // The end of the line stays in view: the text slides left as it grows.
-    const room = typed.parentElement.clientWidth - 40;
-    typed.style.transform = `translateX(${Math.min(0, room - typed.scrollWidth)}px)`;
-    if (n < text.length + 8) { n++; setTimeout(type, 45 + Math.random() * 50); }
-    else { setTimeout(() => { s = (s + 1) % sentences.length; n = 0; type(); }, 1800); }
-  }
-  if (still) typed.textContent = sentences[0]; else type();
-</script>
+  <main>
+    <section class="hero">
+      <div>
+        <small>Free · Open source · Mac</small>
+        <h1>Speak.<br><em>It’s written.</em></h1>
+        <p>Dictate into the app you’re using. Your Mac turns speech into text locally. No account, no subscription.</p>
+        <a class="button" href="https://github.com/levups/blablabla/releases/latest/download/Blablabla.zip">Download for Mac ↓</a>
+        <aside>Apple silicon · macOS 27+ · ZIP</aside>
+        <a href="#install">First launch: how to open the app</a>
+      </div>
+      <figure>
+        <video aria-label="Animated example: dictate a message and insert it without sending" controls playsinline preload="none" width="1200" height="750" poster="demo.webp" src="demo.mp4"></video>
+        <figcaption>Animated demo · 15 seconds · No sound</figcaption>
+      </figure>
+    </section>
+    <section class="steps">
+      <div><kbd>⌃ ⇧ Space</kbd><h2>Start talking</h2><p>Press once to start, or hold and release to insert.</p></div>
+      <div><kbd>↩︎</kbd><h2>Insert, never send</h2><p>Return puts the text at your cursor. You decide when to send it.</p></div>
+      <div><kbd>Esc</kbd><h2>Change your mind</h2><p>Cancel without inserting. Three words or more? Find them in History.</p></div>
+    </section>
+    <section class="detail">
+      <div>
+        <small>⌃ ⌥ ⇧ Space</small>
+        <h2>Find that sentence again.</h2>
+        <p>Search your last 2,000 dictations. Press Return to paste one into your current app, or ⌘↩︎ to copy it.</p>
+        <p>History stores text on your Mac, not recordings. Delete a single entry or clear everything.</p>
+      </div>
+      <img class="history" src="history.png" alt="History with a search field and five sample dictations" width="640" height="430" loading="lazy">
+    </section>
+    <section class="features">
+      <div><img src="controls.png" width="344" height="128" loading="lazy" alt="Cancel, pause and insert controls">
+        <h2>Take a breath.</h2><p>Hover over the waveform to pause. Resume when you’re ready, without leaving your draft.</p></div>
+      <div><small>Custom words</small><h2>Get names right.</h2><p>Teach Blablabla your team’s vocabulary. Add a replacement like “git hub” → “GitHub” for mistakes you keep seeing.</p></div>
+    </section>
+    <section id="install">
+      <small>Apple silicon · macOS 27+</small>
+      <h2>Install without Terminal</h2>
+      <ol>
+        <li><a href="https://github.com/levups/blablabla/releases/latest/download/Blablabla.zip">Download Blablabla.zip</a>, unzip it, move Blablabla to Applications and open it.</li>
+        <li>Blablabla is signed but not notarized by Apple. If macOS blocks it for this reason, only proceed if you trust the download. In System Settings → Privacy &amp; Security, choose Open Anyway for Blablabla.</li>
+        <li>Allow microphone access for dictation and Accessibility for automatic insertion. macOS may download a language model on first use.</li>
+      </ol>
+      <a href="https://github.com/levups/blablabla#install">Terminal installation and source code</a>
+    </section>
+  </main>
+  <footer><span>Blablabla · MIT · <a href="https://levups.com">Level UP Solutions</a></span>
+    <a href="https://github.com/levups/blablabla/releases">Release notes</a></footer>
 </body>
 </html>
