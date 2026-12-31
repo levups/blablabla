@@ -42,7 +42,7 @@ struct LongDictationTests {
         #expect(live.guessStart == live.shown.utf16.count)
     }
 
-    @Test func movingWindowMatchesLayoutOfFullTranscript() {
+    @Test func movingWindowMatchesLayoutOfFullTranscript() async {
         var seed: UInt64 = 1234
         let blocks = [" café", " 東京", "晴れ", "\nParis", " Français", " 🌊", " 🧑🏽‍💻", "cafe\u{301}", "   ", " مرحبا"]
         let live = LiveText()
@@ -58,6 +58,8 @@ struct LongDictationTests {
             #expect(window.raw.utf8.elementsEqual(expected.utf8))
             #expect(window.words.map(\.range) == WordReveal.ranges(in: expected))
             #expect(live.guessStart - window.offset == expected.utf16.count - (final ? 0 : block.utf16.count))
+            // Let other main-actor tests run their animation timers between updates.
+            await Task.yield()
         }
     }
 
