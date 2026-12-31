@@ -21,6 +21,7 @@ final class HistoryPicker {
     func toggle() { isShown ? close() : show() }
 
     func show() {
+        model.previewing = false
         model.load()
         let panel = self.panel ?? makePanel()
         self.panel = panel
@@ -101,7 +102,18 @@ final class HistoryPicker {
     private func handle(_ event: NSEvent) -> Bool {
         guard event.window === panel else { return false }
         let flags = event.modifierFlags.intersection([.command, .shift, .option, .control])
+        // Let the input method handle its own candidate window.
+        if (panel?.firstResponder as? NSTextView)?.hasMarkedText() == true { return false }
         switch Int(event.keyCode) {
+        case kVK_Delete where model.previewing && flags.contains(.command):
+            return true
+        case kVK_Space where flags.isEmpty:
+            guard model.canPreviewWithSpace else { return false }
+            if !event.isARepeat { model.togglePreview() }
+        case _ where flags == .command && event.charactersIgnoringModifiers?.lowercased() == "y":
+            if !event.isARepeat { model.togglePreview() }
+        case kVK_Escape where model.previewing:
+            model.previewing = false
         case kVK_Escape:
             if model.confirmingClear { model.confirmingClear = false }
             else if !model.query.isEmpty { model.query = "" }
@@ -155,6 +167,17 @@ final class PickerModel {
     var confirmingClear = false
     /// Bumped each time the panel opens, to focus the search field.
     var shown = 0
+    var previewing = false
+
+    // Space still separates words in the search field. ⌘Y works with a filter.
+    var canPreviewWithSpace: Bool {
+        previewing || (query.isEmpty && !confirmingClear && selected != nil)
+    }
+
+    func togglePreview() {
+        guard !confirmingClear, selected != nil else { return }
+        previewing.toggle()
+    }
 
     @ObservationIgnored var paste: ((History.Entry) -> Void)?
     @ObservationIgnored var copy: ((History.Entry) -> Void)?
@@ -235,8 +258,16 @@ private struct PickerView: View {
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
-                        .fixedSize()
+                        .truncationMode(.tail)
                 }
+                let label = model.previewing ? String(localized: "Close") : String(localized: "Preview")
+                Button(label, systemImage: model.previewing ? "xmark.circle" : "eye") {
+                    model.togglePreview()
+                }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.plain)
+                .disabled(model.selection == nil || model.confirmingClear)
+                .help(Text(verbatim: label + (model.canPreviewWithSpace ? " (" + String(localized: "Space") + ", ⌘Y)" : " (⌘Y)")))
                 // A borderless panel: no title bar to carry it.
                 if Build.isDev { DevBadge() }
             }
@@ -245,7 +276,17 @@ private struct PickerView: View {
 
             Divider().opacity(0.6)
 
-            if model.results.isEmpty {
+            if model.previewing, let entry = model.selected {
+                ScrollView {
+                    Text(verbatim: entry.text)
+                        .font(.system(size: 16))
+                        .lineSpacing(4)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(20)
+                }
+                .id(entry.id)
+            } else if model.results.isEmpty {
                 ContentUnavailableView(
                     model.entries.isEmpty ? LocalizedStringKey("No Dictations") : LocalizedStringKey("No Results"),
                     systemImage: model.entries.isEmpty ? "ellipsis.bubble" : "magnifyingglass",
@@ -262,6 +303,7 @@ private struct PickerView: View {
                 .padding(.horizontal, 18)
                 .frame(height: 38)
         }
+        .onChange(of: model.query) { model.previewing = false }
         .onChange(of: model.shown, initial: true) { searching = true }
     }
 
@@ -284,7 +326,7 @@ private struct PickerView: View {
                 .padding(8)
             }
             .scrollIndicators(.never)
-            .onChange(of: model.selection) { _, id in
+            .onChange(of: model.selection, initial: true) { _, id in
                 guard let id else { return }
                 withAnimation(.snappy(duration: 0.15)) { proxy.scrollTo(id) }
             }
@@ -306,13 +348,17 @@ private struct PickerView: View {
             HStack(spacing: 14) {
                 Hint(key: "↩︎", label: "paste")
                 Hint(key: "⌘↩︎", label: "copy")
-                Hint(key: "⌘⌫", label: "delete")
+                if !model.previewing { Hint(key: "⌘⌫", label: "delete") }
                 Spacer()
-                Button { if !model.entries.isEmpty { model.confirmingClear = true } } label: {
-                    Hint(key: "⇧⌘⌫", label: "clear all")
+                if model.previewing {
+                    Hint(key: "↑↓", label: "Preview")
+                } else {
+                    Button { if !model.entries.isEmpty { model.confirmingClear = true } } label: {
+                        Hint(key: "⇧⌘⌫", label: "clear all")
+                    }
+                    .buttonStyle(.plain)
+                    .help("Clear all dictations from this Mac")
                 }
-                .buttonStyle(.plain)
-                .help("Clear all dictations from this Mac")
                 Hint(key: "⎋", label: "close")
             }
         }

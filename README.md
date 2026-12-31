@@ -18,7 +18,8 @@ start and the end.
 
 Blablabla keeps a history of your dictations (text only, never audio). ⌃⌥⇧Space opens it from
 the keyboard, and so does "History…" in the menu bar: search for a dictation, and ↩︎ pastes it
-where the cursor is. "Custom Words…" in the menu bar takes names, jargon and acronyms for the
+where the cursor is. Press Space to preview the full text, or ⌘Y while searching. Use ↑↓ to
+browse in the preview and Esc to return to the list. "Custom Words…" in the menu bar takes names, jargon and acronyms for the
 dictation to get right.
 
 The app speaks every language macOS offers: English, Arabic, Catalan, Chinese (Simplified and

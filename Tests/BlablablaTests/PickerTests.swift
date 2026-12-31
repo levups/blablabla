@@ -25,6 +25,39 @@ struct PickerTests {
         #expect(model.selected?.text == "Réunion demain")
     }
 
+    @Test func spacePreviewsTheSelectionWithoutChangingIt() {
+        let first = model.selected
+        #expect(model.canPreviewWithSpace)
+        model.togglePreview()
+        #expect(model.previewing)
+        #expect(model.selected == first)
+        model.move(1)
+        #expect(model.selected?.app == "Slack")
+        model.togglePreview()
+        #expect(!model.previewing)
+        #expect(model.selected?.app == "Slack")
+    }
+
+    @Test func spacesStillWorkInSearch() {
+        model.query = "pull"
+        #expect(!model.canPreviewWithSpace)
+        model.query = "pull request"
+        model.togglePreview()
+        #expect(model.previewing)
+        #expect(model.selected?.app == "Slack")
+        #expect(model.canPreviewWithSpace)
+    }
+
+    @Test func noPreviewWhileClearingOrWithoutAMatch() {
+        model.confirmingClear = true
+        model.togglePreview()
+        #expect(!model.previewing)
+        model.confirmingClear = false
+        model.query = "no match"
+        model.togglePreview()
+        #expect(!model.previewing)
+    }
+
     @Test func searchSelectsTheFirstMatch() {
         model.query = "slack"
         #expect(model.results.map(\.text) == ["Je fais une pull request"])
