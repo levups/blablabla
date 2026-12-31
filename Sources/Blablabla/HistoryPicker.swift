@@ -109,8 +109,11 @@ final class HistoryPicker {
         case kVK_DownArrow: model.move(1)
         case kVK_UpArrow: model.move(-1)
         case kVK_Return, kVK_ANSI_KeypadEnter:
-            if model.confirmingClear { model.clear() }
-            else if let entry = model.selected { flags == .command ? copy(entry) : paste(entry) }
+            if model.confirmingClear {
+                if flags.isEmpty { model.clear() }
+            } else if let entry = model.selected {
+                flags == .command ? copy(entry) : paste(entry)
+            }
         case kVK_Delete where flags == .command:
             if let entry = model.selected { model.delete(entry) }
         case kVK_Delete where flags == [.command, .shift]:
@@ -152,6 +155,12 @@ final class PickerModel {
     var entries: [History.Entry] = []
     var query = "" { didSet { selection = results.first?.id } }
     var selection: Date?
+
+    func editSearch(_ text: String) {
+        confirmingClear = false
+        query = text
+    }
+
     var confirmingClear = false
     /// Bumped each time the panel opens, to focus the search field.
     var shown = 0
@@ -192,7 +201,14 @@ final class PickerModel {
         selection = entries.first?.id
     }
 
+    func hover(_ id: Date) {
+        guard selection != id else { return }
+        confirmingClear = false
+        selection = id
+    }
+
     func move(_ step: Int) {
+        confirmingClear = false
         let results = results
         guard !results.isEmpty else { return }
         let index = results.firstIndex { $0.id == selection } ?? -step
@@ -200,6 +216,7 @@ final class PickerModel {
     }
 
     func delete(_ entry: History.Entry) {
+        confirmingClear = false
         let results = results
         let index = results.firstIndex(of: entry) ?? 0
         History.delete(entry)
@@ -226,7 +243,7 @@ private struct PickerView: View {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 18, weight: .medium))
                     .foregroundStyle(.secondary)
-                TextField("Search dictations", text: $model.query)
+                TextField("Search dictations", text: Binding(get: { model.query }, set: model.editSearch))
                     .textFieldStyle(.plain)
                     .font(.system(size: 20))
                     .focused($searching)
@@ -273,7 +290,7 @@ private struct PickerView: View {
                         PickerRow(entry: entry, selected: entry.id == model.selection) { model.delete(entry) }
                             .id(entry.id)
                             .onTapGesture { model.paste?(entry) }
-                            .onHover { if $0 { model.selection = entry.id } }
+                            .onHover { if $0 { model.hover(entry.id) } }
                             .contextMenu {
                                 Button("Paste") { model.paste?(entry) }
                                 Button("Copy") { model.copy?(entry) }
