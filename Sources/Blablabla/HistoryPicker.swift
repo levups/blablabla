@@ -57,7 +57,10 @@ final class HistoryPicker {
                 panel.animator().alphaValue = 0
             }
             // Unless it was opened again meanwhile.
-            if closing == self.closing, monitor == nil { panel.orderOut(nil) }
+            if closing == self.closing, monitor == nil {
+                panel.orderOut(nil)
+                model.unload()
+            }
         }
     }
 
@@ -149,8 +152,13 @@ private final class PickerPanel: NSPanel {
 
 @Observable
 final class PickerModel {
-    var entries: [History.Entry] = []
-    var query = "" { didSet { selection = results.first?.id } }
+    var entries: [History.Entry] = [] {
+        didSet {
+            summary = makeSummary()
+            filter()
+        }
+    }
+    var query = "" { didSet { filter() } }
     var selection: Date?
     var confirmingClear = false
     /// Bumped each time the panel opens, to focus the search field.
@@ -159,23 +167,31 @@ final class PickerModel {
     @ObservationIgnored var paste: ((History.Entry) -> Void)?
     @ObservationIgnored var copy: ((History.Entry) -> Void)?
 
-    var results: [History.Entry] {
-        guard !query.isEmpty else { return entries }
-        return entries.filter { $0.text.localizedStandardContains(query) || ($0.app?.localizedStandardContains(query) ?? false) }
+    // Arrow keys and redraws only read the results of the last search.
+    private(set) var results: [History.Entry] = []
+    private(set) var summary = ""
+
+    private func filter() {
+        results = query.isEmpty ? entries : entries.filter {
+            $0.text.localizedStandardContains(query) || ($0.app?.localizedStandardContains(query) ?? false)
+        }
+        selection = results.first?.id
     }
 
     var selected: History.Entry? { results.first { $0.id == selection } }
 
     /// "128 dictations · 4,210 words · about 1h 20m saved", against typing
     /// at 40 words a minute (dictations before 1.2 count no time saved).
-    var summary: String {
-        let done = entries.filter { $0.cancelled != true }
-        let words = done.reduce(0) { $0 + $1.words }
-        let saved = done.reduce(0.0) { total, entry in
-            guard let seconds = entry.seconds else { return total }
-            return total + max(0, Double(entry.words) / 40 * 60 - seconds)
+    private func makeSummary() -> String {
+        guard !entries.isEmpty else { return "" }
+        var done = 0, words = 0, saved = 0.0
+        for entry in entries where entry.cancelled != true {
+            let count = entry.words
+            done += 1
+            words += count
+            if let seconds = entry.seconds { saved += max(0, Double(count) / 40 * 60 - seconds) }
         }
-        var parts = [String(localized: "\(done.count) dictations"), String(localized: "\(words) words")]
+        var parts = [String(localized: "\(done) dictations"), String(localized: "\(words) words")]
         if saved >= 60 {
             let duration = Duration.seconds(saved).formatted(.units(allowed: [.hours, .minutes], width: .narrow))
             // Two keys: some languages agree "saved" with the amount of time.
@@ -186,10 +202,15 @@ final class PickerModel {
     }
 
     func load() {
-        entries = History.all()
         confirmingClear = false
         query = ""
-        selection = entries.first?.id
+        entries = History.all()
+    }
+
+    func unload() {
+        confirmingClear = false
+        entries = []
+        query = ""
     }
 
     func move(_ step: Int) {
@@ -210,9 +231,7 @@ final class PickerModel {
 
     func clear() {
         History.clear()
-        entries = []
-        selection = nil
-        confirmingClear = false
+        unload()
     }
 }
 

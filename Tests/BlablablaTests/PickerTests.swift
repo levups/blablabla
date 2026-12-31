@@ -32,4 +32,28 @@ struct PickerTests {
         model.query = "nothing like it"
         #expect(model.selected == nil)
     }
+
+    @Test func closingReleasesHistoryAndResetsSearch() {
+        model.query = "mail"
+        model.confirmingClear = true
+        model.unload()
+        #expect(model.query.isEmpty)
+        #expect(model.entries.isEmpty)
+        #expect(model.results.isEmpty)
+        #expect(model.selection == nil)
+        #expect(!model.confirmingClear)
+    }
+
+    @Test func changesToHistoryRefreshSearchAndSummary() {
+        let summary = model.summary
+        model.query = "slack"
+        model.entries.removeAll { $0.app == "Slack" }
+        #expect(model.results.isEmpty)
+        #expect(model.summary != summary)
+        model.query = ""
+        #expect(model.results == model.entries)
+        let done = model.summary
+        model.entries.append(.init(date: .now, text: "ignored", app: nil, seconds: 1, cancelled: true))
+        #expect(model.summary == done)
+    }
 }
