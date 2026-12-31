@@ -3,6 +3,64 @@ import Testing
 @testable import Blablabla
 
 struct LongDictationTests {
+    @Test func noSubtitleStillKeepsTheTranscript() {
+        let live = LiveText(showsSubtitle: false)
+        live.receive("Bonjour", isFinal: true)
+        live.receive(" le monde", isFinal: false)
+        #expect(live.text == "Bonjour le monde")
+        #expect(live.final == "Bonjour")
+        #expect(live.shown.isEmpty)
+        #expect(!live.animating)
+    }
+
+    @Test func longDictationKeepsOnlyTheVisibleFinalWords() {
+        let live = LiveText()
+        let block = " Bonjour 🌊 ici Paris, 東京 говорит.\n"
+        let transcript = String(repeating: block, count: 100)
+        for _ in 0..<100 {
+            live.receive(block, isFinal: false)
+            let last = live.words.last?.start
+            live.receive(block, isFinal: true)
+            #expect(live.words.last?.start == last)
+        }
+        #expect(live.final == transcript)
+        #expect(live.shown == String(transcript.suffix(512)))
+        #expect(live.guessStart == live.shown.utf16.count)
+        #expect(live.words.map(\.range) == WordReveal.ranges(in: live.shown))
+        live.receive(String(repeating: " tentative", count: 80), isFinal: false)
+        live.receive(" voilà", isFinal: false)
+        #expect(live.text == transcript + " voilà")
+        #expect(live.shown == String(transcript.suffix(512)) + " voilà")
+        #expect(live.words.last?.range.lowerBound == live.guessStart + 1)
+    }
+
+    @Test func canonicalSpellingChangeUpdatesUTF16Ranges() {
+        let live = LiveText()
+        live.receive("café", isFinal: false)
+        live.receive("cafe\u{301}", isFinal: true)
+        #expect(live.words.last?.range.upperBound == live.final.utf16.count)
+        #expect(live.guessStart == live.shown.utf16.count)
+    }
+
+    @Test func movingWindowMatchesLayoutOfFullTranscript() {
+        var seed: UInt64 = 1234
+        let blocks = [" café", " 東京", "晴れ", "\nParis", " Français", " 🌊", " 🧑🏽‍💻", "cafe\u{301}", "   ", " مرحبا"]
+        let live = LiveText()
+        var confirmed = ""
+        for i in 0..<1000 {
+            seed = seed &* 6364136223846793005 &+ 1
+            let block = blocks[Int(seed >> 32) % blocks.count]
+            let final = i.isMultiple(of: 3)
+            live.receive(block, isFinal: final)
+            let window = SubtitleWindow(text: live.shown, words: live.words)
+            let expected = String((confirmed + block).suffix(512))
+            if final { confirmed += block }
+            #expect(window.raw.utf8.elementsEqual(expected.utf8))
+            #expect(window.words.map(\.range) == WordReveal.ranges(in: expected))
+            #expect(live.guessStart - window.offset == expected.utf16.count - (final ? 0 : block.utf16.count))
+        }
+    }
+
     @Test func subtitleKeepsUTF16OffsetsAndRevealTimes() throws {
         let text = String(repeating: "🌊 ", count: 500) + "مرحبا\nParis"
         let words = WordReveal.schedule(text, after: "", words: [], at: .now)

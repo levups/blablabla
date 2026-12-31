@@ -8,6 +8,10 @@ import Synchronization
 /// is the engine's current guess for the audio after it).
 @Observable
 final class LiveText {
+    let showsSubtitle: Bool
+
+    init(showsSubtitle: Bool = true) { self.showsSubtitle = showsSubtitle }
+
     private(set) var final = ""
     private(set) var volatile = ""
     /// Not observed: the bars read it on every frame anyway, and 40
@@ -17,9 +21,11 @@ final class LiveText {
     /// Listening suspended from the overlay: the bars settle flat and dim.
     var paused = false { didSet { if paused { levels.clear() } } }
 
-    /// The text on screen (`text` as of its last change), and when each of
-    /// its words appears.
+    /// Keep the visible end of the confirmed text for the next guess. A guess
+    /// can shrink again, revealing words it had pushed off screen.
+    @ObservationIgnored private var confirmedTail = ""
     private(set) var shown = ""
+    private(set) var revision = 0
     private(set) var words: [WordReveal.Word] = []
     /// Where the guess starts in `shown`, in UTF-16 units: its words are
     /// drawn dimmer, so a rewritten guess doesn't read as a jump.
@@ -39,12 +45,26 @@ final class LiveText {
         } else {
             volatile = result
         }
-        guessStart = final.utf16.count
-        let new = text
-        guard new != shown else { return }
+        guard showsSubtitle else { return }
+
+        let new = confirmedTail + result
+        // A composed and a decomposed accent compare equal in Swift, but
+        // occupy different ranges in the layout.
+        let changed = !new.utf8.elementsEqual(shown.utf8)
         let now = Date.now
-        words = WordReveal.schedule(new, after: shown, words: words, at: now)
-        shown = new
+        let next = changed ? WordReveal.schedule(new, after: shown, words: words, at: now) : words
+        if isFinal {
+            let window = SubtitleWindow(text: new, words: next)
+            confirmedTail = window.raw
+            guessStart = confirmedTail.utf16.count
+            shown = confirmedTail
+            words = window.words
+        } else {
+            shown = new
+            words = next
+        }
+        guard changed else { return }
+        revision += 1
         let end = (words.last?.start ?? now) + WordReveal.fade
         settling?.cancel()
         guard end > now else { animating = false; return }
@@ -175,7 +195,7 @@ enum WordReveal {
 
 /// One dictation: microphone → Apple's on-device SpeechAnalyzer, streamed.
 final class Dictation {
-    let live = LiveText()
+    let live = LiveText(showsSubtitle: Preferences.showText)
 
     /// One engine for the app's lifetime: creating and first starting one
     /// costs ~1.6 s of CoreAudio set-up, paid once at launch by `preheat`.

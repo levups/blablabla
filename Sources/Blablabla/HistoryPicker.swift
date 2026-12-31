@@ -21,6 +21,7 @@ final class HistoryPicker {
     func toggle() { isShown ? close() : show() }
 
     func show() {
+        model.previewing = false
         model.load()
         let panel = self.panel ?? makePanel()
         self.panel = panel
@@ -57,7 +58,10 @@ final class HistoryPicker {
                 panel.animator().alphaValue = 0
             }
             // Unless it was opened again meanwhile.
-            if closing == self.closing, monitor == nil { panel.orderOut(nil) }
+            if closing == self.closing, monitor == nil {
+                panel.orderOut(nil)
+                model.unload()
+            }
         }
     }
 
@@ -101,7 +105,18 @@ final class HistoryPicker {
     private func handle(_ event: NSEvent) -> Bool {
         guard event.window === panel else { return false }
         let flags = event.modifierFlags.intersection([.command, .shift, .option, .control])
+        // Let the input method handle its own candidate window.
+        if (panel?.firstResponder as? NSTextView)?.hasMarkedText() == true { return false }
         switch Int(event.keyCode) {
+        case kVK_Delete where model.previewing && flags.contains(.command):
+            return true
+        case kVK_Space where flags.isEmpty:
+            guard model.canPreviewWithSpace else { return false }
+            if !event.isARepeat { model.togglePreview() }
+        case _ where flags == .command && event.charactersIgnoringModifiers?.lowercased() == "y":
+            if !event.isARepeat { model.togglePreview() }
+        case kVK_Escape where model.previewing:
+            model.previewing = false
         case kVK_Escape:
             if model.confirmingClear { model.confirmingClear = false }
             else if !model.query.isEmpty { model.query = "" }
@@ -109,8 +124,11 @@ final class HistoryPicker {
         case kVK_DownArrow: model.move(1)
         case kVK_UpArrow: model.move(-1)
         case kVK_Return, kVK_ANSI_KeypadEnter:
-            if model.confirmingClear { model.clear() }
-            else if let entry = model.selected { flags == .command ? copy(entry) : paste(entry) }
+            if model.confirmingClear {
+                if flags.isEmpty { model.clear() }
+            } else if let entry = model.selected {
+                flags == .command ? copy(entry) : paste(entry)
+            }
         case kVK_Delete where flags == .command:
             if let entry = model.selected { model.delete(entry) }
         case kVK_Delete where flags == [.command, .shift]:
@@ -149,33 +167,63 @@ private final class PickerPanel: NSPanel {
 
 @Observable
 final class PickerModel {
-    var entries: [History.Entry] = []
-    var query = "" { didSet { selection = results.first?.id } }
+    var entries: [History.Entry] = [] {
+        didSet {
+            summary = makeSummary()
+            filter()
+        }
+    }
+    var query = "" { didSet { filter() } }
     var selection: Date?
+
+    func editSearch(_ text: String) {
+        confirmingClear = false
+        query = text
+    }
+
     var confirmingClear = false
     /// Bumped each time the panel opens, to focus the search field.
     var shown = 0
+    var previewing = false
+
+    // Space still separates words in the search field. ⌘Y works with a filter.
+    var canPreviewWithSpace: Bool {
+        previewing || (query.isEmpty && !confirmingClear && selected != nil)
+    }
+
+    func togglePreview() {
+        guard !confirmingClear, selected != nil else { return }
+        previewing.toggle()
+    }
 
     @ObservationIgnored var paste: ((History.Entry) -> Void)?
     @ObservationIgnored var copy: ((History.Entry) -> Void)?
 
-    var results: [History.Entry] {
-        guard !query.isEmpty else { return entries }
-        return entries.filter { $0.text.localizedStandardContains(query) || ($0.app?.localizedStandardContains(query) ?? false) }
+    // Arrow keys and redraws only read the results of the last search.
+    private(set) var results: [History.Entry] = []
+    private(set) var summary = ""
+
+    private func filter() {
+        results = query.isEmpty ? entries : entries.filter {
+            $0.text.localizedStandardContains(query) || ($0.app?.localizedStandardContains(query) ?? false)
+        }
+        selection = results.first?.id
     }
 
     var selected: History.Entry? { results.first { $0.id == selection } }
 
     /// "128 dictations · 4,210 words · about 1h 20m saved", against typing
     /// at 40 words a minute (dictations before 1.2 count no time saved).
-    var summary: String {
-        let done = entries.filter { $0.cancelled != true }
-        let words = done.reduce(0) { $0 + $1.words }
-        let saved = done.reduce(0.0) { total, entry in
-            guard let seconds = entry.seconds else { return total }
-            return total + max(0, Double(entry.words) / 40 * 60 - seconds)
+    private func makeSummary() -> String {
+        guard !entries.isEmpty else { return "" }
+        var done = 0, words = 0, saved = 0.0
+        for entry in entries where entry.cancelled != true {
+            let count = entry.words
+            done += 1
+            words += count
+            if let seconds = entry.seconds { saved += max(0, Double(count) / 40 * 60 - seconds) }
         }
-        var parts = [String(localized: "\(done.count) dictations"), String(localized: "\(words) words")]
+        var parts = [String(localized: "\(done) dictations"), String(localized: "\(words) words")]
         if saved >= 60 {
             let duration = Duration.seconds(saved).formatted(.units(allowed: [.hours, .minutes], width: .narrow))
             // Two keys: some languages agree "saved" with the amount of time.
@@ -186,13 +234,25 @@ final class PickerModel {
     }
 
     func load() {
-        entries = History.all()
         confirmingClear = false
         query = ""
-        selection = entries.first?.id
+        entries = History.all()
+    }
+
+    func unload() {
+        confirmingClear = false
+        entries = []
+        query = ""
+    }
+
+    func hover(_ id: Date) {
+        guard selection != id else { return }
+        confirmingClear = false
+        selection = id
     }
 
     func move(_ step: Int) {
+        confirmingClear = false
         let results = results
         guard !results.isEmpty else { return }
         let index = results.firstIndex { $0.id == selection } ?? -step
@@ -200,6 +260,7 @@ final class PickerModel {
     }
 
     func delete(_ entry: History.Entry) {
+        confirmingClear = false
         let results = results
         let index = results.firstIndex(of: entry) ?? 0
         History.delete(entry)
@@ -210,9 +271,7 @@ final class PickerModel {
 
     func clear() {
         History.clear()
-        entries = []
-        selection = nil
-        confirmingClear = false
+        unload()
     }
 }
 
@@ -226,7 +285,7 @@ private struct PickerView: View {
                 Image(systemName: "magnifyingglass")
                     .font(.system(size: 18, weight: .medium))
                     .foregroundStyle(.secondary)
-                TextField("Search dictations", text: $model.query)
+                TextField("Search dictations", text: Binding(get: { model.query }, set: model.editSearch))
                     .textFieldStyle(.plain)
                     .font(.system(size: 20))
                     .focused($searching)
@@ -235,8 +294,16 @@ private struct PickerView: View {
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
-                        .fixedSize()
+                        .truncationMode(.tail)
                 }
+                let label = model.previewing ? String(localized: "Close") : String(localized: "Preview")
+                Button(label, systemImage: model.previewing ? "xmark.circle" : "eye") {
+                    model.togglePreview()
+                }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.plain)
+                .disabled(model.selection == nil || model.confirmingClear)
+                .help(Text(verbatim: label + (model.canPreviewWithSpace ? " (" + String(localized: "Space") + ", ⌘Y)" : " (⌘Y)")))
                 // A borderless panel: no title bar to carry it.
                 if Build.isDev { DevBadge() }
             }
@@ -245,7 +312,17 @@ private struct PickerView: View {
 
             Divider().opacity(0.6)
 
-            if model.results.isEmpty {
+            if model.previewing, let entry = model.selected {
+                ScrollView {
+                    Text(verbatim: entry.text)
+                        .font(.system(size: 16))
+                        .lineSpacing(4)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(20)
+                }
+                .id(entry.id)
+            } else if model.results.isEmpty {
                 ContentUnavailableView(
                     model.entries.isEmpty ? LocalizedStringKey("No Dictations") : LocalizedStringKey("No Results"),
                     systemImage: model.entries.isEmpty ? "ellipsis.bubble" : "magnifyingglass",
@@ -262,6 +339,7 @@ private struct PickerView: View {
                 .padding(.horizontal, 18)
                 .frame(height: 38)
         }
+        .onChange(of: model.query) { model.previewing = false }
         .onChange(of: model.shown, initial: true) { searching = true }
     }
 
@@ -273,7 +351,7 @@ private struct PickerView: View {
                         PickerRow(entry: entry, selected: entry.id == model.selection) { model.delete(entry) }
                             .id(entry.id)
                             .onTapGesture { model.paste?(entry) }
-                            .onHover { if $0 { model.selection = entry.id } }
+                            .onHover { if $0 { model.hover(entry.id) } }
                             .contextMenu {
                                 Button("Paste") { model.paste?(entry) }
                                 Button("Copy") { model.copy?(entry) }
@@ -284,7 +362,7 @@ private struct PickerView: View {
                 .padding(8)
             }
             .scrollIndicators(.never)
-            .onChange(of: model.selection) { _, id in
+            .onChange(of: model.selection, initial: true) { _, id in
                 guard let id else { return }
                 withAnimation(.snappy(duration: 0.15)) { proxy.scrollTo(id) }
             }
@@ -306,13 +384,17 @@ private struct PickerView: View {
             HStack(spacing: 14) {
                 Hint(key: "↩︎", label: "paste")
                 Hint(key: "⌘↩︎", label: "copy")
-                Hint(key: "⌘⌫", label: "delete")
+                if !model.previewing { Hint(key: "⌘⌫", label: "delete") }
                 Spacer()
-                Button { if !model.entries.isEmpty { model.confirmingClear = true } } label: {
-                    Hint(key: "⇧⌘⌫", label: "clear all")
+                if model.previewing {
+                    Hint(key: "↑↓", label: "Preview")
+                } else {
+                    Button { if !model.entries.isEmpty { model.confirmingClear = true } } label: {
+                        Hint(key: "⇧⌘⌫", label: "clear all")
+                    }
+                    .buttonStyle(.plain)
+                    .help("Clear all dictations from this Mac")
                 }
-                .buttonStyle(.plain)
-                .help("Clear all dictations from this Mac")
                 Hint(key: "⎋", label: "close")
             }
         }
