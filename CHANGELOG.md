@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.10.0 — 31 December 2026
+
+- **Preview a dictation in History** with Space or the eye button. Use ↑ and ↓ to browse, then Escape to return to the list. While searching, use ⌘Y so you can still type spaces.
+- **Smoother long dictations**. Blablabla keeps the full transcript and animates only the end of the text. Turning subtitles off now skips that work entirely.
+- **Faster History**. Moving through search results reuses the matches. Closing the window frees the list from memory.
+- **Safer Clear All**. Changing the search or selection cancels the confirmation. Pressing ⌘Return can no longer erase your history.
+
 ## 1.9.2 — 19 December 2026
 
 - **Safer pasting**: if the original app cannot regain focus, the text stays on the clipboard. Back-to-back pastes now restore the original clipboard.
