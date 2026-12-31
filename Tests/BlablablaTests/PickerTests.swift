@@ -16,6 +16,26 @@ struct PickerTests {
         return model
     }()
 
+    @Test func editingSearchCancelsDestructiveConfirmation() {
+        model.confirmingClear = true
+        model.editSearch("mail")
+        #expect(!model.confirmingClear)
+        #expect(model.selected?.app == "Mail")
+    }
+
+    @Test func hoveringAnotherEntryCancelsDestructiveConfirmation() {
+        model.confirmingClear = true
+        model.hover(model.entries[2].id)
+        #expect(!model.confirmingClear)
+    }
+
+    @Test func movingCancelsDestructiveConfirmation() {
+        model.confirmingClear = true
+        model.move(1)
+        #expect(!model.confirmingClear)
+        #expect(model.selected?.app == "Slack")
+    }
+
     @Test func arrowsMoveWithinTheList() {
         model.move(-1)
         #expect(model.selected?.text == "On déploie Grafana")
