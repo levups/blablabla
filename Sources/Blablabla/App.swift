@@ -375,7 +375,7 @@ final class Controller {
             cancel: { [weak self] in self?.cancel() },
             togglePause: { [weak self] in self?.togglePause() },
             confirm: { [weak self] in self?.confirm() })
-        let overlay = Overlay(live: dictation.live, showText: Preferences.showText, controls: controls)
+        let overlay = Overlay(live: dictation.live, controls: controls)
         self.overlay = overlay
         overlay.show()
 

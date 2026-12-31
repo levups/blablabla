@@ -45,14 +45,14 @@ final class Overlay {
     static let tint = NSColor(white: 0.06, alpha: 0.8)
 
     /// `waveform`: a dictation, with the live text as a subtitle if
-    /// `showText`, and `controls` on hover. Otherwise a notice: a symbol and
+    /// `live.showsSubtitle`, and `controls` on hover. Otherwise a notice: a symbol and
     /// the text of `live.final`.
-    init(live: LiveText, showText: Bool, waveform: Bool = true, symbol: String = "doc.on.clipboard",
+    init(live: LiveText, waveform: Bool = true, symbol: String = "doc.on.clipboard",
          controls: Controls? = nil) {
         let controls = waveform ? controls : nil, pointer = Pointer(), bars = VoiceBars(reduced: Motion.reduced)
         size = waveform ? NSSize(width: 280, height: 64) : NSSize(width: 640, height: 80)
         let margin = Self.margin
-        let withSubtitle = waveform && showText
+        let withSubtitle = waveform && live.showsSubtitle
         let panelSize = NSSize(
             width: max(size.width, withSubtitle ? Self.subtitleSize.width : 0) + 2 * margin,
             height: size.height + 2 * margin + (withSubtitle ? Self.subtitleSize.height + Self.subtitleGap : 0))
@@ -207,9 +207,9 @@ final class Overlay {
 
     /// A short message in the same place, gone after a few seconds.
     static func notice(_ message: String, symbol: String = "doc.on.clipboard", for duration: Duration = .seconds(5)) {
-        let live = LiveText()
+        let live = LiveText(showsSubtitle: false)
         live.receive(message, isFinal: true)
-        let overlay = Overlay(live: live, showText: true, waveform: false, symbol: symbol)
+        let overlay = Overlay(live: live, waveform: false, symbol: symbol)
         overlay.show()
         Task {
             try? await Task.sleep(for: duration)
@@ -365,9 +365,10 @@ private struct Subtitle: View {
     var body: some View {
         let width = size.width - 2 * Self.padding
         let window = SubtitleWindow(text: live.shown, words: live.words)
+        let text = window.text
         let guessStart = live.guessStart - window.offset
         TimelineView(.animation(minimumInterval: Motion.textInterval, paused: !live.animating)) { timeline in
-            Text(window.text)
+            Text(text)
                 .font(Self.font)
                 .foregroundStyle(.white)
                 .lineLimit(1)
@@ -385,7 +386,7 @@ private struct Subtitle: View {
                            startPoint: .leading, endPoint: .trailing)
         }
         // The overlay fades the subtitle's glass, and the text with it.
-        .task(id: live.shown) {
+        .task(id: live.revision) {
             visibility.shown = !live.shown.isEmpty
             try? await Task.sleep(for: Self.linger)
             if !Task.isCancelled { visibility.shown = false }
@@ -395,15 +396,22 @@ private struct Subtitle: View {
 
 /// Bound layout work per frame without shortening the actual transcript.
 struct SubtitleWindow {
-    let text: String
+    let raw: String
+    var text: String { raw.replacing("\n", with: " ") }
     let words: [WordReveal.Word]
     let offset: Int
 
     init(text: String, words: [WordReveal.Word]) {
         let tail = text.suffix(512)
+        if tail.startIndex == text.startIndex {
+            raw = text
+            offset = 0
+            self.words = words
+            return
+        }
         let skipped = text.utf16.count - tail.utf16.count
         offset = skipped
-        self.text = String(tail).replacing("\n", with: " ")
+        raw = String(tail)
         var start = words.endIndex
         while start > 0, words[start - 1].range.upperBound > skipped { start -= 1 }
         self.words = words[start...].map { word in
